@@ -16,8 +16,8 @@ export type LocalNotificationInput = {
 
 async function loadNotifications() {
   if (Constants.appOwnership === "expo") return null;
-  const moduleName = "expo-notifications";
-  return require(moduleName) as typeof import("expo-notifications");
+  // Metro needs a literal module name to include this lazy native dependency.
+  return require("expo-notifications") as typeof import("expo-notifications");
 }
 
 export const notificationService = {

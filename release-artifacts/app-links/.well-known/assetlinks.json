@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.nwcargo.app",
+      "sha256_cert_fingerprints": [
+        "51:B9:30:90:52:E6:85:1A:1B:69:96:3E:F0:77:09:99:80:EC:D6:93:A2:CD:FC:5B:FA:46:66:C3:3E:4D:15:CB"
+      ]
+    }
+  }
+]

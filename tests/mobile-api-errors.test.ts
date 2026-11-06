@@ -5,9 +5,26 @@ import { addSessionExpiredListener } from "../lib/api/session-events";
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("mobile API errors", () => {
+  it("handles network failures when the native runtime has no DOMException", async () => {
+    vi.stubGlobal("DOMException", undefined);
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Network request failed")));
+    await expect(createApiClient().get("/healthz", { auth: false })).rejects.toMatchObject({
+      code: "NETWORK_UNAVAILABLE",
+    });
+  });
+
+  it("recognizes native AbortError objects without DOMException", async () => {
+    vi.stubGlobal("DOMException", undefined);
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(Object.assign(new Error("Aborted"), { name: "AbortError" })));
+    await expect(createApiClient().get("/healthz", { auth: false })).rejects.toMatchObject({
+      code: "TIMEOUT",
+    });
+  });
+
   it("maps Laravel-style HTTP statuses into mobile error codes", () => {
     expect(apiCodeFromStatus(401)).toBe("UNAUTHENTICATED");
     expect(apiCodeFromStatus(403)).toBe("FORBIDDEN");

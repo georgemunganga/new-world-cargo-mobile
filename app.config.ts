@@ -3,6 +3,14 @@ import type { ExpoConfig } from "expo/config";
 
 const rawBundleId = process.env.EXPO_PUBLIC_APP_ID ?? "com.nwcargo.app";
 const googleMapsApiKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ?? "";
+// Reject incomplete store builds before they can reach users.
+if (process.env.EAS_BUILD_PROFILE === "production" || process.env.EXPO_PUBLIC_APP_ENV === "production") {
+  const missing = [
+    !googleMapsApiKey.trim() && "EXPO_PUBLIC_GOOGLE_MAPS_API_KEY",
+    !process.env.EXPO_PUBLIC_EXPO_PROJECT_ID?.trim() && "EXPO_PUBLIC_EXPO_PROJECT_ID",
+  ].filter(Boolean);
+  if (missing.length) throw new Error(`Missing production build configuration: ${missing.join(", ")}`);
+}
 const bundleId = rawBundleId
   .replace(/[-_]/g, ".")
   .replace(/[^a-zA-Z0-9.]/g, "")
@@ -89,9 +97,13 @@ const config: ExpoConfig = {
         action: "VIEW",
         autoVerify: true,
         data: [
-          ...Array.from(new Set([env.scheme, "nwcargo", "newworldcargo"]), (scheme) => ({ scheme })),
           { scheme: "https", host: "app.newworldcargo.com" },
         ],
+        category: ["BROWSABLE", "DEFAULT"],
+      },
+      {
+        action: "VIEW",
+        data: Array.from(new Set([env.scheme, "nwcargo", "newworldcargo"]), (scheme) => ({ scheme })),
         category: ["BROWSABLE", "DEFAULT"],
       },
     ],

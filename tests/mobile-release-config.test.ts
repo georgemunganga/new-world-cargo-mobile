@@ -129,10 +129,15 @@ describe("mobile release configuration", () => {
       autoVerify: true,
       category: ["BROWSABLE", "DEFAULT"],
       data: expect.arrayContaining([
-        { scheme: "nwcargo" },
-        { scheme: "newworldcargo" },
         { scheme: "https", host: "app.newworldcargo.com" },
       ]),
     });
+    expect(config.android?.intentFilters?.[0].data).toEqual([
+      { scheme: "https", host: "app.newworldcargo.com" },
+    ]);
+    expect(config.android?.intentFilters?.[1]).toMatchObject({
+      data: expect.arrayContaining([{ scheme: "nwcargo" }, { scheme: "newworldcargo" }]),
+    });
+    expect(config.android?.intentFilters?.[1].autoVerify).not.toBe(true);
   });
 });

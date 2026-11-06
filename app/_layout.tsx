@@ -24,10 +24,9 @@ import { CustomerBillingAccountProvider } from "@/stores/customer-billing-accoun
 import { NotificationPreferenceProvider } from "@/stores/notification-preferences";
 import { shouldLoadBundledPoppins } from "@/lib/startup-font-policy";
 import { analytics } from "@/lib/services/observability/analytics";
-import { assertProductionEnvReady } from "@/lib/config/env";
 import { AppToastProvider } from "@/ui/app-toast";
 
-assertProductionEnvReady();
+export { StartupErrorScreen as ErrorBoundary } from "@/ui/startup-error-screen";
 
 const poppinsFonts = {
   Poppins_500Medium,

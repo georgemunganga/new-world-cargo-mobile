@@ -223,7 +223,7 @@ export function CustomerAuthProvider({ children }: PropsWithChildren) {
   useEffect(
     () =>
       addSessionExpiredListener((error) => {
-        void clearLocalCustomerState().finally(() => {
+        void clearLocalCustomerState().catch(() => undefined).finally(() => {
           setCustomer(null);
           setPendingAuth(null);
           setAuthChallenge(null);
@@ -237,7 +237,7 @@ export function CustomerAuthProvider({ children }: PropsWithChildren) {
   );
 
   useEffect(() => {
-    if (customer) void completeOnboarding();
+    if (customer) void completeOnboarding().catch(() => undefined);
   }, [completeOnboarding, customer]);
 
   const value = useMemo<AuthContextValue>(

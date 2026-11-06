@@ -198,7 +198,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
       return (await response.text()) as T;
     } catch (error) {
       if (error instanceof MobileApiError) throw error;
-      if (error instanceof DOMException && error.name === "AbortError") {
+      if (error && typeof error === "object" && "name" in error && error.name === "AbortError") {
         logApiActivity("error", { method, url, auth: requiresAuth, durationMs: Date.now() - startedAt, code: "TIMEOUT", message: "Request timed out." });
         throw new MobileApiError("TIMEOUT", "The request took too long. Please try again.", { retryable: true });
       }
