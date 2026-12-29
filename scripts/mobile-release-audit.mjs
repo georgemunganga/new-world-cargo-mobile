@@ -60,12 +60,15 @@ assert(pkg.scripts?.["build:production:android"] === "eas build --profile produc
 assert(pkg.scripts?.["build:production:ios"] === "eas build --profile production --platform ios", "Missing production iOS build script.");
 
 const eas = JSON.parse(fs.readFileSync(path.join(root, "eas.json"), "utf8"));
-for (const profileName of ["preview", "staging", "production"]) {
+for (const profileName of ["preview", "staging", "device-qa", "production"]) {
   const env = eas.build?.[profileName]?.env;
+  const production = profileName === "production";
+  const staging = "https://staging.newworldcargo.com/api/v1/";
+  assert((env?.EXPO_PUBLIC_APP_ENV === "production") === production, "Only store releases may target production.");
   assert(env?.EXPO_PUBLIC_API_MODE === "laravel", `${profileName} build must use Laravel API mode.`);
-  assert(env?.EXPO_PUBLIC_API_BASE_URL === "https://api.newworldcargo.com/api/v1/", `${profileName} must use the public API v1 base URL.`);
-  assert(env?.EXPO_PUBLIC_PUBLIC_TRACKING_BASE_URL === "https://api.newworldcargo.com/api/v1/", `${profileName} must use the public tracking API v1 base URL.`);
-  assert(env?.EXPO_PUBLIC_ADMIN_API_BASE_URL === "https://admin.newworldcargo.com/api/v1/", `${profileName} must use the admin API v1 base URL.`);
+  assert(env?.EXPO_PUBLIC_API_BASE_URL === (production ? "https://api.newworldcargo.com/api/v1/" : staging), `${profileName} must use the public API v1 base URL.`);
+  assert(env?.EXPO_PUBLIC_PUBLIC_TRACKING_BASE_URL === (production ? "https://api.newworldcargo.com/api/v1/" : staging), `${profileName} must use the public tracking API v1 base URL.`);
+  assert(env?.EXPO_PUBLIC_ADMIN_API_BASE_URL === (production ? "https://admin.newworldcargo.com/api/v1/" : staging), `${profileName} must use the admin API v1 base URL.`);
   assert(env?.EXPO_PUBLIC_MAPS_PROVIDER === "native", `${profileName} build must use native maps.`);
   assert(env?.EXPO_PUBLIC_PAYMENTS_PROVIDER === "laravel", `${profileName} build must use Laravel payments.`);
 }

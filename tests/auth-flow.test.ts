@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   firstName,
+  isValidAuthIdentifier,
+  normaliseAuthIdentifier,
   isValidFrontendOtp,
   isValidInternationalMobile,
   isValidPhoneInput,
@@ -8,6 +10,13 @@ import {
 } from "../lib/auth-flow";
 
 describe("Newworld Cargo frontend authentication", () => {
+  it("accepts the email used by staging recovery and retains phone login", () => {
+    expect(isValidAuthIdentifier("qa@example.test")).toBe(true);
+    expect(normaliseAuthIdentifier(" QA@example.test ")).toBe("qa@example.test");
+    expect(isValidAuthIdentifier("0971 234 567")).toBe(true);
+    expect(isValidAuthIdentifier("qa@")).toBe(false);
+  });
+
   it("requires an explicit plus and exactly twelve digits for registration", () => {
     expect(isValidInternationalMobile("+260971234567")).toBe(true);
     for (const phone of [

@@ -11,7 +11,7 @@ import {
 } from "@/features/auth/components/auth-shell";
 import { AppIcon } from "@/ui/app-icon";
 import { useAppToast } from "@/ui/app-toast";
-import { isValidPhoneInput } from "@/lib/auth-flow";
+import { isValidAuthIdentifier } from "@/lib/auth-flow";
 
 import { useCustomerAuth } from "@/stores/customer-auth";
 
@@ -24,7 +24,7 @@ export default function SignInScreen() {
   const [remember, setRemember] = useState(true);
   const { authError, completeCredentialSignIn } = useCustomerAuth();
   const toast = useAppToast();
-  const valid = isValidPhoneInput(identifier) && password.length >= 6;
+  const valid = isValidAuthIdentifier(identifier) && password.length >= 6;
 
   useEffect(() => {
     if (authError) toast.error(authError);
@@ -34,7 +34,7 @@ export default function SignInScreen() {
     if (!valid) return;
 
     const signedIn = await completeCredentialSignIn(
-      identifier,
+      identifier.trim(),
       password,
       remember,
     );
@@ -68,7 +68,9 @@ export default function SignInScreen() {
   return (
     <AuthScreen
       title="Sign in to your account"
-      detail="Welcome back. Enter your details to continue managing your cargo."
+      detail={process.env.EXPO_PUBLIC_NWC_DEVICE_TEST === "1"
+        ? "Staging · Use your Customer test account only."
+        : "Welcome back. Enter your details to continue managing your cargo."}
       primaryLabel="Sign in"
       onPrimary={signIn}
       primaryDisabled={!valid}
@@ -94,13 +96,13 @@ export default function SignInScreen() {
       }
     >
       <AuthTextInput
-        label="Phone number"
-        placeholder="+260971234567"
+        label="Email or phone number"
+        placeholder="name@example.com or +260971234567"
         value={identifier}
         autoCapitalize="none"
         autoCorrect={false}
         autoComplete="username"
-        keyboardType="phone-pad"
+        keyboardType="default"
         autoFocus
         onChangeText={setIdentifier}
       />

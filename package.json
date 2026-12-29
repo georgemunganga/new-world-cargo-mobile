@@ -24,7 +24,7 @@
     "build:production:android": "eas build --profile production --platform android",
     "build:production:ios": "eas build --profile production --platform ios",
     "dev:android:api": "node scripts/start-expo-android.mjs --api --port 8082 --clear",
-    "dev:expo:api": "cross-env EXPO_PUBLIC_API_MODE=laravel EXPO_PUBLIC_API_BASE_URL=https://api.newworldcargo.com/api/v1/ EXPO_PUBLIC_ADMIN_API_BASE_URL=https://admin.newworldcargo.com/api/v1/ EXPO_PUBLIC_PUBLIC_TRACKING_BASE_URL=https://api.newworldcargo.com/api/v1/ EXPO_PUBLIC_DEBUG_API=1 expo start --lan --port 8082 --clear"
+    "dev:expo:api": "cross-env EXPO_PUBLIC_API_MODE=laravel EXPO_PUBLIC_API_BASE_URL=https://staging.newworldcargo.com/api/v1/ EXPO_PUBLIC_ADMIN_API_BASE_URL=https://staging.newworldcargo.com/api/v1/ EXPO_PUBLIC_PUBLIC_TRACKING_BASE_URL=https://staging.newworldcargo.com/api/v1/ EXPO_PUBLIC_DEBUG_API=0 expo start --lan --port 8082 --clear"
   },
   "dependencies": {
     "@expo-google-fonts/poppins": "^0.4.1",

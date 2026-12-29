@@ -54,6 +54,22 @@
         "EXPO_PUBLIC_ADMIN_API_BASE_URL": "https://admin.newworldcargo.com/api/v1/",
         "EXPO_PUBLIC_APP_NAME": "Newworld Cargo"
       }
+    },
+    "device-qa": {
+      "extends": "preview",
+      "channel": "customer-staging-qa",
+      "env": {
+        "EXPO_PUBLIC_NWC_DEVICE_TEST": "1",
+        "EXPO_PUBLIC_APP_ENV": "staging",
+        "EXPO_PUBLIC_API_MODE": "laravel",
+        "EXPO_PUBLIC_API_BASE_URL": "https://staging.newworldcargo.com/api/v1/",
+        "EXPO_PUBLIC_PUBLIC_TRACKING_BASE_URL": "https://staging.newworldcargo.com/api/v1/",
+        "EXPO_PUBLIC_MAPS_PROVIDER": "native",
+        "EXPO_PUBLIC_PAYMENTS_PROVIDER": "laravel",
+        "EXPO_PUBLIC_ADMIN_API_BASE_URL": "https://staging.newworldcargo.com/api/v1/",
+        "EXPO_PUBLIC_APP_NAME": "Newworld Cargo",
+        "EXPO_PUBLIC_EXPO_PROJECT_ID": "ec25eeec-6f29-46f8-8cfd-b57f04505295"
+      }
     }
   },
   "submit": {

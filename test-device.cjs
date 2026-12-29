@@ -1,0 +1,38 @@
+// Run from the project root. Never load local production variables into QA.
+const {spawnSync} = require('node:child_process');
+const assert = require('node:assert/strict');
+const {build} = require('./eas.json');
+const qa = build['device-qa'];
+const role = 'customer';
+assert.equal(qa.extends, 'preview');
+assert.equal(qa.channel, role + '-staging-qa');
+assert.equal(build.preview.environment, 'preview');
+assert.equal(build.preview.distribution, 'internal');
+assert.equal(build.preview.android.buildType, 'apk');
+const env = {...process.env};
+for (const key of Object.keys(env)) {
+  if (key.startsWith('EXPO_PUBLIC_')) delete env[key];
+}
+Object.assign(env, build.preview.env, qa.env, {EXPO_NO_DOTENV:'1', EAS_BUILD_PROFILE:'device-qa'});
+assert.equal(env.EXPO_PUBLIC_NWC_DEVICE_TEST, '1');
+if (role === 'customer') {
+  assert.equal(env.EXPO_PUBLIC_APP_ENV, 'staging');
+  for (const key of ['API','ADMIN_API','PUBLIC_TRACKING']) {
+    assert.equal(env['EXPO_PUBLIC_' + key + '_BASE_URL'], 'https://staging.newworldcargo.com/api/v1/');
+  }
+} else {
+  assert.equal(require('./staging-api').role, role);
+}
+const expo = require.resolve('expo/bin/cli');
+const check = spawnSync(process.execPath,[expo,'config','--type','public','--json'],{env,encoding:'utf8'});
+if (check.status !== 0) throw Error('Check Expo config before launching QA.');
+const config = JSON.parse(check.stdout);
+assert.equal(config.android.package, 'com.nwcargo.app.preview');
+assert.equal(config.extra.eas.projectId, 'ec25eeec-6f29-46f8-8cfd-b57f04505295');
+assert.equal(config.updates.url, 'https://u.expo.dev/' + config.extra.eas.projectId);
+assert.equal(config.updates.enabled,true);
+assert.equal(config.updates.checkAutomatically,'ON_LOAD');
+console.log('PASS', role, 'Android staging QA configuration', qa.channel);
+if (process.argv.includes('--check')) process.exit(0);
+const run = spawnSync(process.execPath,[expo,'start','--go','--lan','--clear','--port','8082'],{env,stdio:'inherit'});
+process.exit(run.status ?? 1);

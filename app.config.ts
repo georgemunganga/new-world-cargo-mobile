@@ -3,10 +3,16 @@ import type { ExpoConfig } from "expo/config";
 
 // Keep internal installs and updates isolated from Play Store releases.
 const previewId = "ec25eeec-6f29-46f8-8cfd-b57f04505295";
-const isPreview =
+const deviceTest = process.env.EXPO_PUBLIC_NWC_DEVICE_TEST === "1" || process.env.EAS_BUILD_PROFILE === "device-qa";
+if (deviceTest && (process.env.EXPO_PUBLIC_APP_ENV !== "staging" ||
+    process.env.EAS_BUILD_PROFILE === "production" ||
+    process.env.EXPO_PUBLIC_EXPO_PROJECT_ID !== previewId)) {
+  throw new Error("Device QA requires the staging API and internal Expo project.");
+}
+const isPreview = deviceTest || (
   !["production", "staging"].includes(process.env.EAS_BUILD_PROFILE ?? "") &&
   !["production", "staging"].includes(process.env.EXPO_PUBLIC_APP_ENV ?? "") &&
-  (!process.env.EXPO_PUBLIC_EXPO_PROJECT_ID || process.env.EXPO_PUBLIC_EXPO_PROJECT_ID === previewId);
+  (!process.env.EXPO_PUBLIC_EXPO_PROJECT_ID || process.env.EXPO_PUBLIC_EXPO_PROJECT_ID === previewId));
 const rawBundleId = process.env.EXPO_PUBLIC_APP_ID ?? "com.nwcargo.app";
 const googleMapsApiKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ?? "";
 // Reject incomplete store builds before they can reach users.
@@ -40,7 +46,7 @@ const env = {
 };
 
 const config: ExpoConfig = {
-  name: isPreview ? "NWC Customer Preview" : env.appName,
+  name: deviceTest ? "NWC Customer QA" : isPreview ? "NWC Customer Preview" : env.appName,
   slug: env.appSlug,
   version: env.version,
   runtimeVersion: isPreview ? { policy: "fingerprint" } : env.runtimeVersion,

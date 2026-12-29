@@ -18,11 +18,12 @@ const env = {
   EXPO_USE_METRO_WORKSPACE_ROOT: "1",
   ...(useApi
     ? {
+        EXPO_PUBLIC_APP_ENV: "development",
         EXPO_PUBLIC_API_MODE: "laravel",
-        EXPO_PUBLIC_API_BASE_URL: "https://api.newworldcargo.com/api/v1/",
-        EXPO_PUBLIC_ADMIN_API_BASE_URL: "https://admin.newworldcargo.com/api/v1/",
-        EXPO_PUBLIC_PUBLIC_TRACKING_BASE_URL: "https://api.newworldcargo.com/api/v1/",
-        EXPO_PUBLIC_DEBUG_API: "1",
+        EXPO_PUBLIC_API_BASE_URL: "https://staging.newworldcargo.com/api/v1/",
+        EXPO_PUBLIC_ADMIN_API_BASE_URL: "https://staging.newworldcargo.com/api/v1/",
+        EXPO_PUBLIC_PUBLIC_TRACKING_BASE_URL: "https://staging.newworldcargo.com/api/v1/",
+        EXPO_PUBLIC_DEBUG_API: "0",
       }
     : {}),
 };
