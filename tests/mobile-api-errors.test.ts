@@ -55,6 +55,32 @@ describe("mobile API errors", () => {
     remove();
   });
 
+  it("preserves credentials when the staging gateway challenges the network", async () => {
+    const expired = vi.fn();
+    const remove = addSessionExpiredListener(expired);
+    try {
+      vi.stubGlobal("fetch", vi.fn(async () => new Response("Denied", { status: 401, headers: { "www-authenticate": 'Basic realm="NWC Staging"' } })));
+      const api = createApiClient({ baseUrl: "https://staging.example.test", getAuthToken: async () => "token" });
+      await expect(api.get("/api/v1/session")).rejects.toMatchObject({ code: "DEPENDENCY_UNAVAILABLE" });
+      expect(expired).not.toHaveBeenCalled();
+    } finally { remove(); }
+  });
+
+  it("does not sign out the new account for a stale request", async () => {
+    let token = "previous";
+    const expired = vi.fn();
+    const remove = addSessionExpiredListener(expired);
+    try {
+      vi.stubGlobal("fetch", vi.fn(async () => {
+        token = "current";
+        return new Response("{}", { status: 401, headers: { "content-type": "application/json" } });
+      }));
+      const api = createApiClient({ baseUrl: "https://staging.example.test", getAuthToken: async () => token });
+      await expect(api.get("/api/v1/shipments")).rejects.toMatchObject({ code: "UNAUTHENTICATED" });
+      expect(expired).not.toHaveBeenCalled();
+    } finally { remove(); }
+  });
+
   it("does not notify session expiry for public auth-free requests", async () => {
     const expired = vi.fn();
     const remove = addSessionExpiredListener(expired);

@@ -2,6 +2,8 @@
 
 ## Staging device sessions and updates
 
+- [x] Keep saved credentials on a staging Basic challenge or an old request failing after account switch. The approved testing network is still required.
+
 - [x] Configure Android updates for the linked repository's `feature/mobile-staging-api` branch on `customer-staging-qa`. Validate the internal project and run tests before publication.
 - [ ] Confirm an OTA lands on a phone. The team reached its free workflow limit on 29 December. After pulling this branch, an authenticated developer can run `node test-device.cjs --publish-staging` from a clean checkout with dependencies installed to verify and publish directly using the preview environment. Check that Expo reports the same runtime as the installed QA build.
 - [ ] Deploy Cargo-Mangr staging commit c811cfb with the device grant migration. Run the staging session suite and sign in again to issue a new grant.
@@ -13,7 +15,7 @@
 - [x] Remove inactive login options and the unused persistence checkbox. Separate verification and password reset challenges and use one recovery flow from account settings and sign-in.
 - [x] Read permission state from the OS and refresh after returning from Settings.
 - [ ] Verify registration, login, cold restart, guest deep links, recovery and logout on a physical device using approved test accounts.
-- [x] Local checks passed including 236 unit and contract tests plus 6 startup checks, staging configuration and Android and iOS bundle exports. Device testing is still pending.
+- [x] Local checks passed including 238 unit and contract tests plus 6 startup checks, staging configuration and Android and iOS bundle exports. Device testing is still pending.
 
 ## Architecture audit · 29 December 2026
 

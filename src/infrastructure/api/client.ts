@@ -163,6 +163,10 @@ export function createApiClient(options: ApiClientOptions = {}) {
       const durationMs = Date.now() - startedAt;
 
       if (!response.ok) {
+        // An Nginx challenge means this network cannot reach Laravel. Keep the device grant.
+        if (response.status === 401 && /^Basic\b/i.test(response.headers.get("www-authenticate") ?? "")) {
+          throw new MobileApiError("DEPENDENCY_UNAVAILABLE", "Use the approved test network and try again.", { retryable: true });
+        }
         const details = await parseErrorResponse(response);
         const error = new MobileApiError(apiCodeFromServer(details.code) ?? apiCodeFromStatus(response.status), details.message || "Request failed.", {
           status: response.status,
@@ -180,7 +184,12 @@ export function createApiClient(options: ApiClientOptions = {}) {
           requestId: details.requestId,
           message: error.message,
         });
-        if (error.code === "UNAUTHENTICATED" && requestOptions.auth !== false) notifySessionExpired(error);
+        if (error.code === "UNAUTHENTICATED" && requestOptions.auth !== false) {
+          // Ignore late failures for a previous account or a request sent before sign-in.
+          if (headers.Authorization && headers.Authorization === `Bearer ${await getAuthTokenValue()}`) {
+            notifySessionExpired(error);
+          }
+        }
         throw error;
       }
 
