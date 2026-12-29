@@ -13,6 +13,7 @@ import {
   isValidInternationalMobile,
   normaliseAuthIdentifier,
 } from "@/lib/auth-flow";
+import { canRestoreOffline } from "@/lib/storage/session-validation";
 import { MobileApiError } from "@/lib/api/errors";
 import { addSessionExpiredListener } from "@/lib/api/session-events";
 import { featureFlags } from "@/lib/config/feature-flags";
@@ -194,6 +195,11 @@ export function CustomerAuthProvider({ children }: PropsWithChildren) {
       .then(async (remoteSession) => {
         if (!active) return;
         if (remoteSession?.customer) {
+          if (storedSession && storedSession.customer.id !== remoteSession.customer.id) {
+            await clearLocalCustomerState();
+            setCustomer(null);
+            return;
+          }
           const remoteCustomer = await persistAuthSession(remoteSession);
           setCustomer(remoteCustomer);
           return;
@@ -201,12 +207,9 @@ export function CustomerAuthProvider({ children }: PropsWithChildren) {
         await clearLocalCustomerState();
         setCustomer(null);
       })
-      .catch(async () => {
+      .catch(async (error) => {
         if (!active) return;
-        if (
-          storedSession?.token &&
-          storedSession.customer.portalEnabled !== false
-        ) {
+        if (storedSession && error instanceof MobileApiError && canRestoreOffline(storedSession, error.code)) {
           setCustomer(customerFromSession(storedSession));
           return;
         }
@@ -482,6 +485,8 @@ export function CustomerAuthProvider({ children }: PropsWithChildren) {
             code,
             password,
           });
+          await clearLocalCustomerState();
+          setCustomer(null);
           setAuthChallenge(null);
           setPendingAuth(null);
           return true;

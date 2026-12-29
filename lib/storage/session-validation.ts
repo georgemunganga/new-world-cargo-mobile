@@ -12,3 +12,9 @@ export function isStoredAuthSession(value: unknown): value is AuthSession {
   if (customer.verified !== undefined && typeof customer.verified !== "boolean") return false;
   return ["token", "csrfToken", "refreshToken", "expiresAt"].every((key) => session[key] === undefined || typeof session[key] === "string");
 }
+
+export function canRestoreOffline(session: AuthSession, errorCode: string, now = Date.now()): boolean {
+  return (errorCode === "NETWORK_UNAVAILABLE" || errorCode === "TIMEOUT")
+    && !!session.token && !!session.expiresAt && Date.parse(session.expiresAt) > now
+    && session.customer.portalEnabled === true && session.customer.verified !== false;
+}

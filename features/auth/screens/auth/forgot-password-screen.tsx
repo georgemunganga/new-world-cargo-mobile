@@ -12,6 +12,7 @@ import {
 } from "@/features/auth/components/auth-shell";
 import { AppNotice } from "@/ui/nwc-ui";
 import { useAppToast } from "@/ui/app-toast";
+import { mobileEnv } from "@/lib/config/env";
 import { isValidEmailInput } from "@/lib/auth-flow";
 
 import { useCustomerAuth } from "@/stores/customer-auth";
@@ -25,6 +26,8 @@ export default function ForgotPasswordScreen() {
   const [identifier, setIdentifier] = useState("");
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [changed, setChanged] = useState(false);
   const [seconds, setSeconds] = useState(0);
@@ -46,19 +49,36 @@ export default function ForgotPasswordScreen() {
   }, [authError, toast]);
 
   const requestReset = async () => {
-    const started = await requestPasswordReset(identifier);
+    if (busy) return;
+    setBusy(true);
+    const started = await requestPasswordReset(identifier).finally(() =>
+      setBusy(false),
+    );
     if (started) {
+      setConfirm("");
       setCode("");
       setPassword("");
       setSent(true);
       setSeconds(authChallenge?.resendAfterSeconds ?? DEFAULT_RESEND_SECONDS);
-      toast.success("Verification code sent.");
+      toast.success(
+        mobileEnv.appEnvironment === "production"
+          ? "If eligible, check your email for a code."
+          : "For approved accounts, check the staging test inbox.",
+      );
     }
   };
   const submitNewPassword = async () => {
-    const saved = await resetPassword(code.trim(), password);
+    if (busy) return;
+    if (confirm !== password) return toast.error("Passwords do not match.");
+    setBusy(true);
+    const saved = await resetPassword(code.trim(), password).finally(() =>
+      setBusy(false),
+    );
     if (saved) {
       toast.success("Password changed. Sign in with your new password.");
+      setCode("");
+      setPassword("");
+      setConfirm("");
       setChanged(true);
     }
   };
@@ -85,18 +105,19 @@ export default function ForgotPasswordScreen() {
   return (
     <AuthScreen
       showBack
-      title={sent ? undefined : "Reset your password"}
+      title={sent ? "Enter your six-digit code" : "Reset your password"}
       detail={
         sent
-          ? undefined
+          ? "Your code expires in 10 minutes."
           : "Enter the email address connected to your customer account."
       }
       primaryLabel={sent ? "Save new password" : "Send verification code"}
       onPrimary={sent ? submitNewPassword : requestReset}
       primaryDisabled={
-        sent
-          ? !/^\d{6}$/.test(code.trim()) || password.length < 8
-          : !isValidEmailInput(identifier)
+        busy ||
+        (sent
+          ? !/^\d{6}$/.test(code.trim()) || password.length < 8 || !confirm
+          : !isValidEmailInput(identifier))
       }
       secondaryLabel="Back to sign in"
       onSecondary={() => router.replace("/auth/phone" as Href)}
@@ -124,11 +145,19 @@ export default function ForgotPasswordScreen() {
             textContentType="newPassword"
             onChangeText={setPassword}
           />
+          <AuthPasswordInput
+            label="Confirm new password"
+            placeholder="Repeat your new password"
+            value={confirm}
+            autoComplete="new-password"
+            textContentType="newPassword"
+            onChangeText={setConfirm}
+          />
           <TouchableOpacity
             accessibilityLabel={resendLabel}
             accessibilityRole="button"
-            accessibilityState={{ disabled: seconds > 0 }}
-            disabled={seconds > 0}
+            accessibilityState={{ disabled: busy || seconds > 0 }}
+            disabled={busy || seconds > 0}
             onPress={resend}
             style={[styles.resendButton, minimumTouchTarget]}
           >
