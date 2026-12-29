@@ -1,3 +1,4 @@
+import Constants from "expo-constants";
 import { useNwcColors, type NwcPalette } from "@/ui/use-nwc-colors";
 import { MapLoadingOverlay } from "@/ui/maps/map-loading-overlay";
 import { Skeleton, SkeletonGroup } from "@/ui/skeleton";
@@ -17,7 +18,20 @@ import { isInLocalCity } from "@/lib/maps/local-city";
 import type { Address } from "@/types/cargo";
 import type { LocalLocationPickerProps } from "@/ui/maps/local-location-picker";
 
-export function LocalLocationPicker({
+export function LocalLocationPicker(props: LocalLocationPickerProps) {
+  const colors = useNwcColors();
+  if (Constants.executionEnvironment !== "storeClient" && Constants.expoConfig?.extra?.previewWithoutMaps) {
+    return (<Modal visible onRequestClose={props.onClose}>
+      <View style={{ flex: 1, backgroundColor: colors.background, justifyContent: "center", padding: 24, gap: 20 }}>
+        <Text style={{ color: colors.foreground }}>Map selection needs the customer Maps key. Close this window to return to the address form.</Text>
+        <PrimaryButton label="Close" onPress={props.onClose} />
+      </View>
+    </Modal>);
+  }
+  return <ConfiguredLocalLocationPicker {...props} />;
+}
+
+function ConfiguredLocalLocationPicker({
   city,
   restrictToCity = true,
   startAtCurrentLocation = false,

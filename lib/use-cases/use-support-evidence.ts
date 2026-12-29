@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { customerSafeMessageFor } from "@/lib/api/errors";
 import { repositories } from "@/lib/repositories";
 import type { UploadFile, UploadedDocument } from "@/lib/domain/upload";
@@ -24,11 +24,11 @@ export function useSupportEvidence() {
     }
   };
 
-  const reset = () => {
+  const reset = useCallback(() => {
     setStatus("idle");
     setErrorMessage("");
     setDocument(null);
-  };
+  }, []);
 
   return { status, errorMessage, document, uploadEvidence, reset };
 }

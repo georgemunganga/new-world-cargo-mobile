@@ -1,8 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import fs from "node:fs";
 import config from "../app.config";
 import eas from "../eas.json";
 import pkg from "../package.json";
+
+async function storeConfig() {
+    vi.stubEnv("EAS_BUILD_PROFILE", "production");
+    vi.stubEnv("EXPO_PUBLIC_EXPO_PROJECT_ID", "test-store-id");
+    vi.stubEnv("EXPO_PUBLIC_GOOGLE_MAPS_API_KEY", "test-maps-config");
+    vi.resetModules();
+    return import("../app.config").then(m => m.default).finally(() => vi.unstubAllEnvs());
+}
 
 describe("mobile release configuration", () => {
   it("builds a store AAB targeting API 36 without broad media or unused sensitive permissions", () => {
@@ -33,7 +41,22 @@ describe("mobile release configuration", () => {
       ]),
     );
   });
-  it("uses Newworld Cargo production-ready identifiers by default", () => {
+  it("keeps customer preview updates separate from store builds", () => {
+    expect(config.name).toBe("NWC Customer Preview");
+    expect(config.android?.package).toBe("com.nwcargo.app.preview");
+    expect(config.runtimeVersion).toEqual({ policy: "fingerprint" });
+    expect(config.updates?.enabled).toBe(true);
+    expect(config.updates?.checkAutomatically).toBe("ON_LOAD");
+    expect(config.extra?.eas.projectId).toBeTruthy();
+    expect(config.updates?.url).toBe("https://u.expo.dev/" + config.extra?.eas.projectId);
+    expect(eas.build.preview.channel).toBe("customer-preview");
+    expect(eas.build.production).not.toHaveProperty("channel");
+  });
+
+  it("preserves the production application identity and signing boundary", async () => {
+    const config = await storeConfig();
+    expect(config.updates?.enabled).toBe(false);
+    expect(config.extra?.eas.projectId).toBe("test-store-id");
     expect(config.name).toBe("Newworld Cargo");
     expect(config.slug).toBe("nwcargo-mobile");
     expect(config.scheme).toEqual(
@@ -123,7 +146,8 @@ describe("mobile release configuration", () => {
     expect(fs.existsSync("assets/images/splash-icon.png")).toBe(false);
   });
 
-  it("declares customer deep-link routes for native and web links", () => {
+  it("declares customer deep-link routes for native and web links", async () => {
+    const config = await storeConfig();
     expect(config.android?.intentFilters?.[0]).toMatchObject({
       action: "VIEW",
       autoVerify: true,

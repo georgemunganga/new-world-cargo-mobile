@@ -1,6 +1,12 @@
 import "./scripts/load-env.js";
 import type { ExpoConfig } from "expo/config";
 
+// Keep internal installs and updates isolated from Play Store releases.
+const previewId = "ec25eeec-6f29-46f8-8cfd-b57f04505295";
+const isPreview =
+  !["production", "staging"].includes(process.env.EAS_BUILD_PROFILE ?? "") &&
+  !["production", "staging"].includes(process.env.EXPO_PUBLIC_APP_ENV ?? "") &&
+  (!process.env.EXPO_PUBLIC_EXPO_PROJECT_ID || process.env.EXPO_PUBLIC_EXPO_PROJECT_ID === previewId);
 const rawBundleId = process.env.EXPO_PUBLIC_APP_ID ?? "com.nwcargo.app";
 const googleMapsApiKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ?? "";
 // Reject incomplete store builds before they can reach users.
@@ -30,24 +36,33 @@ const env = {
   ),
   iosBundleId: bundleId,
   androidPackage: bundleId,
-  expoProjectId: process.env.EXPO_PUBLIC_EXPO_PROJECT_ID,
+  expoProjectId: isPreview ? previewId : process.env.EXPO_PUBLIC_EXPO_PROJECT_ID,
 };
 
 const config: ExpoConfig = {
-  name: env.appName,
+  name: isPreview ? "NWC Customer Preview" : env.appName,
   slug: env.appSlug,
   version: env.version,
-  runtimeVersion: env.runtimeVersion,
+  runtimeVersion: isPreview ? { policy: "fingerprint" } : env.runtimeVersion,
+  ...(isPreview ? {
+    owner: "greenwebbdevs-team",
+    updates: {
+      enabled: true,
+      url: "https://u.expo.dev/" + previewId,
+      checkAutomatically: "ON_LOAD",
+      fallbackToCacheTimeout: 0,
+    },
+  } : { updates: { enabled: false } }),
   orientation: "portrait",
   icon: "./assets/images/launcher-yellow.png",
-  scheme: Array.from(new Set([env.scheme, "nwcargo", "newworldcargo"])),
+  scheme: isPreview ? "nwcargo-preview" : Array.from(new Set([env.scheme, "nwcargo", "newworldcargo"])),
   userInterfaceStyle: "automatic",
   newArchEnabled: true,
   ios: {
     supportsTablet: true,
     bundleIdentifier: env.iosBundleId,
     buildNumber: env.iosBuildNumber,
-    config: googleMapsApiKey ? { googleMapsApiKey } : undefined,
+    config: googleMapsApiKey ? { googleMapsApiKey } : {},
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
       NSCameraUsageDescription:
@@ -67,14 +82,14 @@ const config: ExpoConfig = {
     },
     edgeToEdgeEnabled: true,
     predictiveBackGestureEnabled: false,
-    package: env.androidPackage,
+    package: isPreview ? "com.nwcargo.app.preview" : env.androidPackage,
     versionCode:
       Number.isFinite(env.androidVersionCode) && env.androidVersionCode > 0
         ? env.androidVersionCode
         : 1,
     config: googleMapsApiKey
       ? { googleMaps: { apiKey: googleMapsApiKey } }
-      : undefined,
+      : {},
     permissions: [
       "POST_NOTIFICATIONS",
       "CAMERA",
@@ -92,7 +107,7 @@ const config: ExpoConfig = {
       "android.permission.SYSTEM_ALERT_WINDOW",
       "android.permission.ACCESS_BACKGROUND_LOCATION",
     ],
-    intentFilters: [
+    intentFilters: isPreview ? [] : [
       {
         action: "VIEW",
         autoVerify: true,
@@ -114,6 +129,7 @@ const config: ExpoConfig = {
     favicon: "./assets/images/favicon.png",
   },
   extra: {
+    previewWithoutMaps: isPreview && !googleMapsApiKey.trim(),
     eas: env.expoProjectId ? { projectId: env.expoProjectId } : undefined,
   },
   plugins: [

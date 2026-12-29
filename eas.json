@@ -5,6 +5,9 @@
   },
   "build": {
     "preview": {
+      "channel": "customer-preview",
+      "node": "22.16.0",
+      "pnpm": "9.12.0",
       "distribution": "internal",
       "environment": "preview",
       "android": {

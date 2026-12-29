@@ -1,3 +1,4 @@
+import Constants from "expo-constants";
 import { minimumTouchTarget } from "@/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/ui/use-nwc-colors";
 import { MapSkeleton } from "@/ui/skeleton";
@@ -50,7 +51,17 @@ const internationalWorldCamera = {
 };
 const googleFadeStartZoom = 6.25;
 const googleFadeEndZoom = 7.75;
-export function NativeMapSurface({
+export function NativeMapSurface(props: NativeMapSurfaceProps) {
+  const colors = useNwcColors();
+  if (Constants.executionEnvironment !== "storeClient" && Constants.expoConfig?.extra?.previewWithoutMaps) {
+    return (<View style={{ height: props.fill ? "100%" : props.height ?? 328, justifyContent: "center", padding: 20 }}>
+      <Text style={{ color: colors.foreground }}>Map unavailable in this preview. The customer Maps key is missing.</Text>
+    </View>);
+  }
+  return <ConfiguredNativeMapSurface {...props} />;
+}
+
+function ConfiguredNativeMapSurface({
   showControls = true,
   requestCurrentLocation = true,
   origin,

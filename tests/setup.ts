@@ -43,3 +43,10 @@ vi.mock("expo-image-picker", () => ({
   requestMediaLibraryPermissionsAsync: vi.fn(async () => ({ granted: false })),
   launchImageLibraryAsync: vi.fn(async () => ({ canceled: true, assets: [] })),
 }));
+
+// Avoid loading Expo's native event emitter in the Node test environment.
+vi.mock("expo-linking", () => ({
+  createURL: vi.fn((path: string) => "nwcargo://" + path.replace(/^\//, "")),
+  canOpenURL: vi.fn(async () => false),
+  openURL: vi.fn(async () => undefined),
+}));

@@ -1,0 +1,42 @@
+name: NWC Customer Android pilot
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+jobs:
+  verify:
+    name: Test the customer app and Android bundle
+    environment: preview
+    steps:
+      - uses: eas/checkout
+      - uses: eas/install_node_modules
+      - run: pnpm run release:audit
+      - run: pnpm run lint
+      - run: pnpm exec expo config --type introspect --json > /dev/null
+      - run: pnpm exec expo export --platform android
+  fingerprint:
+    needs: [verify]
+    type: fingerprint
+    environment: preview
+  existing:
+    needs: [fingerprint]
+    type: get-build
+    params:
+      platform: android
+      profile: preview
+      fingerprint_hash: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
+  apk:
+    needs: [existing]
+    if: ${{ !needs.existing.outputs.build_id }}
+    type: build
+    params:
+      profile: preview
+      platform: android
+  ota:
+    needs: [existing]
+    if: ${{ needs.existing.outputs.build_id }}
+    type: update
+    environment: preview
+    params:
+      platform: android
+      channel: customer-preview

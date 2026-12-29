@@ -43,14 +43,15 @@ export function EvidenceAttachmentDrawer({
   const [attached, setAttached] = useState(false);
   const [deviceMessage, setDeviceMessage] = useState("");
   const evidence = useSupportEvidence();
+  const resetEvidence = evidence.reset;
   useEffect(() => {
     if (visible) {
       setSelected(null);
       setSelectedFile(null);
       setAttached(false);
-      evidence.reset();
+      resetEvidence();
     }
-  }, [visible]);
+  }, [visible, resetEvidence]);
   const approve = async () => {
     if (!selected || !caseId) return;
     if (selectedFile) {
@@ -150,7 +151,7 @@ export function EvidenceAttachmentDrawer({
                 setSelectedFile(null);
                 setAttached(false);
                 setDeviceMessage("");
-                evidence.reset();
+                resetEvidence();
               }}
               style={[
                 [styles.file, selected === file && styles.fileSelected],
@@ -196,7 +197,7 @@ export function EvidenceAttachmentDrawer({
           onPress={() => {
             setSelected(null);
             setSelectedFile(null);
-            evidence.reset();
+            resetEvidence();
           }}
         />
       ) : null}
