@@ -1,7 +1,8 @@
+import { environmentKey } from "@/lib/config/env";
 import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
 
-const SESSION_KEY = "new-world-cargo.customer-session.v1";
+const SESSION_KEY = environmentKey("new-world-cargo.customer-session.v1");
 
 export async function readStoredSession() {
   if (Platform.OS === "web") return typeof localStorage === "undefined" ? null : localStorage.getItem(SESSION_KEY);

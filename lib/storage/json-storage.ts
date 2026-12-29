@@ -1,3 +1,4 @@
+import { environmentKey } from "@/lib/config/env";
 import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
@@ -9,6 +10,7 @@ function canUseLocalStorage() {
 }
 
 export async function readJsonStorage<T>(key: string, area: JsonStorageArea = "local"): Promise<T | null> {
+  key = environmentKey(key);
   const value = area === "secure" && Platform.OS !== "web"
     ? await SecureStore.getItemAsync(key)
     : canUseLocalStorage()
@@ -24,6 +26,7 @@ export async function readJsonStorage<T>(key: string, area: JsonStorageArea = "l
 }
 
 export async function writeJsonStorage<T>(key: string, value: T, area: JsonStorageArea = "local") {
+  key = environmentKey(key);
   const encoded = JSON.stringify(value);
   if (area === "secure" && Platform.OS !== "web") {
     await SecureStore.setItemAsync(key, encoded);
@@ -34,6 +37,7 @@ export async function writeJsonStorage<T>(key: string, value: T, area: JsonStora
 }
 
 export async function removeJsonStorage(key: string, area: JsonStorageArea = "local") {
+  key = environmentKey(key);
   if (area === "secure" && Platform.OS !== "web") {
     await SecureStore.deleteItemAsync(key);
     return;

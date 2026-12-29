@@ -28,12 +28,20 @@ const normalizeAppEnvironment = (value: string): AppEnvironment => {
   return "development";
 };
 
+// Preview updates can arrive without build-profile variables. Fail closed to staging.
+const appEnvironment = normalizeAppEnvironment(readPublicEnv("EXPO_PUBLIC_APP_ENV"));
+const production = appEnvironment === "production";
+const stagingUrl = "https://staging.newworldcargo.com/api/v1";
+export function environmentKey(key: string) {
+  return production ? key : "staging." + key;
+}
+
 export const mobileEnv = {
-  appEnvironment: normalizeAppEnvironment(readPublicEnv("EXPO_PUBLIC_APP_ENV")),
+  appEnvironment,
   apiMode: normalizeApiMode(readPublicEnv("EXPO_PUBLIC_API_MODE")),
-  apiBaseUrl: normalizeBaseUrl(readPublicEnv("EXPO_PUBLIC_API_BASE_URL") || DEFAULT_API_BASE_URL),
-  adminApiBaseUrl: normalizeBaseUrl(readPublicEnv("EXPO_PUBLIC_ADMIN_API_BASE_URL") || DEFAULT_ADMIN_API_BASE_URL),
-  publicTrackingBaseUrl: normalizeBaseUrl(readPublicEnv("EXPO_PUBLIC_PUBLIC_TRACKING_BASE_URL") || DEFAULT_API_BASE_URL),
+  apiBaseUrl: production ? normalizeBaseUrl(readPublicEnv("EXPO_PUBLIC_API_BASE_URL") || DEFAULT_API_BASE_URL) : stagingUrl,
+  adminApiBaseUrl: production ? normalizeBaseUrl(readPublicEnv("EXPO_PUBLIC_ADMIN_API_BASE_URL") || DEFAULT_ADMIN_API_BASE_URL) : stagingUrl,
+  publicTrackingBaseUrl: production ? normalizeBaseUrl(readPublicEnv("EXPO_PUBLIC_PUBLIC_TRACKING_BASE_URL") || DEFAULT_API_BASE_URL) : stagingUrl,
   expoProjectId: readPublicEnv("EXPO_PUBLIC_EXPO_PROJECT_ID"),
   observabilityDsn: readPublicEnv("EXPO_PUBLIC_OBSERVABILITY_DSN"),
   mapsProvider: readPublicEnv("EXPO_PUBLIC_MAPS_PROVIDER") || "native",

@@ -1,3 +1,4 @@
+import { mobileEnv, environmentKey } from "@/lib/config/env";
 import * as Linking from "expo-linking";
 import * as ReactNative from "react-native";
 
@@ -13,7 +14,7 @@ const env = {
   appId: process.env.EXPO_PUBLIC_APP_ID ?? "",
   ownerId: process.env.EXPO_PUBLIC_OWNER_OPEN_ID ?? "",
   ownerName: process.env.EXPO_PUBLIC_OWNER_NAME ?? "",
-  apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL ?? "",
+  apiBaseUrl: mobileEnv.apiBaseUrl,
   deepLinkScheme: schemeFromBundleId,
 };
 
@@ -49,9 +50,9 @@ export function getApiBaseUrl(): string {
   return "";
 }
 
-export const SESSION_TOKEN_KEY = "app_session_token";
-export const SESSION_CSRF_TOKEN_KEY = "app_session_csrf_token";
-export const USER_INFO_KEY = "manus-runtime-user-info";
+export const SESSION_TOKEN_KEY = environmentKey("app_session_token");
+export const SESSION_CSRF_TOKEN_KEY = environmentKey("app_session_csrf_token");
+export const USER_INFO_KEY = environmentKey("manus-runtime-user-info");
 
 const encodeState = (value: string) => {
   if (typeof globalThis.btoa === "function") {
