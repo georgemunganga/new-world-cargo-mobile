@@ -3,7 +3,7 @@ import {
   isImportReady,
   isIntercityReady,
   isRouteComplete,
-} from "../lib/service-booking";
+} from "../src/domain/booking/service-booking";
 
 describe("service-specific booking readiness", () => {
   it("requires a freight method and core import route, cargo, and consignee information", () => {

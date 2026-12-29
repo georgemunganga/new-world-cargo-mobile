@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accountPolicySummaries, mockRecognizedDevices } from "../lib/mock-account-settings";
+import { accountPolicySummaries, mockRecognizedDevices } from "../src/infrastructure/demo/fixtures/mock-account-settings";
 
 describe("mock account settings", () => {
   it("includes a current device that cannot be accidentally removed by default", () => {

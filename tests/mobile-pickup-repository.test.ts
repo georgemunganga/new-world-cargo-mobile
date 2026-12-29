@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { mockPickupRepository } from "../lib/adapters/mock/mock-pickup-adapter";
-import { pickupSlotFor, pickupStatusLabel, reschedulePickupSlot, updatePickupStatus } from "../lib/domain/pickup";
+import { mockPickupRepository } from "../src/infrastructure/demo/adapters/mock-pickup-adapter";
+import { pickupSlotFor, pickupStatusLabel, reschedulePickupSlot, updatePickupStatus } from "../src/domain/pickup";
 
 const pickup = {
   shipmentId: "shipment-1",

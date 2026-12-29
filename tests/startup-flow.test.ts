@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { startupDestination, startupScenarioLabel } from "../lib/startup-flow";
+import { startupDestination, startupScenarioLabel } from "../src/features/startup/startup-flow";
 
 describe("Newworld Cargo startup and recovery states", () => {
   it("routes normal startup to the correct signed-in or signed-out destination", () => {

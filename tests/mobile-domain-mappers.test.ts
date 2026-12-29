@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { toUiShipment } from "../lib/mappers/shipment-ui-mapper";
-import type { CustomerShipment } from "../lib/domain/shipment";
+import { toUiShipment } from "../src/features/tracking/shipment-ui-mapper";
+import type { CustomerShipment } from "../src/domain/shipment";
 
 describe("shipment UI mapper", () => {
   it("keeps screens isolated from backend/domain shipment shape", () => {

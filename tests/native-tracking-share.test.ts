@@ -4,7 +4,7 @@ vi.mock("react-native", () => ({
   Platform: { OS: "android" },
   Share: { share, sharedAction: "sharedAction" },
 }));
-import { shareService } from "../lib/services/device/share-service";
+import { shareService } from "../src/infrastructure/device/share-service";
 beforeEach(() => share.mockReset());
 describe("native tracking share", () => {
   it("opens the mobile share sheet with the public tracking URL", async () => {

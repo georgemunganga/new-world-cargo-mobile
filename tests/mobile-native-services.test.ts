@@ -2,12 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 import { Platform } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 
-import { cameraService } from "../lib/services/device/camera-service";
-import { fileService, safeDownloadFilename } from "../lib/services/device/file-service";
-import { locationService } from "../lib/services/device/location-service";
-import { mapService } from "../lib/services/device/map-service";
-import { nativeSuccess, nativeUnavailable } from "../lib/services/device/native-service-result";
-import { shareService } from "../lib/services/device/share-service";
+import { cameraService } from "../src/infrastructure/device/camera-service";
+import { fileService, safeDownloadFilename } from "../src/infrastructure/device/file-service";
+import { locationService } from "../src/infrastructure/device/location-service";
+import { mapService } from "../src/infrastructure/device/map-service";
+import { nativeSuccess, nativeUnavailable } from "../src/infrastructure/device/native-service-result";
+import { shareService } from "../src/infrastructure/device/share-service";
 
 describe("mobile native-service adapter contracts", () => {
   it("lets Android users select an image without broad library permission", async () => {

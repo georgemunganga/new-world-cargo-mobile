@@ -5,11 +5,13 @@ import eas from "../eas.json";
 import pkg from "../package.json";
 
 async function storeConfig() {
-    vi.stubEnv("EAS_BUILD_PROFILE", "production");
-    vi.stubEnv("EXPO_PUBLIC_EXPO_PROJECT_ID", "test-store-id");
-    vi.stubEnv("EXPO_PUBLIC_GOOGLE_MAPS_API_KEY", "test-maps-config");
-    vi.resetModules();
-    return import("../app.config").then(m => m.default).finally(() => vi.unstubAllEnvs());
+  vi.stubEnv("EAS_BUILD_PROFILE", "production");
+  vi.stubEnv("EXPO_PUBLIC_EXPO_PROJECT_ID", "test-store-id");
+  vi.stubEnv("EXPO_PUBLIC_GOOGLE_MAPS_API_KEY", "test-maps-config");
+  vi.resetModules();
+  return import("../app.config")
+    .then((m) => m.default)
+    .finally(() => vi.unstubAllEnvs());
 }
 
 describe("mobile release configuration", () => {
@@ -48,7 +50,9 @@ describe("mobile release configuration", () => {
     expect(config.updates?.enabled).toBe(true);
     expect(config.updates?.checkAutomatically).toBe("ON_LOAD");
     expect(config.extra?.eas.projectId).toBeTruthy();
-    expect(config.updates?.url).toBe("https://u.expo.dev/" + config.extra?.eas.projectId);
+    expect(config.updates?.url).toBe(
+      "https://u.expo.dev/" + config.extra?.eas.projectId,
+    );
     expect(eas.build.preview.channel).toBe("customer-preview");
     expect(eas.build.production).not.toHaveProperty("channel");
   });
@@ -98,21 +102,25 @@ describe("mobile release configuration", () => {
     );
   });
 
-  it("keeps every build profile on live Laravel services", () => {
+  it("keeps preview and staging separate from live Laravel services", () => {
     for (const profile of [
       eas.build.preview,
       eas.build.staging,
+      eas.build["device-qa"],
       eas.build.production,
     ]) {
+      const production = profile === eas.build.production;
+      const staging = "https://staging.newworldcargo.com/api/v1/";
+      expect(profile.env.EXPO_PUBLIC_APP_ENV === "production").toBe(production);
       expect(profile.env.EXPO_PUBLIC_API_MODE).toBe("laravel");
       expect(profile.env.EXPO_PUBLIC_API_BASE_URL).toBe(
-        "https://api.newworldcargo.com/api/v1/",
+        production ? "https://api.newworldcargo.com/api/v1/" : staging,
       );
       expect(profile.env.EXPO_PUBLIC_PUBLIC_TRACKING_BASE_URL).toBe(
-        "https://api.newworldcargo.com/api/v1/",
+        production ? "https://api.newworldcargo.com/api/v1/" : staging,
       );
       expect(profile.env.EXPO_PUBLIC_ADMIN_API_BASE_URL).toBe(
-        "https://admin.newworldcargo.com/api/v1/",
+        production ? "https://admin.newworldcargo.com/api/v1/" : staging,
       );
       expect(profile.env.EXPO_PUBLIC_MAPS_PROVIDER).toBe("native");
       expect(profile.env.EXPO_PUBLIC_PAYMENTS_PROVIDER).toBe("laravel");
@@ -160,8 +168,42 @@ describe("mobile release configuration", () => {
       { scheme: "https", host: "app.newworldcargo.com" },
     ]);
     expect(config.android?.intentFilters?.[1]).toMatchObject({
-      data: expect.arrayContaining([{ scheme: "nwcargo" }, { scheme: "newworldcargo" }]),
+      data: expect.arrayContaining([
+        { scheme: "nwcargo" },
+        { scheme: "newworldcargo" },
+      ]),
     });
     expect(config.android?.intentFilters?.[1].autoVerify).not.toBe(true);
   });
 });
+
+it.each([undefined, "development", "staging", "production"])(
+  "selects isolated endpoints and sessions for %s",
+  async (env) => {
+    vi.stubEnv("EXPO_PUBLIC_APP_ENV", env);
+    vi.stubEnv(
+      "EXPO_PUBLIC_API_BASE_URL",
+      "https://api.newworldcargo.com/api/v1/",
+    );
+    vi.resetModules();
+    try {
+      const { mobileEnv, environmentKey } =
+        await import("../src/infrastructure/config/env");
+      const live = env === "production";
+      const api = live
+        ? "https://api.newworldcargo.com/api/v1"
+        : "https://staging.newworldcargo.com/api/v1";
+      expect(mobileEnv.apiBaseUrl).toBe(api);
+      expect(mobileEnv.publicTrackingBaseUrl).toBe(api);
+      expect(mobileEnv.adminApiBaseUrl).toBe(
+        live ? "https://admin.newworldcargo.com/api/v1" : api,
+      );
+      expect(environmentKey("session")).toBe(
+        live ? "session" : "staging.session",
+      );
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
+  },
+);

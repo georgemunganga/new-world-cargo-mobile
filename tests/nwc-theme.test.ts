@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nwcColors } from "../lib/nwc-theme";
+import { nwcColors } from "../src/shared/ui/nwc-theme";
 
 describe("Newworld Cargo white-first surface system", () => {
   it("keeps the application canvas white while cards supply restrained contrast", () => {

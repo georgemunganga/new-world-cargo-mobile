@@ -15,7 +15,7 @@ describe("Google map services", () => {
         new Response(JSON.stringify({ suggestions: [] }), { status: 200 }),
       );
     vi.stubGlobal("fetch", fetchMock);
-    const service = await import("../lib/services/maps/google-places-service");
+    const service = await import("../src/infrastructure/maps/google-places-service");
     await service.autocompleteGooglePlaces("intercity", "Choma", []);
     const body = JSON.parse(fetchMock.mock.calls[0]![1]!.body as string);
     expect(body).toMatchObject({ includedRegionCodes: ["zm"] });
@@ -60,7 +60,7 @@ describe("Google map services", () => {
         ),
       );
     vi.stubGlobal("fetch", fetchMock);
-    const service = await import("../lib/services/maps/google-places-service");
+    const service = await import("../src/infrastructure/maps/google-places-service");
 
     const suggestions = await service.autocompleteGooglePlaces(
       "local",
@@ -111,7 +111,7 @@ describe("Google map services", () => {
       ),
     );
     const { computeGoogleRoadRoute } =
-      await import("../lib/services/maps/google-routes-service");
+      await import("../src/infrastructure/maps/google-routes-service");
 
     await expect(
       computeGoogleRoadRoute(
@@ -133,7 +133,7 @@ it("does not invent a road route when Google is unavailable", async () => {
     vi.fn(async () => new Response("{}", { status: 403 })),
   );
   const { computeGoogleRoadRoute } =
-    await import("../lib/services/maps/google-routes-service");
+    await import("../src/infrastructure/maps/google-routes-service");
   await expect(
     computeGoogleRoadRoute(
       { latitude: -15.4, longitude: 28.3 },

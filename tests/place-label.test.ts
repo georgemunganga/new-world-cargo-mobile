@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { readablePlaceLabel } from "../lib/maps/place-label";
+import { readablePlaceLabel } from "../src/domain/navigation/place-label";
 it("uses a street name instead of a plus code", () => {
   expect(readablePlaceLabel({ name: "M75F+C3J", street: "Great North Road", city: "Lusaka" })).toBe("Great North Road");
 });

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Platform } from "react-native";
 import * as picker from "expo-image-picker";
-import { cameraService } from "../lib/services/device/camera-service";
+import { cameraService } from "../src/infrastructure/device/camera-service";
 
 vi.mock("expo-image-picker", () => ({
   requestCameraPermissionsAsync: vi.fn(),

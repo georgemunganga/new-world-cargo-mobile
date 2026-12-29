@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookingQuoteRequestFromDraft, fallbackBookingQuote } from "../lib/booking-pricing";
+import { bookingQuoteRequestFromDraft, fallbackBookingQuote } from "../src/infrastructure/laravel/booking-pricing";
 
 describe("booking pricing contract", () => {
   it("builds Ntumai-style local pricing params from selected route pins", () => {

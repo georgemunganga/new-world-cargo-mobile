@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createApiClient } from "../lib/api/client";
-import { MobileApiError, apiCodeFromServer, apiCodeFromStatus, customerSafeMessageFor } from "../lib/api/errors";
-import { addSessionExpiredListener } from "../lib/api/session-events";
+import { createApiClient } from "../src/infrastructure/api/client";
+import { MobileApiError, apiCodeFromServer, apiCodeFromStatus, customerSafeMessageFor } from "../src/infrastructure/api/errors";
+import { addSessionExpiredListener } from "../src/infrastructure/api/session-events";
 
 afterEach(() => {
   vi.restoreAllMocks();

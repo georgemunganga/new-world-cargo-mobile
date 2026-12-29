@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { createMockReturnRequest, isReturnEligible } from "../lib/mock-returns";
-import { shipments } from "../lib/mock-cargo-data";
+import { createMockReturnRequest, isReturnEligible } from "../src/infrastructure/demo/fixtures/mock-returns";
+import { shipments } from "../src/infrastructure/demo/fixtures/mock-cargo-data";
 
 describe("mock return requests", () => {
   it("allows a return only after delivery", () => {

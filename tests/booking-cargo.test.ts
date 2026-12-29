@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blankCargoItem, cargoItemsSummary, hasCompleteCargoItems, nextMockAttachment, supportingDocumentCopy } from "../lib/booking-cargo";
+import { blankCargoItem, cargoItemsSummary, hasCompleteCargoItems, nextMockAttachment, supportingDocumentCopy } from "../src/domain/booking/booking-cargo";
 
 describe("booking cargo workflow", () => {
   it("requires a non-empty cargo name and positive quantity", () => {

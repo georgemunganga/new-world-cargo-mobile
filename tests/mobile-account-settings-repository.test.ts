@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { mockAccountSettingsRepository } from "../lib/adapters/mock/mock-account-settings-adapter";
-import { accountPolicySummaries, removeRecognizedDevice } from "../lib/domain/account-settings";
+import { mockAccountSettingsRepository } from "../src/infrastructure/demo/adapters/mock-account-settings-adapter";
+import { accountPolicySummaries, removeRecognizedDevice } from "../src/domain/account-settings";
 
 describe("mobile account settings repository", () => {
   it("loads recognized devices and privacy settings", async () => {

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { spawnSync } from "node:child_process";
-import { telemetryEndpoint } from "../../lib/services/observability/telemetry-url.ts";
-import { isStoredAuthSession } from "../../lib/storage/session-validation.ts";
+import { telemetryEndpoint } from "../../src/infrastructure/observability/telemetry-url.ts";
+import { isStoredAuthSession } from "../../src/infrastructure/storage/session-validation.ts";
 
 test("startup rejects corrupt and older incompatible cached sessions", () => {
   for (const value of [null, {}, { token: "cached" }, { token: "cached", customer: null }, { customer: "invalid" }]) {
@@ -31,7 +31,7 @@ test("telemetry also accepts an unversioned origin", () => {
 
 test("reproduces the previous production assertion failing before the first render", () => {
   const child = spawnSync(process.execPath, ["--experimental-strip-types", "--input-type=module", "-e",
-    'const { assertProductionEnvReady } = await import("./lib/config/env.ts"); assertProductionEnvReady();',
+    'const { assertProductionEnvReady } = await import("./src/infrastructure/config/env.ts"); assertProductionEnvReady();',
   ], {
     cwd: new URL("../../", import.meta.url),
     env: { ...process.env, EXPO_PUBLIC_APP_ENV: "production", EXPO_PUBLIC_GOOGLE_MAPS_API_KEY: "configuration-check-only", EXPO_PUBLIC_EXPO_PROJECT_ID: "" },
@@ -44,7 +44,7 @@ test("reproduces the previous production assertion failing before the first rend
 
 test("reproduces the exact missing configuration compiled into Play version 2", () => {
   const child = spawnSync(process.execPath, ["--experimental-strip-types", "--input-type=module", "-e",
-    'const { assertProductionEnvReady } = await import("./lib/config/env.ts"); try { assertProductionEnvReady(); } catch (error) { console.log(error.message); process.exitCode = 1; }',
+    'const { assertProductionEnvReady } = await import("./src/infrastructure/config/env.ts"); try { assertProductionEnvReady(); } catch (error) { console.log(error.message); process.exitCode = 1; }',
   ], {
     cwd: new URL("../../", import.meta.url),
     env: {

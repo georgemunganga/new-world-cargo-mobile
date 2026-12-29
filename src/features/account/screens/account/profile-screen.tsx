@@ -1,0 +1,233 @@
+import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
+import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
+import { useEffect, useState } from "react";
+import {
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { router } from "expo-router";
+import { MobileInput } from "@/src/features/forms/mobile-input";
+import { CustomerBottomDrawer } from "@/src/shared/ui/customer-bottom-drawer";
+import { AppIcon } from "@/src/shared/ui/app-icon";
+import {
+  IconButton,
+  PrimaryButton,
+  Screen,
+  SecondaryButton,
+} from "@/src/shared/ui/nwc-ui";
+import { AuthPasswordInput } from "@/src/features/auth/components/auth-shell";
+import { isValidEmailInput, isValidPhoneInput } from "@/src/domain/auth/auth-flow";
+import { cameraService } from "@/src/infrastructure/device/camera-service";
+import { useProfilePhoto } from "@/src/features/account/hooks/use-profile-photo";
+import { useCustomerAuth } from "@/src/features/auth/state/customer-auth";
+import { useAppToast } from "@/src/shared/ui/app-toast";
+
+export default function AccountSettingsScreen() {
+  const nwcColors = useNwcColors();
+  const styles = createThemedStyles_styles(nwcColors);
+
+  const { customer, updateProfile, changePassword } = useCustomerAuth();
+  const photo = useProfilePhoto();
+  const toast = useAppToast();
+  const [name, setName] = useState(customer?.name ?? "");
+  const [phone, setPhone] = useState(customer?.phone ?? "");
+  const [email, setEmail] = useState(customer?.email ?? "");
+  const [saving, setSaving] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  useEffect(() => {
+    setName(customer?.name ?? "");
+    setPhone(customer?.phone ?? "");
+    setEmail(customer?.email ?? "");
+  }, [customer?.id, customer?.name, customer?.phone, customer?.email]);
+  const save = async () => {
+    if (
+      saving ||
+      name.trim().length < 2 ||
+      !isValidPhoneInput(phone) ||
+      !isValidEmailInput(email)
+    )
+      return;
+    setSaving(true);
+    try {
+      await updateProfile({ name, phone, email });
+      toast.success("Profile saved.");
+    } catch {
+      toast.error("Could not save your profile. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+  const choosePhoto = async () => {
+    const result = await cameraService.pickImage();
+    if (result.ok) await photo.upload(result.value);
+    else if (result.reason !== "cancelled") toast.error(result.message);
+  };
+  const avatar = photo.document?.url || customer?.avatarUrl;
+  return (
+    <Screen>
+      <View style={styles.page}>
+        <View style={styles.header}>
+          <IconButton
+            label="Go back"
+            icon="arrow-left"
+            onPress={() => router.back()}
+          />
+          <Text style={styles.title}>Edit Profile</Text>
+          <View style={{ width: 44 }} />
+        </View>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.content}
+        >
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Change profile photo"
+            onPress={() => void choosePhoto()}
+            style={[styles.avatar, minimumTouchTarget]}
+          >
+            {avatar ? (
+              <Image source={{ uri: avatar }} style={styles.image} />
+            ) : (
+              <AppIcon
+                name="account-outline"
+                size={50}
+                color={nwcColors.foreground}
+              />
+            )}
+            <View style={styles.camera}>
+              <AppIcon
+                name="camera-outline"
+                size={19}
+                color={nwcColors.foreground}
+              />
+            </View>
+          </TouchableOpacity>
+          {photo.errorMessage ? (
+            <Text style={styles.error}>{photo.errorMessage}</Text>
+          ) : null}
+          <View style={styles.fields}>
+            <MobileInput
+              label="Full name"
+              value={name}
+              onChangeText={setName}
+              autoCapitalize="words"
+            />
+            <MobileInput
+              label="Phone number"
+              value={phone}
+              onChangeText={setPhone}
+              keyboardType="phone-pad"
+            />
+            <MobileInput
+              label="Email"
+              value={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+          </View>
+          <PrimaryButton
+            label="Save Changes"
+            loading={saving}
+            disabled={
+              saving ||
+              name.trim().length < 2 ||
+              !isValidPhoneInput(phone) ||
+              !isValidEmailInput(email)
+            }
+            onPress={save}
+          />
+          <SecondaryButton
+            label="Change password"
+            icon="lock-outline"
+            onPress={() => setPasswordOpen(true)}
+          />
+        </ScrollView>
+        <CustomerBottomDrawer
+          visible={passwordOpen}
+          title="Change password"
+          initialSnap="expanded"
+          onDismiss={() => setPasswordOpen(false)}
+          footer={
+            <PrimaryButton
+              label="Save password"
+              disabled={!currentPassword || newPassword.length < 8}
+              onPress={async () => {
+                if (await changePassword(currentPassword, newPassword)) {
+                  setPasswordOpen(false);
+                  setCurrentPassword("");
+                  setNewPassword("");
+                  toast.success("Password changed.");
+                }
+              }}
+            />
+          }
+        >
+          <AuthPasswordInput
+            label="Current password"
+            value={currentPassword}
+            onChangeText={setCurrentPassword}
+          />
+          <AuthPasswordInput
+            label="Create password"
+            value={newPassword}
+            onChangeText={setNewPassword}
+          />
+        </CustomerBottomDrawer>
+      </View>
+    </Screen>
+  );
+}
+const createThemedStyles_styles = (nwcColors: NwcPalette) =>
+  StyleSheet.create({
+    page: {
+      flex: 1,
+      backgroundColor: nwcColors.background,
+      paddingHorizontal: 20,
+    },
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingVertical: 14,
+    },
+    title: {
+      fontSize: 17,
+      color: nwcColors.foreground,
+      fontFamily: "Poppins_600SemiBold",
+    },
+    content: { flexGrow: 1, paddingTop: 24, paddingBottom: 32, gap: 20 },
+    avatar: {
+      alignSelf: "center",
+      width: 100,
+      height: 100,
+      borderRadius: 50,
+      backgroundColor: nwcColors.surfaceNavyTint,
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: 16,
+    },
+    image: { width: 100, height: 100, borderRadius: 50 },
+    camera: {
+      position: "absolute",
+      right: 0,
+      bottom: 0,
+      backgroundColor: nwcColors.primary,
+      padding: 8,
+      borderRadius: 16,
+    },
+    fields: {
+      gap: 14,
+      borderRadius: 22,
+      backgroundColor: nwcColors.surface,
+      padding: 16,
+    },
+    error: { color: nwcColors.error, fontSize: 12 },
+  });

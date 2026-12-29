@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const { post, get } = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn() }));
-vi.mock("../lib/api/client", () => ({ apiClient: { post, get } }));
-import { laravelBillingActionsRepository as billing } from "../lib/adapters/laravel/laravel-billing-actions-adapter";
+vi.mock("../src/infrastructure/api/client", () => ({ apiClient: { post, get } }));
+import { laravelBillingActionsRepository as billing } from "../src/infrastructure/laravel/laravel-billing-actions-adapter";
 const invoice = {
   id: "12",
   reference: "INV-12",

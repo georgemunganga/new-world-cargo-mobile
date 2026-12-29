@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateCustomerOutstandingBalance, filterCustomerInvoices, type CustomerInvoice } from "../lib/domain/billing";
+import { calculateCustomerOutstandingBalance, filterCustomerInvoices, type CustomerInvoice } from "../src/domain/billing";
 
 const invoices: CustomerInvoice[] = [
   {

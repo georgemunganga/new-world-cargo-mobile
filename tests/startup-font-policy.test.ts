@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shouldLoadBundledPoppins } from "../lib/startup-font-policy";
+import { shouldLoadBundledPoppins } from "../src/features/startup/startup-font-policy";
 
 describe("startup font policy", () => {
   it("never loads Expo font assets during browser startup", () => {

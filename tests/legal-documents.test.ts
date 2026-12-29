@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isLegalDocumentId, legalDocuments } from "../lib/legal-documents";
+import { isLegalDocumentId, legalDocuments } from "../src/features/account/legal-documents";
 
 describe("legal documents", () => {
   it("keeps all customer policy destinations populated with review treatment", () => {

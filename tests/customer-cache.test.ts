@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   createCustomerQueryClient,
   restoreCustomerCache,
-} from "../lib/data/customer-cache";
+} from "../src/features/data/customer-cache";
 
 describe("customer data cache", () => {
   it("deduplicates prefetch and screen reads, then reuses fresh results", async () => {

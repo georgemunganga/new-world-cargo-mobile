@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { mockUploadRepository } from "../lib/adapters/mock/mock-upload-adapter";
-import type { CustomerProfile } from "../lib/domain/customer";
+import { mockUploadRepository } from "../src/infrastructure/demo/adapters/mock-upload-adapter";
+import type { CustomerProfile } from "../src/domain/customer";
 
 describe("mobile customer identity", () => {
   it("updates customer profile through the repository boundary", async () => {

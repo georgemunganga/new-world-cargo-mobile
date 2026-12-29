@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { drawerHeightForSnap, nextCustomerDrawerSnap } from "../lib/customer-drawer";
+import { drawerHeightForSnap, nextCustomerDrawerSnap } from "../src/shared/ui/customer-drawer";
 
 describe("customer bottom drawer state", () => {
   it("snaps between half and expanded based on a meaningful vertical drag", () => {

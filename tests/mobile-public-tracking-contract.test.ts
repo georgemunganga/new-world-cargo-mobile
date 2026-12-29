@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const { get, create } = vi.hoisted(() => ({ get: vi.fn(), create: vi.fn() }));
-vi.mock("../lib/api/client", () => ({ createApiClient: create }));
-import { laravelTrackingRepository } from "../lib/adapters/laravel/laravel-tracking-adapter";
-import { mobileEnv } from "../lib/config/env";
-import { toUiShipment } from "../lib/mappers/shipment-ui-mapper";
-import { getLiveTrackingHistory } from "../lib/live-tracking-history";
+vi.mock("../src/infrastructure/api/client", () => ({ createApiClient: create }));
+import { laravelTrackingRepository } from "../src/infrastructure/laravel/laravel-tracking-adapter";
+import { mobileEnv } from "../src/infrastructure/config/env";
+import { toUiShipment } from "../src/features/tracking/shipment-ui-mapper";
+import { getLiveTrackingHistory } from "../src/domain/tracking/live-tracking-history";
 beforeEach(() => {
   get.mockReset();
   create.mockReset();

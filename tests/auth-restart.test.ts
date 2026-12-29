@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { canRestoreOffline } from "../lib/storage/session-validation";
+import { canRestoreOffline } from "../src/infrastructure/storage/session-validation";
 const saved = {
   customer: {
     id: "1",
@@ -33,11 +33,11 @@ it("limits offline startup to unexpired verified sessions on transient failures"
     expect(canRestoreOffline(saved, err, 0)).toBe(false);
 });
 
-import { laravelAuthRepository } from "../lib/adapters/laravel/laravel-auth-adapter";
-import { apiClient } from "../lib/api/client";
-import { MobileApiError } from "../lib/api/errors";
+import { laravelAuthRepository } from "../src/infrastructure/laravel/laravel-auth-adapter";
+import { apiClient } from "../src/infrastructure/api/client";
+import { MobileApiError } from "../src/infrastructure/api/errors";
 
-vi.mock("@/lib/_core/auth", () => ({
+vi.mock("@/src/infrastructure/core/auth", () => ({
   getSessionToken: async () => "synthetic",
   getSessionCsrfToken: async () => null,
 }));

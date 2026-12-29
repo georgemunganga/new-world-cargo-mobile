@@ -7,7 +7,7 @@ import {
   isValidInternationalMobile,
   isValidPhoneInput,
   normaliseZambianPhone,
-} from "../lib/auth-flow";
+} from "../src/domain/auth/auth-flow";
 
 describe("Newworld Cargo frontend authentication", () => {
   it("accepts the email used by staging recovery and retains phone login", () => {

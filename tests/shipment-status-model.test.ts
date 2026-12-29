@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { isCancellableStatus, isTerminalStatus, statusPresentation } from "../lib/shipment-status-presentation";
-import { isActiveShipment } from "../lib/shipment-navigation";
-import type { ShipmentStatus } from "../lib/domain/shipment";
+import { isCancellableStatus, isTerminalStatus, statusPresentation } from "../src/features/tracking/shipment-status-presentation";
+import { isActiveShipment } from "../src/features/tracking/shipment-navigation";
+import type { ShipmentStatus } from "../src/domain/shipment";
 
 const shipment = (status: ShipmentStatus) =>
   ({ id: "s1", reference: "NWC-1", service: "local", status, title: "Parcel",

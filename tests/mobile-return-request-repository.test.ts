@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { mockReturnRequestRepository } from "../lib/adapters/mock/mock-return-request-adapter";
-import { createReturnRequest, isReturnEligible } from "../lib/domain/return-request";
+import { mockReturnRequestRepository } from "../src/infrastructure/demo/adapters/mock-return-request-adapter";
+import { createReturnRequest, isReturnEligible } from "../src/domain/return-request";
 
 const deliveredShipment = { id: "shipment-1", reference: "EXP-LUN10001", status: "delivered" as const };
 const activeShipment = { id: "shipment-2", reference: "EXP-LUN10002", status: "in_transit" as const };

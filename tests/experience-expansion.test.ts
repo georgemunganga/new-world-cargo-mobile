@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { describeMockRoute, searchMockAddresses } from "../lib/mock-addresses";
-import { mockPaymentPresentation } from "../lib/mock-billing";
-import { permissionStatusLabel } from "../lib/mock-permissions";
-import { defaultNotificationPreferences } from "../lib/domain/notifications";
+import { describeMockRoute, searchMockAddresses } from "../src/infrastructure/demo/fixtures/mock-addresses";
+import { mockPaymentPresentation } from "../src/infrastructure/demo/fixtures/mock-billing";
+import { permissionStatusLabel } from "../src/infrastructure/demo/fixtures/mock-permissions";
+import { defaultNotificationPreferences } from "../src/domain/notifications";
 
 describe("permission, route, payment, and notification experience expansion", () => {
   it("uses customer-readable permission states", () => {

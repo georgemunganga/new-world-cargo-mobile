@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { redactSensitiveProperties, redactSensitiveText } from "../lib/services/observability/redaction";
+import { redactSensitiveProperties, redactSensitiveText } from "../src/infrastructure/observability/redaction";
 
 describe("mobile observability redaction", () => {
   it("redacts sensitive values inside messages", () => {

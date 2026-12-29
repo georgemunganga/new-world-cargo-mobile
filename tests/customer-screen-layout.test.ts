@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { customerNoNavigationBottomInset, getCustomerContentBottomInset } from "../lib/customer-screen-layout";
+import { customerNoNavigationBottomInset, getCustomerContentBottomInset } from "../src/shared/ui/customer-screen-layout";
 
 describe("customer screen layout insets", () => {
   it("keeps no-navigation screens compact while preserving the system bottom inset", () => {

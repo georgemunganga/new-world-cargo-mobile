@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getLocalDeliveryQuote } from "../lib/local-delivery-quote";
+import { getLocalDeliveryQuote } from "../src/domain/booking/local-delivery-quote";
 
 describe("Local Delivery mock quote", () => {
   const roma = { city: "Lusaka", area: "Roma", detail: "Great East Road" };

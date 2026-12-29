@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mockAddressBookRepository } from "../lib/adapters/mock/mock-address-book-adapter";
+import { mockAddressBookRepository } from "../src/infrastructure/demo/adapters/mock-address-book-adapter";
 
 describe("mobile address-book repository", () => {
   it("creates and updates saved recipients through the repository boundary", async () => {

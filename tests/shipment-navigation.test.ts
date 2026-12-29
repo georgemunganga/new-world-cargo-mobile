@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { shipments } from "../lib/mock-cargo-data";
-import { firstActiveShipment, isActiveShipment, shipmentDestination } from "../lib/shipment-navigation";
+import { shipments } from "../src/infrastructure/demo/fixtures/mock-cargo-data";
+import { firstActiveShipment, isActiveShipment, shipmentDestination } from "../src/features/tracking/shipment-navigation";
 
 describe("shipment destination routing", () => {
   it("opens a moving shipment in Live Shipment Tracking", () => {

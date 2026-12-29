@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampMockMapZoom, initialMapZoom, isInternationalMapMode } from "../lib/customer-map-state";
+import { clampMockMapZoom, initialMapZoom, isInternationalMapMode } from "../src/features/navigation/customer-map-state";
 
 describe("customer map state", () => {
   it("uses a deliberately zoomed-out starting view for international tracking", () => {

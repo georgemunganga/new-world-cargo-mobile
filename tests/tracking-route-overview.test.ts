@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { trackingRouteOverview } from "../lib/maps/tracking-route";
-import type { Shipment } from "../types/cargo";
+import { trackingRouteOverview } from "../src/domain/navigation/tracking-route";
+import type { Shipment } from "../src/domain/cargo";
 
 const shipment = {
   pickup: { city: "China Branch", area: "China", detail: "China Branch" },

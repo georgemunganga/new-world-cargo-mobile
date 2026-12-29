@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { shipments } from "../lib/mock-cargo-data";
-import { resolvePublicTrackingLookup } from "../lib/public-tracking-lookup";
+import { shipments } from "../src/infrastructure/demo/fixtures/mock-cargo-data";
+import { resolvePublicTrackingLookup } from "../src/features/tracking/public-tracking-lookup";
 
 describe("resolvePublicTrackingLookup", () => {
   it("returns a matching mock shipment", () => {

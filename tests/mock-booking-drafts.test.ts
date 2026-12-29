@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { draftServiceColor, mockBookingDraftRecords } from "../lib/mock-booking-drafts";
+import { draftServiceColor, mockBookingDraftRecords } from "../src/infrastructure/demo/fixtures/mock-booking-drafts";
 
 describe("mock booking draft records", () => {
   it("includes resume records for all customer booking journeys", () => {

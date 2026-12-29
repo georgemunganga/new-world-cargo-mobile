@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import { legalDocuments } from "../lib/legal-documents";
+import { legalDocuments } from "../src/features/account/legal-documents";
 
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!);
 const document = legalDocuments.privacy;

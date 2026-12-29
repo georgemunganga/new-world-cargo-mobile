@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateOutstandingBalance, canPayWithMockWallet, filterMockInvoices, mockInvoices, mockReminderLabel, paymentMethodLabel } from "../lib/mock-billing";
+import { calculateOutstandingBalance, canPayWithMockWallet, filterMockInvoices, mockInvoices, mockReminderLabel, paymentMethodLabel } from "../src/infrastructure/demo/fixtures/mock-billing";
 
 describe("mock billing ledger", () => {
   it("totals only unpaid invoices for the customer billing summary", () => {

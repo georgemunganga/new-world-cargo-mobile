@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isInLocalCity } from "../lib/maps/local-city";
+import { isInLocalCity } from "../src/domain/navigation/local-city";
 const city = { city: "Lusaka", latitude: -15.4, longitude: 28.3 };
 describe("local city restriction", () => {
   it("accepts neighbourhoods identified as part of the same city district", () => {

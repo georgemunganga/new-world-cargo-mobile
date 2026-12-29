@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getLocalDeliveryRouteSheetState, localDeliveryCompactSheetHeight } from "../lib/local-delivery-route-sheet";
+import { getLocalDeliveryRouteSheetState, localDeliveryCompactSheetHeight } from "../src/features/booking/local-delivery-route-sheet";
 
 describe("Local Delivery route sheet state", () => {
   it("keeps a compact bottom sheet while no route field is being edited", () => {

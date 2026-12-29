@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { mockBookingRepository } from "../lib/adapters/mock/mock-booking-adapter";
-import { mockShipmentRepository } from "../lib/adapters/mock/mock-shipment-adapter";
+import { mockBookingRepository } from "../src/infrastructure/demo/adapters/mock-booking-adapter";
+import { mockShipmentRepository } from "../src/infrastructure/demo/adapters/mock-shipment-adapter";
 
 describe("mobile booking repository", () => {
   it("submits a local booking through the repository boundary", async () => {

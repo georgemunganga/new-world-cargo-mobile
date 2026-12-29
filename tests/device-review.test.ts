@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deviceReviewChecks, nextDeviceReviewStatus } from "../lib/device-review";
+import { deviceReviewChecks, nextDeviceReviewStatus } from "../src/features/startup/device-review";
 
 describe("device review checklist", () => {
   it("keeps required physical-device review areas represented", () => {

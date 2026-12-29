@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { customRequestEditChoices, importMethodEditChoices, intercityFulfilmentEditChoices, localScheduleEditChoices, quickEditDrawerSnap } from "../lib/booking-review-edits";
+import { customRequestEditChoices, importMethodEditChoices, intercityFulfilmentEditChoices, localScheduleEditChoices, quickEditDrawerSnap } from "../src/features/booking/booking-review-edits";
 
 describe("booking review quick edits", () => {
   it("keeps short review edits as known service-specific selections", () => {

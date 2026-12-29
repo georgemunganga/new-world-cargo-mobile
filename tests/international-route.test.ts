@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { internationalRoutePoints, nearestReceivingBranch } from "../lib/maps/international-route";
+import { internationalRoutePoints, nearestReceivingBranch } from "../src/domain/navigation/international-route";
 
 describe("international route", () => {
   it("selects the nearest configured Zambia branch, excluding overseas and invalid offices", () => {

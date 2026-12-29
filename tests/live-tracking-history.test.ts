@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { getLiveTrackingHistory } from "../lib/live-tracking-history";
-import { shipments } from "../lib/mock-cargo-data";
+import { getLiveTrackingHistory } from "../src/domain/tracking/live-tracking-history";
+import { shipments } from "../src/infrastructure/demo/fixtures/mock-cargo-data";
 
 describe("getLiveTrackingHistory", () => {
   it("uses authoritative server events when the shipment supplies them", () => {

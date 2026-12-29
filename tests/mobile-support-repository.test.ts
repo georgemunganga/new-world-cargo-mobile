@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { mockSupportRepository } from "../lib/adapters/mock/mock-support-adapter";
-import { supportStatusLabel, supportStatusTone } from "../lib/domain/support";
+import { mockSupportRepository } from "../src/infrastructure/demo/adapters/mock-support-adapter";
+import { supportStatusLabel, supportStatusTone } from "../src/domain/support";
 
 describe("mobile support repository", () => {
   it("lists existing support cases", async () => {

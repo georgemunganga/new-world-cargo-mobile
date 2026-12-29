@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isContactsReady, isLocalDeliveryReadyToReview, isRouteReady, nextBookingStep } from "../lib/booking-progress";
-import type { LocalDeliveryDraft } from "../types/cargo";
+import { isContactsReady, isLocalDeliveryReadyToReview, isRouteReady, nextBookingStep } from "../src/domain/booking/booking-progress";
+import type { LocalDeliveryDraft } from "../src/domain/cargo";
 
 const baseDraft: LocalDeliveryDraft = {
   service: "local",

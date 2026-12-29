@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { authEntryPath, decodeStoredCustomer } from "../lib/customer-session";
+import { authEntryPath, decodeStoredCustomer } from "../src/domain/auth/customer-session";
 
 describe("customer session restore and protected entry", () => {
   const validSession = JSON.stringify({ id: "local-1", name: "Chanda Mwila", phone: "+260971234567", city: "Lusaka" });

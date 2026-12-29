@@ -6,7 +6,7 @@ import {
   portalPasswordResetPayload,
   portalRegisterPayload,
   splitPortalName,
-} from "../lib/adapters/laravel/portal-auth-contract";
+} from "../src/infrastructure/laravel/portal-auth-contract";
 
 describe("mobile Laravel auth contract", () => {
   it("preserves separately entered names and compound surnames", () => {

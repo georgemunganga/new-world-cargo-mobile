@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { customerPermissions, permissionStatusLabel } from "../lib/domain/permission";
+import { customerPermissions, permissionStatusLabel } from "../src/domain/permission";
 
 describe("mobile permission domain", () => {
   it("defines the required mobile permission education set", () => {

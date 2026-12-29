@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mockPickups, mockPickupSlots, pickupSlotFor, pickupStatusLabel } from "../lib/mock-pickup-management";
+import { mockPickups, mockPickupSlots, pickupSlotFor, pickupStatusLabel } from "../src/infrastructure/demo/fixtures/mock-pickup-management";
 
 describe("mock pickup management", () => {
   it("provides an eligible deterministic pickup and selectable windows", () => {

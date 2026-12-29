@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { paymentStateFromProvider } from "../lib/adapters/laravel/laravel-billing-actions-adapter";
+import { paymentStateFromProvider } from "../src/infrastructure/laravel/laravel-billing-actions-adapter";
 
 describe("Laravel payment status mapping", () => {
   it("only confirms explicit successful provider statuses", () => {

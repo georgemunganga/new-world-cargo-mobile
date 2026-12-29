@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getCustomerApprovalPresentation } from "../lib/customer-approval";
+import { getCustomerApprovalPresentation } from "../src/features/account/customer-approval";
 
 describe("customer approval presentation", () => {
   it("makes deletion and removal language explicit", () => {

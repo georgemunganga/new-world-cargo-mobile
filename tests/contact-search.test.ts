@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contactMatchesQuery } from "../lib/contact-search";
+import { contactMatchesQuery } from "../src/domain/account/contact-search";
 const contact = { name: "Test Recipient", phone: "+260971234567" };
 describe("device contact suggestions", () => {
   it("matches names without case sensitivity", () => {

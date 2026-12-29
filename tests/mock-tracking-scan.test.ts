@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { shipments } from "../lib/mock-cargo-data";
-import { findShipmentForTrackingCode, normaliseTrackingCode } from "../lib/mock-tracking-scan";
+import { shipments } from "../src/infrastructure/demo/fixtures/mock-cargo-data";
+import { findShipmentForTrackingCode, normaliseTrackingCode } from "../src/infrastructure/demo/fixtures/mock-tracking-scan";
 
 describe("mock tracking scan", () => {
   it("normalises typed tracking code formatting", () => {

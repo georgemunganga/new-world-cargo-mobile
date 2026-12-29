@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { recipientToBookingContact, savedPlaceToAddress } from "../lib/account-directory-booking";
+import { recipientToBookingContact, savedPlaceToAddress } from "../src/domain/booking/account-directory-booking";
 
 describe("account directory booking transforms", () => {
   it("converts a saved place to the Local Delivery address contract", () => {

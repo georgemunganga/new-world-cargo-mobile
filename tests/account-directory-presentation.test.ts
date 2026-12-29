@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getDirectoryEditorPresentation } from "../lib/account-directory-presentation";
+import { getDirectoryEditorPresentation } from "../src/features/account/account-directory-presentation";
 
 describe("account directory editor presentation", () => {
   it("uses a location-finder drawer for saved places", () => {

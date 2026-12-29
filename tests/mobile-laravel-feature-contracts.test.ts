@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { MobileApiError } from "../lib/api/errors";
-import { mapPortalShipment } from "../lib/adapters/laravel/portal-shipment-contract";
-import { missingPortalContract } from "../lib/adapters/laravel/portal-contract-gap";
-import { portalSubmissionPayload } from "../lib/adapters/laravel/laravel-booking-adapter";
+import { MobileApiError } from "../src/infrastructure/api/errors";
+import { mapPortalShipment } from "../src/infrastructure/laravel/portal-shipment-contract";
+import { missingPortalContract } from "../src/infrastructure/laravel/portal-contract-gap";
+import { portalSubmissionPayload } from "../src/infrastructure/laravel/laravel-booking-adapter";
 
 describe("mobile Laravel feature contracts", () => {
   it("includes the requested pickup instant in both pricing and submission", () => {

@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { apiClient } from "../lib/api/client";
+import { apiClient } from "../src/infrastructure/api/client";
 import {
   bookingQuoteRequestFromDraft,
   estimateBookingQuote,
   requireReviewedQuote,
-} from "../lib/booking-pricing";
-import { laravelBookingRepository } from "../lib/adapters/laravel/laravel-booking-adapter";
-import type { BookingQuote } from "../types/cargo";
+} from "../src/infrastructure/laravel/booking-pricing";
+import { laravelBookingRepository } from "../src/infrastructure/laravel/laravel-booking-adapter";
+import type { BookingQuote } from "../src/domain/cargo";
 
-vi.mock("../lib/api/client", () => ({ apiClient: { post: vi.fn() } }));
+vi.mock("../src/infrastructure/api/client", () => ({ apiClient: { post: vi.fn() } }));
 
 const draft = {
   pickup: {

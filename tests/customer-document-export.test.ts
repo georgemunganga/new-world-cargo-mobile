@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildProofOfDeliveryDocument, buildReceiptDocument, proofOfDeliveryFilename, receiptFilename } from "../lib/customer-document-export";
-import { mockInvoices } from "../lib/mock-billing";
+import { buildProofOfDeliveryDocument, buildReceiptDocument, proofOfDeliveryFilename, receiptFilename } from "../src/infrastructure/device/customer-document-export";
+import { mockInvoices } from "../src/infrastructure/demo/fixtures/mock-billing";
 
 describe("customer receipt export", () => {
   it("creates a stable, customer-readable receipt filename", () => {

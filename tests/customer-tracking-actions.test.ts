@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   copyTrackingNumber,
   shareTrackingNumber,
-} from "../lib/customer-tracking-actions";
+} from "../src/features/tracking/customer-tracking-actions";
 
 describe("customer tracking actions", () => {
   it("copies a tracking number through the browser clipboard", async () => {

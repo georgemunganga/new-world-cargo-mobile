@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { mockBillingActionsRepository } from "../lib/adapters/mock/mock-billing-actions-adapter";
-import { canPayWithWallet, paymentMethodLabel, paymentPresentation } from "../lib/domain/billing";
+import { mockBillingActionsRepository } from "../src/infrastructure/demo/adapters/mock-billing-actions-adapter";
+import { canPayWithWallet, paymentMethodLabel, paymentPresentation } from "../src/domain/billing";
 
 const invoice = { id: "inv-test", reference: "INV-TEST", amount: { amount: 120, currencyCode: "ZMW", formatted: "K 120.00" } };
 

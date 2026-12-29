@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { getDefaultPaymentMethod, mockSavedPaymentMethods, paymentMethodDetail, paymentMethodIcon } from "../lib/mock-billing";
-import { mockRecipients, mockSavedPlaces } from "../lib/mock-account-directory";
-import { mockSupportCases, mockSupportStatusLabel, mockSupportStatusTone } from "../lib/mock-support";
+import { getDefaultPaymentMethod, mockSavedPaymentMethods, paymentMethodDetail, paymentMethodIcon } from "../src/infrastructure/demo/fixtures/mock-billing";
+import { mockRecipients, mockSavedPlaces } from "../src/infrastructure/demo/fixtures/mock-account-directory";
+import { mockSupportCases, mockSupportStatusLabel, mockSupportStatusTone } from "../src/infrastructure/demo/fixtures/mock-support";
 
 describe("mock account destinations", () => {
   it("supplies a customer default payment method and concise presentation details", () => {
