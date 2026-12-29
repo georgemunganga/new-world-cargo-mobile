@@ -19,11 +19,9 @@ export default function AccountRecoveryScreen() {
   const nwcColors = useNwcColors();
   const styles = createThemedStyles_styles(nwcColors);
 
-  const { authError, changePassword, customer, requestPasswordReset, signOut } =
-    useCustomerAuth();
+  const { authError, changePassword, customer, signOut } = useCustomerAuth();
   const [currentPassword, setCurrentPassword] = useState("");
   const [nextPassword, setNextPassword] = useState("");
-  const [resetSent, setResetSent] = useState(false);
   const [passwordChanged, setPasswordChanged] = useState(false);
   const [localMessage, setLocalMessage] = useState("");
   const recoveryEmail = useMemo(
@@ -33,22 +31,6 @@ export default function AccountRecoveryScreen() {
   const canRequestReset = isValidEmailInput(recoveryEmail);
   const canChangePassword =
     currentPassword.length >= 8 && nextPassword.length >= 8;
-  const sendRecoveryOtp = async () => {
-    if (!canRequestReset) {
-      setLocalMessage(
-        "Add a verified email to your profile before using password recovery.",
-      );
-      return;
-    }
-    setLocalMessage("");
-    const sent = await requestPasswordReset(recoveryEmail);
-    if (sent) {
-      setResetSent(true);
-      setLocalMessage(
-        `A six-digit recovery code was sent to ${recoveryEmail}.`,
-      );
-    }
-  };
   const updatePassword = async () => {
     if (!canChangePassword) return;
     setLocalMessage("");
@@ -115,22 +97,13 @@ export default function AccountRecoveryScreen() {
           <Card style={styles.recoveryCard}>
             <Text style={styles.cardTitle}>Recover with an OTP</Text>
             <Text style={styles.cardDetail}>
-              {resetSent
-                ? "Enter the six-digit code on the OTP recovery screen. It expires after 10 minutes."
-                : "Send a one-time password code to your verified contact."}
+              Request a code and enter it with your new password on the next
+              screen.
             </Text>
             <SecondaryButton
-              label={
-                resetSent
-                  ? "Send another verification code"
-                  : "Send verification code"
-              }
+              label="Reset by email"
               icon="email-outline"
               disabled={!canRequestReset}
-              onPress={sendRecoveryOtp}
-            />
-            <SecondaryButton
-              label="Open OTP screen"
               onPress={() => router.push("/auth/forgot-password" as Href)}
             />
           </Card>

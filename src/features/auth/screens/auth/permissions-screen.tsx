@@ -4,7 +4,7 @@ import { router, type Href } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useAppToast } from "@/src/shared/ui/app-toast";
-import { PrimaryButton } from "@/src/shared/ui/nwc-ui";
+import { PrimaryButton, SecondaryButton } from "@/src/shared/ui/nwc-ui";
 import type {
   CustomerPermission,
   CustomerPermissionStatus,
@@ -66,6 +66,13 @@ export default function PermissionWelcomeScreen() {
         accessibilityHint="Request the device permissions used by Newworld Cargo"
         onPress={requestPermissions}
         style={styles.continueButton}
+      />
+      <SecondaryButton
+        label="Not now"
+        onPress={async () => {
+          await completeOnboarding();
+          router.replace("/auth/phone" as Href);
+        }}
       />
     </SafeAreaView>
   );

@@ -4,7 +4,10 @@ import { useEffect, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { router, type Href } from "expo-router";
 
-import { AuthScreen, OtpInput } from "@/src/features/auth/components/auth-shell";
+import {
+  AuthScreen,
+  OtpInput,
+} from "@/src/features/auth/components/auth-shell";
 import { useAppToast } from "@/src/shared/ui/app-toast";
 import { isValidFrontendOtp } from "@/src/domain/auth/auth-flow";
 
@@ -15,8 +18,9 @@ export default function VerifyScreen() {
   const styles = createThemedStyles_styles(nwcColors);
 
   const [code, setCode] = useState("");
-  const [seconds, setSeconds] = useState(30);
+  const [seconds, setSeconds] = useState(60);
   const {
+    customer,
     pendingAuth,
     authChallenge,
     authError,
@@ -25,6 +29,7 @@ export default function VerifyScreen() {
     resendVerification,
   } = useCustomerAuth();
   const toast = useAppToast();
+  const [busy, setBusy] = useState(false);
   const isValid = isValidFrontendOtp(code);
 
   useEffect(() => {
@@ -32,8 +37,18 @@ export default function VerifyScreen() {
   }, [authError, toast]);
 
   useEffect(() => {
-    if (!pendingAuth) router.replace("/auth/phone" as Href);
-  }, [pendingAuth]);
+    if (customer) {
+      router.replace("/(tabs)" as Href);
+      return;
+    }
+    if (
+      !customer &&
+      (pendingAuth?.mode !== "register" ||
+        authChallenge?.purpose !== "register")
+    ) {
+      router.replace("/auth/phone" as Href);
+    }
+  }, [customer, pendingAuth, authChallenge]);
 
   useEffect(() => {
     if (seconds <= 0) return;
@@ -42,17 +57,19 @@ export default function VerifyScreen() {
   }, [seconds]);
 
   const verify = async () => {
+    if (busy) return;
     if (!isValid) {
       toast.error("Enter the six-digit code from your message.");
       return;
     }
     const completedRegistration = pendingAuth?.mode === "register";
-    const verified = await completeVerification(code);
+    setBusy(true);
+    const verified = await completeVerification(code).finally(() =>
+      setBusy(false),
+    );
     if (verified) {
       if (completedRegistration)
         toast.success("Account verified. Welcome to Newworld Cargo.");
-      router.dismissAll();
-      router.replace("/(tabs)" as Href);
     }
   };
 
@@ -64,9 +81,10 @@ export default function VerifyScreen() {
   };
 
   const resend = async () => {
-    if (seconds > 0) return;
+    if (busy || seconds > 0) return;
     setCode("");
-    const sent = await resendVerification();
+    setBusy(true);
+    const sent = await resendVerification().finally(() => setBusy(false));
     if (sent) {
       setSeconds(authChallenge?.resendAfterSeconds ?? 30);
       toast.success("Verification code sent.");
@@ -87,7 +105,7 @@ export default function VerifyScreen() {
       detail={`Enter the six-digit code sent to your ${channel} ${destination}.`}
       primaryLabel="Verify and continue"
       onPrimary={verify}
-      primaryDisabled={code.length < 6}
+      primaryDisabled={busy || !isValid}
       secondaryLabel="Use a different phone or email"
       onSecondary={changeDestination}
     >
@@ -102,7 +120,7 @@ export default function VerifyScreen() {
           }
           style={minimumTouchTarget}
           accessibilityRole="button"
-          disabled={seconds > 0}
+          disabled={busy || seconds > 0}
           onPress={resend}
         >
           <Text

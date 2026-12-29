@@ -54,7 +54,7 @@ export default function StartupScreen() {
         detail="You can still view the information saved on this device. New bookings and live shipment updates will resume when you reconnect."
         icon="wifi-off"
         tone="warning"
-        primaryLabel="Use saved preview"
+        primaryLabel="Continue offline"
         onPrimary={returnToApp}
         secondaryLabel="Try again"
         onSecondary={returnToApp}
@@ -70,8 +70,6 @@ export default function StartupScreen() {
         tone="info"
         primaryLabel="Check again"
         onPrimary={returnToApp}
-        secondaryLabel="Return to development controls"
-        onSecondary={() => router.replace("/dev/app-states" as Href)}
       />
     );
   if (scenario === "required_update")
@@ -84,8 +82,6 @@ export default function StartupScreen() {
         tone="warning"
         primaryLabel="Check for update"
         onPrimary={returnToApp}
-        secondaryLabel="Return to development controls"
-        onSecondary={() => router.replace("/dev/app-states" as Href)}
       />
     );
   if (scenario === "optional_update")
@@ -98,8 +94,6 @@ export default function StartupScreen() {
         tone="info"
         primaryLabel="Continue for now"
         onPrimary={returnToApp}
-        secondaryLabel="View development controls"
-        onSecondary={() => router.replace("/dev/app-states" as Href)}
       />
     );
   return (
@@ -111,7 +105,7 @@ export default function StartupScreen() {
       tone="error"
       primaryLabel="Try again"
       onPrimary={returnToApp}
-      secondaryLabel="Use saved preview"
+      secondaryLabel="Continue offline"
       onSecondary={returnToApp}
     />
   );

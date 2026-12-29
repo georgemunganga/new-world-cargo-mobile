@@ -1,5 +1,13 @@
 # NWC Customer • Local delivery
 
+## Authentication UI · 29 December 2026
+
+- [x] Require a valid customer session for private routes. Keep guest tracking available and block simulator routes.
+- [x] Remove inactive login options and the unused persistence checkbox. Separate verification and password reset challenges and use one recovery flow from account settings and sign-in.
+- [x] Read permission state from the OS and refresh after returning from Settings.
+- [ ] Verify registration, login, cold restart, guest deep links, recovery and logout on a physical device using approved test accounts.
+- [x] Local checks passed including 236 unit and contract tests plus 6 startup checks, staging configuration and Android and iOS bundle exports. Device testing is still pending.
+
 ## Architecture audit · 29 December 2026
 
 - [x] Compare the staging branch with the local working copy and inventory all 77 routes.
@@ -34,7 +42,7 @@ npx eas-cli build --platform android --profile device-qa
 
 Install the APK from the resulting Expo build page. Channel `customer-staging-qa` uses the internal Expo project with updates checked on launch. Keep the profile environment when publishing later updates. For a quick UI check with compatible Expo Go on the same Wi-Fi, run `node test-device.cjs` and scan the QR. Use the APK for native and update testing.
 
-1. Open Sign in and confirm the staging message. Keep Remember me selected. Use the synthetic Customer email and latest password from the VPS reset.
+1. Open Sign in and confirm the staging message. Session persistence is automatic. Use the approved tester network. Use the synthetic Customer email and latest password from the VPS reset.
 2. Try a wrong password once. Verify a useful error and no authenticated access. Sign in successfully and verify the correct identity or role.
 3. Force-stop and reopen online. Verify session restoration. Repeat in airplane mode, then reconnect and check the session again. A network failure must not erase credentials or imply a fresh validation.
 4. Sign out, force-stop and reopen. Verify the previous account stays signed out.

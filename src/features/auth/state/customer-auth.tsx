@@ -8,15 +8,10 @@ import {
 } from "react";
 import { router, type Href } from "expo-router";
 
-import {
-  isValidEmailInput,
-  isValidInternationalMobile,
-  normaliseAuthIdentifier,
-} from "@/src/domain/auth/auth-flow";
+import { isValidInternationalMobile } from "@/src/domain/auth/auth-flow";
 import { canRestoreOffline } from "@/src/infrastructure/storage/session-validation";
 import { MobileApiError } from "@/src/infrastructure/api/errors";
 import { addSessionExpiredListener } from "@/src/infrastructure/api/session-events";
-import { featureFlags } from "@/src/infrastructure/config/feature-flags";
 import type { StoredCustomer } from "@/src/domain/auth/customer-session";
 import type { AuthSession, OtpChallenge } from "@/src/domain/auth";
 import type { CustomerProfile as DomainCustomerProfile } from "@/src/domain/customer";
@@ -66,7 +61,6 @@ type AuthContextValue = {
   authChallenge: OtpChallenge | null;
   authError: string;
   registrationErrors: RegistrationErrors;
-  beginSignIn: (identifier: string) => void;
   beginRegistration: (
     details: RegistrationDetails & { password: string },
   ) => Promise<boolean>;
@@ -74,9 +68,7 @@ type AuthContextValue = {
   completeCredentialSignIn: (
     identifier: string,
     password: string,
-    remember?: boolean,
   ) => Promise<boolean>;
-  completeGoogleSignIn: () => Promise<boolean>;
   clearPendingAuth: () => void;
   completeVerification: (code?: string) => Promise<boolean>;
   requestPasswordReset: (identifier: string) => Promise<boolean>;
@@ -194,8 +186,15 @@ export function CustomerAuthProvider({ children }: PropsWithChildren) {
       })
       .then(async (remoteSession) => {
         if (!active) return;
-        if (remoteSession?.customer) {
-          if (storedSession && storedSession.customer.id !== remoteSession.customer.id) {
+        if (
+          remoteSession?.customer &&
+          remoteSession.customer.portalEnabled &&
+          remoteSession.customer.verified !== false
+        ) {
+          if (
+            storedSession &&
+            storedSession.customer.id !== remoteSession.customer.id
+          ) {
             await clearLocalCustomerState();
             setCustomer(null);
             return;
@@ -209,7 +208,11 @@ export function CustomerAuthProvider({ children }: PropsWithChildren) {
       })
       .catch(async (error) => {
         if (!active) return;
-        if (storedSession && error instanceof MobileApiError && canRestoreOffline(storedSession, error.code)) {
+        if (
+          storedSession &&
+          error instanceof MobileApiError &&
+          canRestoreOffline(storedSession, error.code)
+        ) {
           setCustomer(customerFromSession(storedSession));
           return;
         }
@@ -226,17 +229,19 @@ export function CustomerAuthProvider({ children }: PropsWithChildren) {
   useEffect(
     () =>
       addSessionExpiredListener((error) => {
-        void clearLocalCustomerState().catch(() => undefined).finally(() => {
-          setCustomer(null);
-          setPendingAuth(null);
-          setAuthChallenge(null);
-          setAuthError(
-            error.message || "Your session expired. Please sign in again.",
-          );
-          router.replace("/auth/session-expired" as Href);
-        });
+        void clearLocalCustomerState()
+          .catch(() => undefined)
+          .finally(() => {
+            setCustomer(null);
+            setPendingAuth(null);
+            setAuthChallenge(null);
+            setAuthError(
+              error.message || "Your session expired. Please sign in again.",
+            );
+            if (!isRestoring) router.replace("/auth/session-expired" as Href);
+          });
       }),
-    [],
+    [isRestoring],
   );
 
   useEffect(() => {
@@ -251,14 +256,6 @@ export function CustomerAuthProvider({ children }: PropsWithChildren) {
       authChallenge,
       authError,
       registrationErrors,
-      beginSignIn: (identifier) => {
-        const destination = normaliseAuthIdentifier(identifier);
-        setPendingAuth({
-          mode: "sign-in",
-          channel: isValidEmailInput(identifier) ? "email" : "phone",
-          destination,
-        });
-      },
       beginRegistration: async ({
         name,
         firstName,
@@ -353,21 +350,21 @@ export function CustomerAuthProvider({ children }: PropsWithChildren) {
           return next;
         });
       },
-      completeCredentialSignIn: async (
-        identifier,
-        password,
-        remember = true,
-      ) => {
-        await clearLocalCustomerState();
-        setCustomer(null);
+      completeCredentialSignIn: async (identifier, password) => {
         setAuthError("");
         try {
+          await clearLocalCustomerState();
+          setCustomer(null);
+          setPendingAuth(null);
+          setAuthChallenge(null);
           const session = await repositories.auth.signIn({
             identifier,
             password,
-            remember,
           });
-          if (!session.customer.portalEnabled) {
+          if (
+            !session.customer.portalEnabled ||
+            session.customer.verified === false
+          ) {
             setAuthError(
               "This account is not enabled for the customer portal.",
             );
@@ -408,21 +405,16 @@ export function CustomerAuthProvider({ children }: PropsWithChildren) {
           return false;
         }
       },
-      completeGoogleSignIn: async () => {
-        setAuthError(
-          featureFlags.useLaravelAuth
-            ? "Google sign-in is not connected for the live customer portal yet. Please sign in with email or phone."
-            : "Google sign-in is unavailable in this build. Please sign in with email or phone.",
-        );
-        return false;
-      },
       clearPendingAuth: () => {
         setPendingAuth(null);
         setAuthChallenge(null);
         setAuthError("");
       },
       completeVerification: async (code = "") => {
-        if (!pendingAuth || !authChallenge) {
+        if (
+          pendingAuth?.mode !== "register" ||
+          authChallenge?.purpose !== "register"
+        ) {
           setAuthError(
             "This verification request has expired. Please request a new code.",
           );
@@ -434,7 +426,10 @@ export function CustomerAuthProvider({ children }: PropsWithChildren) {
             challengeId: authChallenge.id,
             code,
           });
-          if (!session.customer.portalEnabled) {
+          if (
+            !session.customer.portalEnabled ||
+            session.customer.verified === false
+          ) {
             setAuthError(
               "This account is not enabled for the customer portal.",
             );
@@ -477,7 +472,7 @@ export function CustomerAuthProvider({ children }: PropsWithChildren) {
         }
       },
       resetPassword: async (code, password) => {
-        if (!authChallenge) return false;
+        if (authChallenge?.purpose !== "password-reset") return false;
         setAuthError("");
         try {
           await repositories.auth.resetPassword({
@@ -517,7 +512,7 @@ export function CustomerAuthProvider({ children }: PropsWithChildren) {
         }
       },
       resendVerification: async () => {
-        if (!authChallenge) return false;
+        if (authChallenge?.purpose !== "register") return false;
         setAuthError("");
         try {
           const challenge = await repositories.auth.resendOtp(authChallenge.id);

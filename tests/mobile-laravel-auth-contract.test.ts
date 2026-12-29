@@ -125,3 +125,20 @@ describe("mobile Laravel auth contract", () => {
     });
   });
 });
+
+it("rejects an unverified, disabled or unidentified session", () => {
+  for (const data of [
+    { id: 1, verified: false },
+    { id: 1, portalEnabled: false },
+    { id: "" },
+    { id: 0 },
+  ]) {
+    expect(() => mapPortalSession({ data })).toThrow();
+  }
+  expect(() =>
+    mapPortalLoginSession({
+      data: { id: 1 },
+      meta: { mobileSession: { token: "  " } },
+    }),
+  ).toThrow();
+});

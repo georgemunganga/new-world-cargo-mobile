@@ -1,18 +1,16 @@
-import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { useMobileInputStyles } from "@/src/features/forms/mobile-input";
 import { useState } from "react";
-import {
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { StyleSheet, Text, TextInput, View } from "react-native";
 import { router, type Href } from "expo-router";
 
 import { AppIcon } from "@/src/shared/ui/app-icon";
-import { Card, IconButton, PrimaryButton, Screen } from "@/src/shared/ui/nwc-ui";
+import {
+  Card,
+  IconButton,
+  PrimaryButton,
+  Screen,
+} from "@/src/shared/ui/nwc-ui";
 
 import { usePublicTracking } from "@/src/features/tracking/hooks/use-public-tracking";
 
@@ -25,7 +23,6 @@ export default function ScanTrackingScreen() {
   const [code, setCode] = useState("");
   const [message, setMessage] = useState("");
   const tracking = usePublicTracking();
-  const demoCode = "EXP-LUN06501";
   const submit = async () => {
     const result = await tracking.track(code);
     if (!result) {
@@ -43,10 +40,6 @@ export default function ScanTrackingScreen() {
       pathname: "/tracking",
       params: { code: result.shipment.code },
     } as Href);
-  };
-  const useDemo = () => {
-    setCode(demoCode);
-    setMessage("Test code added. Continue to open its tracking view.");
   };
   return (
     <Screen>
@@ -113,17 +106,6 @@ export default function ScanTrackingScreen() {
               onPress={submit}
             />
           </View>
-          {__DEV__ ? (
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel="Use test tracking code"
-              onPress={useDemo}
-              style={[styles.demo, minimumTouchTarget]}
-            >
-              <Text style={styles.demoText}>Use test code: {demoCode}</Text>
-              <AppIcon name="chevron-right" size={18} color={nwcColors.info} />
-            </TouchableOpacity>
-          ) : null}
         </View>
       </View>
     </Screen>

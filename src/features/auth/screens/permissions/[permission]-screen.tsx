@@ -1,5 +1,5 @@
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
-import { StyleSheet, View } from "react-native";
+import { Alert, Linking, StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { AppStateScreen } from "@/src/shared/ui/system/app-state-screen";
 import {
@@ -12,7 +12,7 @@ import { useCustomerPermissions } from "@/src/features/auth/hooks/use-customer-p
 function validPermission(
   value: string | string[] | undefined,
 ): value is CustomerPermission {
-  return typeof value === "string" && value in customerPermissions;
+  return typeof value === "string" && Object.hasOwn(customerPermissions,value);
 }
 
 export default function PermissionDetailScreen() {
@@ -20,7 +20,7 @@ export default function PermissionDetailScreen() {
   const styles = createThemedStyles_styles(nwcColors);
 
   const { permission } = useLocalSearchParams<{ permission: string }>();
-  const { requestPermission, statuses, setStatus } = useCustomerPermissions();
+  const { requestPermission, statuses } = useCustomerPermissions();
   if (!validPermission(permission))
     return (
       <AppStateScreen
@@ -33,6 +33,8 @@ export default function PermissionDetailScreen() {
         onPrimary={() => router.replace("/permissions" as never)}
       />
     );
+  if(permission==="biometrics") return <AppStateScreen eyebrow="Device security" title="Biometric unlock is unavailable" detail="Use your email or phone and password to sign in." icon="fingerprint" tone="info" primaryLabel="Back" onPrimary={()=>router.back()} />;
+  const settings=()=>void Linking.openSettings().catch(()=>Alert.alert("Open device settings","Choose Newworld Cargo and review app permissions."));
   const item = customerPermissions[permission];
   const status = statuses[permission];
   if (status === "denied")
@@ -41,14 +43,11 @@ export default function PermissionDetailScreen() {
         <AppStateScreen
           eyebrow="Permission unavailable"
           title={`${item.title} is turned off.`}
-          detail={`${item.manualAlternative} In the connected app, Open Settings will take you to your device controls.`}
+          detail={`${item.manualAlternative} You can manage access in your device settings.`}
           icon="lock-alert-outline"
           tone="warning"
-          primaryLabel="Allow for preview"
-          onPrimary={() => {
-            void requestPermission(permission);
-            router.back();
-          }}
+          primaryLabel="Open device settings"
+          onPrimary={settings}
           secondaryLabel="Use manual alternative"
           onSecondary={() => router.back()}
         />
@@ -71,19 +70,18 @@ export default function PermissionDetailScreen() {
         icon={item.icon}
         tone={status === "granted" ? "primary" : "info"}
         primaryLabel={
-          status === "granted" ? "Back to permissions" : "Allow for preview"
+          status === "granted" ? "Back to permissions" : "Request permission"
         }
         onPrimary={() => {
           if (status !== "granted") void requestPermission(permission);
           router.back();
         }}
         secondaryLabel={
-          status === "granted" ? "Turn off for preview" : "Not now"
+          status === "granted" ? "Manage in device settings" : "Not now"
         }
         onSecondary={() => {
-          if (status === "granted") setStatus(permission, "denied");
-          else setStatus(permission, "denied");
-          router.back();
+          if (status === "granted") settings();
+          else router.back();
         }}
       />
     </View>

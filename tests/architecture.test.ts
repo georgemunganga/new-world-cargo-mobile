@@ -117,3 +117,47 @@ it("checks source dependencies and runtime cycles including platform variants", 
   }
   for (const file of files) walk(file, []);
 });
+
+it("protects customer work and excludes simulation tools while keeping guest tracking", () => {
+  const layout = read("src/bootstrap/RootLayout.tsx");
+  const blocks = Array.from(
+    layout.matchAll(
+      /<Stack\.Protected guard=\{([^}]+)\}>([\s\S]*?)<\/Stack\.Protected>/g,
+    ),
+  );
+  const names = (guard: string) =>
+    new Set(
+      Array.from(
+        (blocks.find((b) => b[1] === guard)?.[2] ?? "").matchAll(
+          /name="([^"]+)"/g,
+        ),
+        (m) => m[1],
+      ),
+    );
+  const locked = names("Boolean(customer)"),
+    disabled = names("false");
+  for (const file of Object.keys(routes)) {
+    if (
+      file.startsWith("auth/") ||
+      file.startsWith("account/legal/") ||
+      file.startsWith("tracking/") ||
+      [
+        "index.tsx",
+        "_layout.tsx",
+        "startup.tsx",
+        "account/about.tsx",
+        "support.tsx",
+      ].includes(file)
+    )
+      continue;
+    const name = file.startsWith("(tabs)/") ? "(tabs)" : file.slice(0, -4);
+    expect(
+      (name.startsWith("dev/") || name === "bills/payment-states"
+        ? disabled
+        : locked
+      ).has(name),
+      name,
+    ).toBe(true);
+  }
+  expect(locked.has("tracking/index")).toBe(false);
+});

@@ -16,7 +16,10 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ThemeProvider } from "@/src/shared/runtime/theme-provider";
 import { BookingDraftProvider } from "@/src/features/booking/state/booking-draft";
-import { CustomerAuthProvider } from "@/src/features/auth/state/customer-auth";
+import {
+  CustomerAuthProvider,
+  useCustomerAuth,
+} from "@/src/features/auth/state/customer-auth";
 import { AppStartupProvider } from "@/src/features/startup/state/app-startup";
 import { CustomerPermissionProvider } from "@/src/features/auth/hooks/use-customer-permissions";
 import { CustomerBillingAccountProvider } from "@/src/features/billing/state/customer-billing-account";
@@ -81,12 +84,7 @@ function AppRoot() {
                       <NotificationPreferenceProvider>
                         <BookingDraftProvider>
                           <StatusBar style={showSplash ? "light" : "dark"} />
-                          <Stack
-                            screenOptions={{
-                              headerShown: false,
-                              animation: "fade",
-                            }}
-                          />
+                          <SessionRoutes />
                         </BookingDraftProvider>
                       </NotificationPreferenceProvider>
                     </CustomerBillingAccountProvider>
@@ -134,3 +132,70 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       tintColor: nwcColors.brandNavy,
     },
   });
+
+function SessionRoutes() {
+  const { customer, isRestoring } = useCustomerAuth();
+  if (isRestoring) return <LaunchSplash />;
+  return (
+    <Stack screenOptions={{ headerShown: false, animation: "fade" }}>
+      <Stack.Screen name="index" />
+      <Stack.Protected guard={Boolean(customer)}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="account/delete" />
+        <Stack.Screen name="account/payment-methods" />
+        <Stack.Screen name="account/profile" />
+        <Stack.Screen name="account/recipients" />
+        <Stack.Screen name="account/recovery" />
+        <Stack.Screen name="account/saved-places" />
+        <Stack.Screen name="account/settings" />
+        <Stack.Screen name="address-search" />
+        <Stack.Screen name="bills/[invoiceId]" />
+        <Stack.Screen name="bills/deposit" />
+        <Stack.Screen name="bills/payment-status" />
+        <Stack.Screen name="bills/payment" />
+        <Stack.Screen name="bills/receipt" />
+        <Stack.Screen name="bills/receipts" />
+        <Stack.Screen name="bills/wallet" />
+        <Stack.Screen name="bookings/drafts" />
+        <Stack.Screen name="custom/confirmation" />
+        <Stack.Screen name="custom/details" />
+        <Stack.Screen name="custom/review" />
+        <Stack.Screen name="custom/route" />
+        <Stack.Screen name="import/cargo" />
+        <Stack.Screen name="import/confirmation" />
+        <Stack.Screen name="import/consignee" />
+        <Stack.Screen name="import/method" />
+        <Stack.Screen name="import/review" />
+        <Stack.Screen name="import/route" />
+        <Stack.Screen name="intercity/cargo" />
+        <Stack.Screen name="intercity/confirmation" />
+        <Stack.Screen name="intercity/contacts" />
+        <Stack.Screen name="intercity/fulfilment" />
+        <Stack.Screen name="intercity/review" />
+        <Stack.Screen name="intercity/route" />
+        <Stack.Screen name="local-delivery/confirmation" />
+        <Stack.Screen name="local-delivery/contacts" />
+        <Stack.Screen name="local-delivery/parcel" />
+        <Stack.Screen name="local-delivery/review" />
+        <Stack.Screen name="local-delivery/route" />
+        <Stack.Screen name="local-delivery/schedule" />
+        <Stack.Screen name="notifications/preferences" />
+        <Stack.Screen name="notifications" />
+        <Stack.Screen name="orders/[shipmentId]" />
+        <Stack.Screen name="permissions/[permission]" />
+        <Stack.Screen name="permissions/index" />
+        <Stack.Screen name="pickups/[shipmentId]" />
+        <Stack.Screen name="returns/[shipmentId]" />
+        <Stack.Screen name="returns/index" />
+        <Stack.Screen name="shipments/[shipmentId]/manage" />
+        <Stack.Screen name="shipments/[shipmentId]" />
+      </Stack.Protected>
+      <Stack.Protected guard={false}>
+        <Stack.Screen name="bills/payment-states" />
+        <Stack.Screen name="dev/app-states" />
+        <Stack.Screen name="dev/device-review" />
+        <Stack.Screen name="dev/theme-lab" />
+      </Stack.Protected>
+    </Stack>
+  );
+}

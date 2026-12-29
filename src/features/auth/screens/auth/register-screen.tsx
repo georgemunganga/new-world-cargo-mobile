@@ -9,7 +9,10 @@ import {
   AuthTextInput,
 } from "@/src/features/auth/components/auth-shell";
 import { useAppToast } from "@/src/shared/ui/app-toast";
-import { isValidEmailInput, isValidInternationalMobile } from "@/src/domain/auth/auth-flow";
+import {
+  isValidEmailInput,
+  isValidInternationalMobile,
+} from "@/src/domain/auth/auth-flow";
 
 import {
   clearRegistrationDraft,
@@ -85,21 +88,28 @@ export default function RegisterScreen() {
     return () => clearTimeout(timer);
   }, [city, draftRestored, email, name, givenName, lastName, phone]);
 
+  const [busy, setBusy] = useState(false);
   const register = async () => {
-    if (!valid) return;
-    const started = await beginRegistration({
-      name,
-      firstName: givenName,
-      lastName,
-      email,
-      phone,
-      city,
-      password,
-    });
-    if (started) {
-      setDraftRestored(false);
-      await clearRegistrationDraft();
-      router.push("/auth/verify" as Href);
+    if (busy || !valid) return;
+    setBusy(true);
+    try {
+      const started = await beginRegistration({
+        name,
+        firstName: givenName,
+        lastName,
+        email,
+        phone,
+        city,
+        password,
+      });
+      if (started) {
+        setDraftRestored(false);
+        await clearRegistrationDraft().catch(() => undefined);
+        setPassword("");
+        router.push("/auth/verify" as Href);
+      }
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -110,7 +120,7 @@ export default function RegisterScreen() {
       detail="Enter your details to book deliveries, track cargo, and receive secure shipment updates."
       primaryLabel="Create account"
       onPrimary={register}
-      primaryDisabled={!draftRestored || !valid}
+      primaryDisabled={busy || !draftRestored || !valid}
       secondaryLabel="I already have an account"
       onSecondary={() => router.replace("/auth/phone" as Href)}
     >

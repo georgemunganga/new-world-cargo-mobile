@@ -28,6 +28,7 @@ export type PortalAuthUser = {
   avatar?: string | null;
   provider?: "password" | "google" | string | null;
   verified?: boolean;
+  portalEnabled?: boolean;
 };
 
 export function splitPortalName(name: string) {
@@ -71,13 +72,31 @@ export function mapPortalCustomer(user: PortalAuthUser): CustomerProfile {
     city: "Lusaka",
     ...(user.avatar ? { avatarUrl: user.avatar } : {}),
     ...(typeof user.verified === "boolean" ? { verified: user.verified } : {}),
-    portalEnabled: true,
+    portalEnabled: user.portalEnabled !== false,
   };
 }
 
 export function mapPortalSession(
   response: PortalEnvelope<PortalAuthUser>,
 ): AuthSession {
+  const user = response.data;
+  if (
+    !user ||
+    !["string", "number"].includes(typeof user.id) ||
+    !String(user.id).trim() ||
+    user.id === 0
+  ) {
+    throw new MobileApiError(
+      "SERVER_ERROR",
+      "Your account identity could not be verified.",
+    );
+  }
+  if (user.verified === false || user.portalEnabled === false) {
+    throw new MobileApiError(
+      "FORBIDDEN",
+      "Your account needs verification or access approval.",
+    );
+  }
   const mobileSession = response.meta?.mobileSession;
   return {
     ...(mobileSession?.token ? { token: mobileSession.token } : {}),
@@ -90,7 +109,10 @@ export function mapPortalSession(
 export function mapPortalLoginSession(
   response: PortalEnvelope<PortalAuthUser>,
 ): AuthSession {
-  if (!response.meta?.mobileSession?.token) {
+  if (
+    typeof response.meta?.mobileSession?.token !== "string" ||
+    !response.meta.mobileSession.token.trim()
+  ) {
     throw new MobileApiError(
       "SERVER_ERROR",
       "The server did not create a mobile session. Please try again.",

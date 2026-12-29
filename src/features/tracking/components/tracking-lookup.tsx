@@ -43,7 +43,6 @@ function TrackingLookupContent({
     "idle" | "loading" | "not-found" | "unavailable"
   >("idle");
   const tracking = usePublicTracking();
-  const demoCode = "EXP-LUN06501";
   const track = tracking.track;
   useEffect(() => {
     if (!initialCode) return;
@@ -90,10 +89,6 @@ function TrackingLookupContent({
     setState(
       !result || result.kind === "unavailable" ? "unavailable" : "not-found",
     );
-  };
-  const useDemo = () => {
-    setCode(demoCode);
-    setState("idle");
   };
   const resultMessage =
     tracking.result && tracking.result.kind !== "found"
@@ -211,17 +206,6 @@ function TrackingLookupContent({
             router.push("/tracking/scan" as Href);
           }}
         />
-        {__DEV__ ? (
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel="Use test tracking code"
-            onPress={useDemo}
-            style={[styles.demo, minimumTouchTarget]}
-          >
-            <Text style={styles.demoText}>Use test code: {demoCode}</Text>
-            <AppIcon name="chevron-right" size={17} color={nwcColors.info} />
-          </TouchableOpacity>
-        ) : null}
       </View>
       {state === "loading" ? <ListSkeleton kind="shipment" count={1} /> : null}
       {tracking.errorMessage ? (

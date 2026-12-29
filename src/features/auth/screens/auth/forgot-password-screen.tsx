@@ -23,7 +23,8 @@ export default function ForgotPasswordScreen() {
   const nwcColors = useNwcColors();
   const styles = createThemedStyles_styles(nwcColors);
 
-  const [identifier, setIdentifier] = useState("");
+  const { customer } = useCustomerAuth();
+  const [identifier, setIdentifier] = useState(customer?.email ?? "");
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -119,8 +120,10 @@ export default function ForgotPasswordScreen() {
           ? !/^\d{6}$/.test(code.trim()) || password.length < 8 || !confirm
           : !isValidEmailInput(identifier))
       }
-      secondaryLabel="Back to sign in"
-      onSecondary={() => router.replace("/auth/phone" as Href)}
+      secondaryLabel={customer ? "Back to account" : "Back to sign in"}
+      onSecondary={() =>
+        customer ? router.back() : router.replace("/auth/phone" as Href)
+      }
     >
       {!sent ? (
         <AuthTextInput

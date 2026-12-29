@@ -9,7 +9,6 @@ import {
   AuthScreen,
   AuthTextInput,
 } from "@/src/features/auth/components/auth-shell";
-import { AppIcon } from "@/src/shared/ui/app-icon";
 import { useAppToast } from "@/src/shared/ui/app-toast";
 import { isValidAuthIdentifier } from "@/src/domain/auth/auth-flow";
 
@@ -21,24 +20,32 @@ export default function SignInScreen() {
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
-  const [remember, setRemember] = useState(true);
-  const { authError, completeCredentialSignIn } = useCustomerAuth();
+  const [busy, setBusy] = useState(false);
+  const { customer, authError, completeCredentialSignIn } = useCustomerAuth();
   const toast = useAppToast();
-  const valid = isValidAuthIdentifier(identifier) && password.length >= 6;
+  const valid = isValidAuthIdentifier(identifier) && password.length > 0;
 
   useEffect(() => {
     if (authError) toast.error(authError);
   }, [authError, toast]);
 
+  useEffect(() => {
+    if (customer) router.replace("/(tabs)" as Href);
+  }, [customer]);
   const signIn = async () => {
-    if (!valid) return;
-
-    const signedIn = await completeCredentialSignIn(
-      identifier.trim(),
-      password,
-      remember,
-    );
-    if (signedIn) router.replace("/(tabs)" as Href);
+    if (busy || !valid) return;
+    setBusy(true);
+    try {
+      const signedIn = await completeCredentialSignIn(
+        identifier.trim(),
+        password,
+      );
+      if (signedIn) {
+        setPassword("");
+      }
+    } finally {
+      setBusy(false);
+    }
   };
 
   const footer = (
@@ -49,6 +56,7 @@ export default function SignInScreen() {
           accessibilityLabel="Sign up"
           style={minimumTouchTarget}
           accessibilityRole="link"
+          disabled={busy}
           onPress={() => router.push("/auth/register" as Href)}
         >
           <Text style={styles.linkText}>Sign up</Text>
@@ -58,6 +66,7 @@ export default function SignInScreen() {
         accessibilityLabel="Forgot password?"
         style={minimumTouchTarget}
         accessibilityRole="link"
+        disabled={busy}
         onPress={() => router.push("/auth/forgot-password" as Href)}
       >
         <Text style={styles.linkText}>Forgot password?</Text>
@@ -68,12 +77,14 @@ export default function SignInScreen() {
   return (
     <AuthScreen
       title="Sign in to your account"
-      detail={process.env.EXPO_PUBLIC_NWC_DEVICE_TEST === "1"
-        ? "Staging · Use your Customer test account only."
-        : "Welcome back. Enter your details to continue managing your cargo."}
-      primaryLabel="Sign in"
+      detail={
+        process.env.EXPO_PUBLIC_NWC_DEVICE_TEST === "1"
+          ? "Staging · Use your Customer test account only."
+          : "Welcome back. Enter your details to continue managing your cargo."
+      }
+      primaryLabel={busy ? "Signing in…" : "Sign in"}
       onPrimary={signIn}
-      primaryDisabled={!valid}
+      primaryDisabled={!valid || busy}
       afterActions={
         <>
           <TouchableOpacity
@@ -87,6 +98,7 @@ export default function SignInScreen() {
               },
               minimumTouchTarget,
             ]}
+            disabled={busy}
             onPress={() => router.push("/tracking" as Href)}
           >
             <Text style={styles.linkText}>Track shipment directly</Text>
@@ -115,52 +127,15 @@ export default function SignInScreen() {
         onSubmitEditing={signIn}
         returnKeyType="go"
       />
-      <TouchableOpacity
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: remember }}
-        accessibilityLabel="Remember me"
-        onPress={() => setRemember((current) => !current)}
-        style={[styles.rememberRow, minimumTouchTarget]}
-      >
-        <View style={[styles.checkbox, remember && styles.checkboxChecked]}>
-          {remember ? (
-            <AppIcon name="check" size={14} color={nwcColors.white} />
-          ) : null}
-        </View>
-        <Text style={styles.rememberText}>Remember me</Text>
-      </TouchableOpacity>
+      <Text style={styles.promptText}>
+        You stay signed in until you sign out or your session expires.
+      </Text>
     </AuthScreen>
   );
 }
 
 const createThemedStyles_styles = (nwcColors: NwcPalette) =>
   StyleSheet.create({
-    rememberRow: {
-      alignSelf: "flex-start",
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 9,
-    },
-    checkbox: {
-      width: 21,
-      height: 21,
-      borderRadius: 6,
-      borderWidth: 1.5,
-      borderColor: nwcColors.border,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: nwcColors.surfaceElevated,
-    },
-    checkboxChecked: {
-      borderColor: nwcColors.brandNavy,
-      backgroundColor: nwcColors.brandNavy,
-    },
-    rememberText: {
-      color: nwcColors.foreground,
-      fontSize: 12,
-      lineHeight: 18,
-      fontFamily: "Poppins_600SemiBold",
-    },
     footer: { alignItems: "center", gap: 12, marginTop: 2 },
     accountPrompt: { flexDirection: "row", alignItems: "center", gap: 5 },
     promptText: {
@@ -174,37 +149,5 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       fontSize: 12,
       lineHeight: 18,
       fontFamily: "Poppins_600SemiBold",
-    },
-    divider: {
-      width: "100%",
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 12,
-      marginVertical: 4,
-    },
-    line: { flex: 1, height: 1, backgroundColor: nwcColors.border },
-    or: {
-      color: nwcColors.muted,
-      fontSize: 10,
-      lineHeight: 14,
-      fontFamily: "Poppins_700Bold",
-    },
-    googleButton: {
-      width: "100%",
-      minHeight: 52,
-      borderWidth: 1,
-      borderColor: nwcColors.border,
-      borderRadius: 18,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 10,
-      backgroundColor: nwcColors.surfaceElevated,
-    },
-    googleText: {
-      color: nwcColors.foreground,
-      fontSize: 14,
-      lineHeight: 20,
-      fontFamily: "Poppins_700Bold",
     },
   });

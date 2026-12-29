@@ -2,26 +2,24 @@ import { useCallback, useEffect, useState } from "react";
 import type { AuthSession, SignInInput } from "@/src/domain/auth";
 import { repositories } from "@/src/infrastructure/repositories";
 import { customerSafeMessageFor } from "@/src/infrastructure/api/errors";
-import { clearSecureSession, readSecureSession, writeSecureSession } from "@/src/infrastructure/storage/secure-session-storage";
+import {
+  clearSecureSession,
+  writeSecureSession,
+} from "@/src/infrastructure/storage/secure-session-storage";
 import { analytics } from "@/src/infrastructure/observability/analytics";
 import { errorReporter } from "@/src/infrastructure/observability/error-reporter";
 
 export function useAuthSession() {
   const [session, setSession] = useState<AuthSession | null>(null);
-  const [status, setStatus] = useState<"idle" | "restoring" | "signed-in" | "signed-out" | "error">("idle");
+  const [status, setStatus] = useState<
+    "idle" | "restoring" | "signed-in" | "signed-out" | "error"
+  >("idle");
   const [errorMessage, setErrorMessage] = useState("");
 
   const restore = useCallback(async () => {
     setStatus("restoring");
     setErrorMessage("");
     try {
-      const stored = await readSecureSession();
-      if (stored) {
-        setSession(stored);
-        setStatus("signed-in");
-        analytics.track("session_restored", { source: "storage" });
-        return stored;
-      }
       const remote = await repositories.auth.restoreSession();
       if (remote) {
         await writeSecureSession(remote);
@@ -70,5 +68,13 @@ export function useAuthSession() {
     void restore();
   }, [restore]);
 
-  return { session, customer: session?.customer ?? null, status, errorMessage, restore, signIn, signOut };
+  return {
+    session,
+    customer: session?.customer ?? null,
+    status,
+    errorMessage,
+    restore,
+    signIn,
+    signOut,
+  };
 }
