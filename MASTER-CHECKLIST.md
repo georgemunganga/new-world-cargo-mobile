@@ -1,5 +1,11 @@
 # NWC Customer • Local delivery
 
+## Staging device sessions and updates
+
+- [x] Configure Android updates for the linked repository's `feature/mobile-staging-api` branch on `customer-staging-qa`. Validate the internal project and run tests before publication.
+- [ ] Deploy Cargo-Mangr staging commit c811cfb with the device grant migration. Run the staging session suite and sign in again to issue a new grant.
+- [ ] Confirm the installed APK restores the same identity after restart and a compatible update. Test offline retry, logout and password reset. A native runtime change needs a new APK.
+
 ## Authentication UI · 29 December 2026
 
 - [x] Require a valid customer session for private routes. Keep guest tracking available and block simulator routes.

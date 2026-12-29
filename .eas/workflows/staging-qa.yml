@@ -1,0 +1,31 @@
+name: NWC Customer Android staging updates
+on:
+  push:
+    branches: ['feature/mobile-staging-api']
+defaults:
+  tools:
+    node: "22.16.0"
+    pnpm: "9.12.0"
+jobs:
+  update_staging:
+    type: update
+    environment: preview
+    env:
+      EXPO_NO_DOTENV: "1"
+      EXPO_PUBLIC_NWC_DEVICE_TEST: "1"
+      EXPO_PUBLIC_APP_ENV: "staging"
+      EXPO_PUBLIC_API_MODE: "laravel"
+      EXPO_PUBLIC_API_BASE_URL: "https://staging.newworldcargo.com/api/v1/"
+      EXPO_PUBLIC_PUBLIC_TRACKING_BASE_URL: "https://staging.newworldcargo.com/api/v1/"
+      EXPO_PUBLIC_MAPS_PROVIDER: "native"
+      EXPO_PUBLIC_PAYMENTS_PROVIDER: "laravel"
+      EXPO_PUBLIC_ADMIN_API_BASE_URL: "https://staging.newworldcargo.com/api/v1/"
+      EXPO_PUBLIC_APP_NAME: "Newworld Cargo"
+      EXPO_PUBLIC_EXPO_PROJECT_ID: "ec25eeec-6f29-46f8-8cfd-b57f04505295"
+    hooks:
+      before_update:
+        - run: node test-device.cjs --check
+        - run: pnpm run release:audit
+    params:
+      platform: android
+      channel: customer-staging-qa
