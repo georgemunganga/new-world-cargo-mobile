@@ -3,6 +3,7 @@
 ## Staging device sessions and updates
 
 - [x] Configure Android updates for the linked repository's `feature/mobile-staging-api` branch on `customer-staging-qa`. Validate the internal project and run tests before publication.
+- [ ] Confirm an OTA lands on a phone. The team reached its free workflow limit on 29 December. After pulling this branch, an authenticated developer can run `node test-device.cjs --publish-staging` from a clean checkout with dependencies installed to verify and publish directly using the preview environment. Check that Expo reports the same runtime as the installed QA build.
 - [ ] Deploy Cargo-Mangr staging commit c811cfb with the device grant migration. Run the staging session suite and sign in again to issue a new grant.
 - [ ] Confirm the installed APK restores the same identity after restart and a compatible update. Test offline retry, logout and password reset. A native runtime change needs a new APK.
 

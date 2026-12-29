@@ -33,6 +33,27 @@ assert.equal(config.updates.url, 'https://u.expo.dev/' + config.extra.eas.projec
 assert.equal(config.updates.enabled,true);
 assert.equal(config.updates.checkAutomatically,'ON_LOAD');
 console.log('PASS', role, 'Android staging QA configuration', qa.channel);
-if (process.argv.includes('--check')) process.exit(0);
+const publishArgs = ['--yes','eas-cli','update','--platform','android',
+  '--environment','preview','--channel',qa.channel,'--message','NWC-staging-QA','--non-interactive'];
+if (process.argv.includes('--check')) {
+  console.log('Staging update fallback: node test-device.cjs --publish-staging');
+  process.exit(0);
+}
+if (process.argv.includes('--publish-staging')) {
+  const git = (...args) => {
+    const r = spawnSync('git', args, { encoding:'utf8' });
+    assert.equal(r.status, 0, 'A staging checkout is required');
+    return r.stdout.trim();
+  };
+  assert.equal(git('branch','--show-current'), 'feature/mobile-staging-api');
+  assert.equal(git('status','--porcelain'), '', 'Commit or set aside local changes first');
+  const runChecked = (tool, args) => {
+    const result = spawnSync(tool,args,{env,stdio:'inherit',shell:process.platform==='win32'});
+    if (result.status !== 0) process.exit(result.status || 1);
+  };
+  runChecked('npm',role === 'customer' ? ['run','release:audit'] : ['test']);
+  runChecked('npx',publishArgs);
+  process.exit(0);
+}
 const run = spawnSync(process.execPath,[expo,'start','--go','--lan','--clear','--port','8082'],{env,stdio:'inherit'});
 process.exit(run.status ?? 1);
