@@ -107,8 +107,16 @@ export const laravelAuthRepository: AuthRepository = {
         await apiClient.get<PortalEnvelope<PortalAuthUser>>("/api/v1/session");
       return mapPortalSession(response);
     } catch (error) {
-      if (error instanceof MobileApiError && error.code === "UNAUTHENTICATED")
+      // On the session endpoint a denial must also clear the offline profile.
+      if (
+        error instanceof MobileApiError &&
+        (error.code === "UNAUTHENTICATED" ||
+          error.code === "FORBIDDEN" ||
+          error.options.status === 401 ||
+          error.options.status === 403)
+      ) {
         return null;
+      }
       throw error;
     }
   },
