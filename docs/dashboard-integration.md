@@ -2,6 +2,12 @@
 
 > See the [NWC system handbook](nwc/README.md) and [updated integration matrix](nwc/contracts.md). The backend at 2ba5317a includes pilot dashboards, assignments, custody actions and Customer proof. The snapshot below predates those routes. Verify mobile adoption and deployment separately.
 
+## Phase 2A · DASH-01
+
+Reviewed against Cargo-Mangr d9198c5d. GET /api/v1/mobile/customer/dashboard provides account-wide shipment, delivery, pending booking, unpaid invoice and receipt-request counts. The cache key includes the account ID. Recent lists remain paged. Verify totals with more than 50 records and check that a denied account sees no cached totals.
+
+Automated tests use fixtures. Verify with an authorized account on a device before sign-off.
+
 ## Historical snapshot
 
 Checked Cargo-Mangr feature/mobile-onboarding at d221b0a6. The dashboard uses the signed-in profile, notifications, shipments, invoices and bookings under /api/v1. Booking requests awaiting review stay separate from accepted shipments. The dashboard shows recent records only, including up to 50 recent bookings. Aggregate totals would require a summary contract or complete cursor traversal.

@@ -1,4 +1,6 @@
+import { MobileApiError } from "@/src/infrastructure/api/errors";
 import { useState } from "react";
+import { customerDashboardQuery } from "@/src/infrastructure/laravel/customer-dashboard";
 import { bookingReviewQuery } from "@/src/infrastructure/laravel/pending-bookings";
 import { recentShipments, accessDenied } from "../../recent-shipments";
 import { customerQueries } from "@/src/features/data/customer-queries";
@@ -47,7 +49,16 @@ export default function HomeScreen() {
     invoices.data?.filter(
       (invoice) => invoice.status === "unpaid" || invoice.status === "overdue",
     ) ?? [];
-  const queries = [profile, alerts, shipmentState, invoices, bookings];
+  const dashboard = useCustomerQuery(customerDashboardQuery(customer?.id));
+  const totals = dashboard.data;
+  const queries = [
+    profile,
+    alerts,
+    shipmentState,
+    invoices,
+    bookings,
+    dashboard,
+  ];
   const offline = queries.some((q) => q.fetchStatus === "paused");
   const refreshing = queries.some((q) => q.isRefetching);
   const unavailable = queries.some((q) => q.isError);
@@ -59,7 +70,15 @@ export default function HomeScreen() {
   const contentInsets = useCustomerContentInsets({
     hasFloatingNavigation: true,
   });
-  if (accessDenied(shipmentState.error) || accessDenied(profile.error)) {
+  if (
+    queries.some(
+      (q) =>
+        accessDenied(q.error) ||
+        (q.error instanceof MobileApiError &&
+          (q.error.options.status === 401 ||
+            q.error.code === "UNAUTHENTICATED")),
+    )
+  ) {
     return (
       <Screen>
         <ScrollView contentContainerStyle={[styles.content, contentInsets]}>
@@ -135,15 +154,24 @@ export default function HomeScreen() {
               </TouchableOpacity>
             </Card>
           ) : null}
-          {summary.recent > 0 ? (
+          {totals || summary.recent > 0 ? (
             <Card style={styles.overview}>
-              <Text style={styles.sectionEyebrow}>Recent shipments</Text>
+              <Text style={styles.sectionEyebrow}>
+                {totals ? "Shipment totals" : "Recent shipments"}
+              </Text>
               <View style={styles.metrics}>
-                {[
-                  ["Recent", summary.recent],
-                  ["Active", summary.active],
-                  ["Delivered", summary.delivered],
-                ].map(([label, value]) => (
+                {(totals
+                  ? [
+                      ["All", totals.shipments],
+                      ["Awaiting receipt", totals.awaiting],
+                      ["Delivered", totals.delivered],
+                    ]
+                  : [
+                      ["Recent", summary.recent],
+                      ["Active", summary.active],
+                      ["Delivered", summary.delivered],
+                    ]
+                ).map(([label, value]) => (
                   <View
                     key={label}
                     accessible
@@ -156,7 +184,12 @@ export default function HomeScreen() {
                 ))}
               </View>
               <Text style={styles.stateDetail}>
-                Updated {new Date(shipmentState.dataUpdatedAt).toLocaleString()}
+                Updated{" "}
+                {new Date(
+                  totals
+                    ? dashboard.dataUpdatedAt
+                    : shipmentState.dataUpdatedAt,
+                ).toLocaleString()}
               </Text>
             </Card>
           ) : null}
@@ -269,6 +302,11 @@ export default function HomeScreen() {
           <View style={styles.activeSection}>
             <Text style={styles.sectionTitle}>Booking requests</Text>
             <Card style={styles.overview}>
+              {totals && (
+                <Text style={styles.sectionEyebrow}>
+                  {totals.pendingBookings} awaiting review in total
+                </Text>
+              )}
               {bookings.status === "loading" ? (
                 <ListSkeleton count={1} />
               ) : bookings.isError ? (
@@ -278,7 +316,9 @@ export default function HomeScreen() {
               ) : pending.length ? (
                 <>
                   <Text style={styles.sectionEyebrow}>
-                    {pending.length} awaiting review in recent requests
+                    {totals
+                      ? "Recent requests"
+                      : pending.length + " awaiting review in recent requests"}
                   </Text>
                   {pending
                     .slice(0, expanded ? pending.length : 2)
@@ -323,14 +363,18 @@ export default function HomeScreen() {
                   Outstanding payments
                 </Text>
                 <Text style={styles.stateDetail}>
-                  {invoices.status === "loading"
-                    ? "Checking invoices…"
-                    : invoices.isError
-                      ? "Invoice summary unavailable"
-                      : unpaid.length
-                        ? unpaid.length +
-                          " unpaid or overdue in recent invoices"
-                        : "No unpaid invoices in recent activity"}
+                  {totals
+                    ? totals.unpaidInvoices
+                      ? totals.unpaidInvoices + " unpaid invoices"
+                      : "No unpaid invoices"
+                    : invoices.status === "loading"
+                      ? "Checking invoices…"
+                      : invoices.isError
+                        ? "Invoice summary unavailable"
+                        : unpaid.length
+                          ? unpaid.length +
+                            " unpaid or overdue in recent invoices"
+                          : "No unpaid invoices in recent activity"}
                 </Text>
               </View>
               <AppIcon name="chevron-right" size={18} color={nwcColors.info} />
