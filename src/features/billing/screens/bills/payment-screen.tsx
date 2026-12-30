@@ -1,3 +1,6 @@
+import { useState, useCallback } from "react";
+import { useFocusEffect } from "@react-navigation/native";
+import { repositories } from "@/src/infrastructure/repositories";
 import { featureFlags } from "@/src/infrastructure/config/feature-flags";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
@@ -49,11 +52,51 @@ export default function PaymentScreen() {
   const invoice = selectedInvoice;
   const method = selectedPaymentMethod;
   const live = featureFlags.useLaravelBillingActions;
+  const invoiceId = invoice?.id;
+  const [retry, setRetry] = useState(0);
+  const [lookup, setLookup] = useState<{
+    id: string;
+    existing: boolean;
+    unavailable?: boolean;
+  }>();
+  useFocusEffect(
+    useCallback(() => {
+      if (!live || !invoiceId || !repositories.billingActions.hasInvoiceAttempt)
+        return;
+      let current = true;
+      setLookup(undefined);
+      repositories.billingActions.hasInvoiceAttempt(invoiceId).then(
+        (existing) => {
+          if (current) setLookup({ id: invoiceId, existing });
+        },
+        () => {
+          if (current)
+            setLookup({ id: invoiceId, existing: false, unavailable: true });
+        },
+      );
+      return () => {
+        current = false;
+      };
+    }, [invoiceId, live, retry]),
+  );
+  const checking = live && lookup?.id !== invoiceId;
+  const resume = live && !!lookup?.existing && !checking;
   const unavailable =
     live &&
     (invoice?.currencyCode !== "ZMW" ||
       !/^\+260[79]\d{8}$/.test(mobileMoney.phone));
   const beginPayment = () => {
+    if (checking) return;
+    if (lookup?.unavailable) {
+      setRetry((n) => n + 1);
+      return;
+    }
+    if (resume) {
+      setPaymentState("pending");
+      confirmSelectedInvoicePayment(true);
+      router.push("/bills/payment-status" as Href);
+      return;
+    }
     if (
       unavailable ||
       method === "card" ||
@@ -148,7 +191,10 @@ export default function PaymentScreen() {
               />
             )}
           </View>
-          {method === "mobile" ? (
+          {method === "mobile" &&
+          !checking &&
+          !resume &&
+          !lookup?.unavailable ? (
             <MobileMoneyFields value={mobileMoney} onChange={setMobileMoney} />
           ) : null}
           {method === "wallet" && !walletAvailable ? (
@@ -170,7 +216,7 @@ export default function PaymentScreen() {
               </Text>
             </TouchableOpacity>
           ) : null}
-          {unavailable ? (
+          {unavailable && !checking && !resume && !lookup?.unavailable ? (
             <Text style={styles.detail}>
               {invoice.currencyCode !== "ZMW"
                 ? "Contact your branch for payment in this currency."
@@ -179,13 +225,24 @@ export default function PaymentScreen() {
           ) : null}
           <View style={styles.actions}>
             <PrimaryButton
-              label={`Pay with ${paymentMethodLabel(method)}`}
+              label={
+                checking
+                  ? "Checking payment…"
+                  : lookup?.unavailable
+                    ? "Retry payment check"
+                    : resume
+                      ? "Check payment status"
+                      : `Pay with ${paymentMethodLabel(method)}`
+              }
               icon="arrow-right"
               disabled={
-                unavailable ||
-                (method === "mobile" &&
-                  !isValidInternationalMobile(mobileMoney.phone)) ||
-                (method === "wallet" && !walletAvailable)
+                checking ||
+                (!lookup?.unavailable &&
+                  !resume &&
+                  (unavailable ||
+                    (method === "mobile" &&
+                      !isValidInternationalMobile(mobileMoney.phone)) ||
+                    (method === "wallet" && !walletAvailable)))
               }
               onPress={beginPayment}
             />

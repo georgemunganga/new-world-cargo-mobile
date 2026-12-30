@@ -15,8 +15,9 @@
 | 2C · CASE-01 | Support + Operations | Branch contacts and dispatch messaging connected. Incident ownership and escalation deadlines remain open. | One missing parcel case traced through closure with redacted audit. |
 | 3 · FIN-01 | Billing + Finance | [Invoice checkout and allocation checks connected](phase-3.md). Verify on devices. Refunds remain open. | Provider statement matches allocations and exceptions. |
 | 3 · FIN-02 | Finance + Agent + Driver | [Role wallets and pending commissions connected](phase-3.md). Approve terms and reconcile after POD-01. | Approved policy, duplicate protection and reconciled trial statement. |
-| 3 · FIN-03 | Finance + Backend | Open. Backend settlement, review and payout controls required after FIN-02. | Dual approval, failure recovery, settlement and reversal evidence. |
+| 3 · FIN-03 | Finance + Backend | Backend review and dual approval added. Confirm provider settlement separately. | Dual approval, failure recovery, settlement and reversal evidence. |
 | Expansion · EXT-01 to EXT-08 | Product + Cargo | Prioritize [additional services](roadmap.md) separately. | Each service passes its own custody, access and exception criteria. |
+| 4 · LD-04 | Dispatch + Mobile | [Paid local delivery integrated](phase-4.md). Verify deployed contracts and rehearse with three accounts. | One allocation and receipt, correct custody and reconciled role ledgers. |
 | 4 · REL-01 | QA + Release | Gate each enabled service on production controls. | Signed builds, device evidence, monitoring and rollback rehearsal. |
 
 ## Edition 2 additions

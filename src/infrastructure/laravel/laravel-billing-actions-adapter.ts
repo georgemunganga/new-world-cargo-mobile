@@ -1,3 +1,4 @@
+import { MobileApiError } from "@/src/infrastructure/api/errors";
 import { apiClient } from "@/src/infrastructure/api/client";
 import { isValidInternationalMobile } from "@/src/domain/auth/auth-flow";
 import type {
@@ -25,6 +26,7 @@ type LaravelWalletLedgerResponse = {
   createdAt?: string | null;
 };
 type LaravelPaymentIntentResponse = {
+  invoiceId?: string;
   id?: string;
   status?: string;
   amount?: PortalMoney;
@@ -131,9 +133,19 @@ export const laravelBillingActionsRepository: BillingActionsRepository = {
     return getWalletSnapshot();
   },
   async topUpWallet() {
-    // The portal currently posts an immediate ledger credit without a provider check.
+    // Direct customer deposits are disabled by Finance.
     throw new Error(
       "Wallet deposits are unavailable. Please contact your branch.",
+    );
+  },
+  async hasInvoiceAttempt(invoiceId) {
+    if (!/^[1-9]\d*$/.test(invoiceId)) throw Error("Select an invoice.");
+    const { data } = await apiClient.get<{
+      data: LaravelPaymentIntentResponse | null;
+    }>("/api/v1/payments/invoices/" + invoiceId + "/intent");
+    return (
+      data !== null &&
+      !(data?.id && data.invoiceId === invoiceId && data.status === "failed")
     );
   },
   async confirmInvoicePayment(input) {
@@ -165,6 +177,9 @@ export const laravelBillingActionsRepository: BillingActionsRepository = {
     } catch {
       return delayed;
     }
+    // Never use a different invoice's failed attempt to permit another collection.
+    if (intent !== null && (!intent?.id || intent.invoiceId !== invoice.id))
+      return delayed;
     if (
       !intentId &&
       !checkOnly &&
@@ -198,12 +213,18 @@ export const laravelBillingActionsRepository: BillingActionsRepository = {
             },
           )
         ).data;
-      } catch {
+      } catch (error) {
+        if (
+          error instanceof MobileApiError &&
+          [422, 503].includes(error.options.status ?? 0)
+        )
+          throw error;
         return delayed;
       }
     }
     if (
       !intent?.id ||
+      intent.invoiceId !== invoice.id ||
       (intentId && intent.id !== intentId) ||
       !matches(intent.amount) ||
       intent.method !== "mobile-money"

@@ -1,3 +1,4 @@
+import { MobileApiError } from "../src/infrastructure/api/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const { post, get } = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn() }));
 vi.mock("../src/infrastructure/api/client", () => ({
@@ -24,12 +25,50 @@ describe("mobile payment details", () => {
   };
   const amount = { currency: "ZMW", amountMinor: 2000 };
   const intent = {
+    invoiceId: "12",
     amount,
     id: "intent-1",
     method: "mobile-money",
     status: "processing",
   };
   const checkout = { amount, invoiceId: "12", methods: ["mobile-money"] };
+  it("checks for open attempts on entry without collecting", async () => {
+    for (const [data, expected] of [
+      [null, false],
+      [intent, true],
+      [{ ...intent, status: "failed" }, false],
+      [{ ...intent, status: "failed", invoiceId: "13" }, true],
+    ]) {
+      get.mockResolvedValueOnce({ data });
+      expect(await billing.hasInvoiceAttempt!("12")).toBe(expected);
+    }
+    expect(post).not.toHaveBeenCalled();
+  });
+  it("never accepts a successful or failed attempt belonging to another invoice", async () => {
+    for (const status of ["succeeded", "failed"]) {
+      get.mockResolvedValueOnce({
+        data: { ...intent, status, invoiceId: "13" },
+      });
+      await expect(billing.confirmInvoicePayment(input)).resolves.toMatchObject(
+        { state: "delayed" },
+      );
+    }
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(post).not.toHaveBeenCalled();
+  });
+  it("requires a new customer decision after stale or unavailable checkout", async () => {
+    for (const status of [422, 503]) {
+      get
+        .mockResolvedValueOnce({ data: null })
+        .mockResolvedValueOnce({ data: checkout });
+      const error = new MobileApiError("VALIDATION_FAILED", "Rejected", {
+        status,
+      });
+      post.mockRejectedValueOnce(error);
+      await expect(billing.confirmInvoicePayment(input)).rejects.toBe(error);
+    }
+    expect(post).toHaveBeenCalledTimes(2);
+  });
   it("blocks unsupported wallet writes", async () => {
     await expect(billing.topUpWallet(250, input.mobileMoney)).rejects.toThrow(
       "unavailable",

@@ -103,3 +103,23 @@ it("uses the owner assignment revision and verifies the delivered receipt", asyn
   });
   await expect(confirmReceipt(proof)).rejects.toThrow();
 });
+
+it("replays a lost confirmation with exactly the same assignment and revision", async () => {
+  const proof = { id: 9, revision: 7, shipmentId: 21, code: "L-7" };
+  const receipt = {
+    assignmentId: 9,
+    state: "delivered",
+    action: "confirm",
+    receipt: "confirmed-9",
+  };
+  post
+    .mockRejectedValueOnce(Error("timeout"))
+    .mockResolvedValueOnce({ data: receipt });
+  await expect(confirmReceipt(proof)).rejects.toThrow();
+  await expect(confirmReceipt(proof)).resolves.toEqual(receipt);
+  expect(post.mock.calls[0]).toEqual(post.mock.calls[1]);
+  expect(post.mock.calls[1]).toEqual([
+    "/api/v1/mobile/customer/assignments/9/confirm",
+    { received: true, revision: 7 },
+  ]);
+});

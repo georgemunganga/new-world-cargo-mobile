@@ -1,5 +1,8 @@
 import { uuid } from "expo-modules-core";
-import { customerSafeMessageFor } from "@/src/infrastructure/api/errors";
+import {
+  MobileApiError,
+  customerSafeMessageFor,
+} from "@/src/infrastructure/api/errors";
 import { isValidInternationalMobile } from "@/src/domain/auth/auth-flow";
 import type { MobileMoneyDetails } from "@/src/domain/billing";
 import { useQueryClient } from "@tanstack/react-query";
@@ -360,6 +363,18 @@ export function CustomerBillingAccountProvider({
       .catch((error) => {
         if (selection !== selectionVersion.current) return;
         setPaymentState("failed");
+        const status =
+          error instanceof MobileApiError ? error.options.status : undefined;
+        if (status === 422 || status === 503) {
+          refreshBillingCache();
+          setIntentId(undefined);
+          setActionError(
+            status === 422
+              ? "Review the refreshed invoice and payment details before trying again."
+              : "Online payments are currently unavailable. Check with your branch.",
+          );
+          return;
+        }
         setActionError(customerSafeMessageFor(error));
       })
       .finally(() => {

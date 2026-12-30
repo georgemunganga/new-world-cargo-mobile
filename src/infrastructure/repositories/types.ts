@@ -80,6 +80,7 @@ export type BillingRepository = {
 };
 
 export type BillingActionsRepository = {
+  hasInvoiceAttempt?(invoiceId: string): Promise<boolean>;
   listPaymentMethods(): Promise<SavedPaymentMethod[]>;
   savePaymentMethod(
     method: Exclude<PaymentMethod, "wallet">,
