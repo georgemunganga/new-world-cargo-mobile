@@ -5,7 +5,7 @@
 | ID | Journey and required information | Acceptance boundary |
 | --- | --- | --- |
 | EXT-01 · Assisted booking | Agent selects branch and service, verifies sender consent, captures minimum sender and recipient details, obtains a quote, confirms payer and issues a reference. | Restrict lookup to the assisted transaction. Reprint with audit. A duplicate request returns the same reference. |
-| EXT-02 · Branch stock | Scan inbound package, reconcile expected pieces, record branch, rack, handler and time. Move with paired origin and destination evidence. | Missing, unexpected and damaged pieces enter a hold. Physical stock reconciles to receipts by branch and rack. |
+| EXT-02 · Branch stock | Enter the inbound parcel reference manually, reconcile expected pieces, record branch, rack, handler and time. Move with paired origin and destination evidence. | Missing, unexpected and damaged pieces enter a hold. Physical stock reconciles to receipts by branch and rack. |
 | EXT-03 · Intercity / Katundu | Select origin and destination branches, pickup or drop-off, parcel details, line-haul option, cutoff and collection method. Build a versioned manifest, load, seal, transfer and reconcile at arrival. | Require departure and arrival records. A missed cutoff triggers rebooking. Notify for pickup only when the actual piece is available. |
 | EXT-04 · Imports | Register origin, warehouse address and shipment reference. Match arrivals, capture measured weight and dimensions, consolidate with consent, quote, resolve customs holds, invoice and release for local delivery. | Explain changed measurements and charges. Prevent duplicate warehouse matching and release under an unresolved hold. |
 | EXT-05 · Partial delivery | Maintain unique piece IDs and expected count. Record accepted, missing, refused and damaged units at every transfer. | Parent stays partial until every piece is resolved. Reconcile split shipments to the original manifest. Define per-leg compensation before activation. |
@@ -15,9 +15,9 @@
 
 ## FIN-01 · Customer billing
 
-Quote → booking → invoice → payment attempt → verified allocation → receipt. Show amount due, currency, due date, payment options and invoice reference before initiation. Use one stable payment reference per attempt. Verify provider results server-side and deduplicate before allocation. A timeout remains pending until reconciled. Match wallet debits, collections and external transfers to the correct invoice. Return excess or unmatched funds for Finance review.
+Quote → booking → invoice → payment attempt → verified allocation → receipt. Show amount due, currency, due date, payment options and invoice reference before initiation. Use one stable payment reference per attempt. Verify provider results server-side and deduplicate before allocation. A timeout remains pending until reconciled. Match verified in-app payments to the correct invoice. Return excess or unmatched funds for Finance review.
 
-For cash, record the authorized collector, amount, currency, receipt and remittance batch. Reconcile expected cash against counted deposits and escalate variance. Keep cash-disabled pilot assignments isolated. For refunds retain the original payment, reason, approval, provider reference and partial refund balance. Keep payment, physical delivery and worker settlement as separate states.
+For the local service, keep all customer payments in the app. Drivers and Agents must not collect cash. Separate [operator float](operator-float.md) from shipment payments. For refunds retain the original payment, reason, approval, provider reference and partial refund balance. Keep payment, physical delivery and worker settlement as separate states.
 
 ## CASE-01 · Support, communications and privacy
 

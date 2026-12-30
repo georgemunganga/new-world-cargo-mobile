@@ -9,15 +9,19 @@
 | 1 · AUTH-03 | Identity + Release | Google linking and platform configuration require device verification. | Audience, nonce, password proof, privileged isolation and cancellation tests. |
 | 2A · DASH-01 | All apps | Connect pilot aggregates and role activity. Retain navigation and Profile settings. | More than 50 records reconcile to server. Offline, empty and denied states distinct. |
 | 2B · LD-01 | Customer + Booking | First functional priority. Close GPS, coverage, parcel, quote and submission recovery gaps. | One recoverable booking reference under all [booking cases](local-delivery.md). |
-| 2B · OPS-01 | Dispatch + Agent + Driver | Wire existing offers, availability, scan, custody and receipts. Requires approved grants and eligible shipment. | Paired devices agree after a lost response and stale revision. |
+| 2B · OPS-01 | Dispatch + Agent + Driver | Wire existing offers, availability, manual parcel entry, custody and receipts. Requires approved grants and eligible shipment. | Paired devices agree after a lost response and stale revision. |
 | 2B · POD-01 | Customer + Operations | Wire owner confirmation. Decide third-party proof and exception handling. | Owner succeeds, unrelated actor denied, unresolved cases visible. |
 | 2C · LOC-01 | Mobile + Dispatch | Adopt current stop, refresh and consent-based tracking after OPS-01. | Sharing ends on withdrawal and grant loss. REST recovery tested. |
 | 2C · CASE-01 | Support + Operations | Add exception ownership, messaging and escalation. | One missing parcel case traced through closure with redacted audit. |
-| 3 · FIN-01 | Billing + Finance | Verify payment execution, refund and cash controls. | Provider statement matches allocations and exceptions. |
+| 3 · FIN-01 | Billing + Finance | Verify payment execution, refund and in-app payment controls. | Provider statement matches allocations and exceptions. |
 | 3 · FIN-02 | Finance + Driver | Policy unresolved. Shadow calculation after POD-01. | Approved policy, duplicate protection and reconciled trial statement. |
 | 3 · FIN-03 | Finance + Backend | Payout controls after FIN-02. | Dual approval, failure recovery, settlement and reversal evidence. |
 | Expansion · EXT-01 to EXT-08 | Product + Cargo | Prioritize [additional services](roadmap.md) separately. | Each service passes its own custody, access and exception criteria. |
 | 4 · REL-01 | QA + Release | Gate each enabled service on production controls. | Signed builds, device evidence, monitoring and rollback rehearsal. |
+
+## Edition 2 additions
+
+Track TEAM-01, LD-02/03, DSP-01, OPS-02/03, CASE-02, POD-02, FIN-04 and MSG-01 in the [implementation register](implementation-register.md). OPS-04 is optional camera entry and does not block launch. D07 requires Finance to approve float policy and external Driver applicability before enabling restrictions.
 
 ## Decisions to record before enabling affected features
 
@@ -28,7 +32,7 @@
 | D03 · Worker classification, beneficiary, rates and settlement | Finance | Show recorded activity only. |
 | D04 · GPS audiences, document retention and incident evidence | Privacy + Operations | Minimize collection. Keep live sharing opt-in and bounded. |
 | D05 · Pilot promotion, app identities and signing authority | Release | Keep production rollout separate from development branches. |
-| D06 · Cash, credit accounts, refunds and payment providers | Finance | Enable verified methods only. |
+| D06 · Credit accounts, refunds and payment providers | Finance | Enable verified methods only. |
 
 ## Issue template
 

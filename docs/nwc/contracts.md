@@ -1,6 +1,6 @@
 # API handoff and gap register
 
-[Handbook](README.md) · [Routes](https://github.com/Newworldcargo/Cargo-Mangr/blob/2ba5317ae3a83c687ba334951531e699df928571/routes/mobile-operations.php) · [OpenAPI](https://github.com/Newworldcargo/Cargo-Mangr/blob/2ba5317ae3a83c687ba334951531e699df928571/docs/mobile-operations.openapi.yaml)
+[Handbook](README.md) · [Routes](https://github.com/Newworldcargo/Cargo-Mangr/blob/6eaf7fb735a6dff9f330255fc37feb9977b61c25/routes/mobile-operations.php) · [OpenAPI](https://github.com/Newworldcargo/Cargo-Mangr/blob/6eaf7fb735a6dff9f330255fc37feb9977b61c25/docs/mobile-operations.openapi.yaml)
 
 Paths below are relative to `/api/v1`. Send JSON accept headers, `X-NWC-Mobile-Client: 1` and the app's bearer for authenticated calls. Customer mutations also require `X-CSRF-Token` from `meta.mobileSession.csrfToken`. Customer login uses `/auth/login` with identifier and password, `meta.mobileSession.token` and GET `/session`. Worker login uses `/mobile/{role}/auth/login`, `data.access_token` and GET `/mobile/{role}/auth/me`.
 
@@ -22,7 +22,7 @@ The earlier dashboard notes reviewed d221b0a6. At the pinned backend revision, t
 | GET `/dashboard` | Display server role, branch, availability, offers, active work, today/week counts and permitted support data. Use server timezone. |
 | PUT `/availability` | Send available and revision. Initially false at revision 0 per grant. Show acknowledged state. |
 | GET `/assignments?page=1` | Drain hasMore, preserve dispatch position and render only item.actions. Use item.id for assignment mutations. Never reconstruct withheld label, address or package fields. |
-| POST `/assignments/{id}/scan` | Send reference. Show verification separately from transfer. |
+| POST `/assignments/{id}/scan` | Optional precheck with a typed reference. Each physical action verifies its own reference. See [manual entry](manual-handover.md). |
 | POST `/assignments/{id}/actions` | Send action, revision and printed reference for collect, release, receive or present. Retry identical request at original revision after timeout. |
 | GET `/activity?after=0` | Persist nextAfter per account and grant after processing. Drain hasMore. Deduplicate by receipt UUID. Refresh assignments for allowed actions. |
 | GET `/current-stop` and POST `/current-stop/start` or `/current-stop/end` | Start with assignmentId and revision, end with sessionId. Agent selects at assigned, Driver at in_transit. Text-only stops with navigationVerified false cannot authorize inferred coordinates. |
@@ -35,7 +35,11 @@ POST `/mobile/{role}/realtime/token` with an empty object. Connect the private c
 
 One-time location uses an assignment-scoped Customer request and eligible worker reply. For live sharing use POST `/mobile/{role}/assignments/{id}/location/live/{operation}`. Start with a current stop, explicit consent and selected audiences. Respect viewer demand and expiry. Keep coordinates in memory. Stop on withdrawal, exit or lost authorization. Customer watches only the matching assignment on an open shipment. Dispatch uses the protected web session. Do not track an entire route for one customer.
 
-[Current stop](https://github.com/Newworldcargo/Cargo-Mangr/blob/2ba5317ae3a83c687ba334951531e699df928571/docs/mobile-current-stop.md) · [Realtime and one-time location](https://github.com/Newworldcargo/Cargo-Mangr/blob/2ba5317ae3a83c687ba334951531e699df928571/docs/mobile-realtime.md) · [Live sharing](https://github.com/Newworldcargo/Cargo-Mangr/blob/2ba5317ae3a83c687ba334951531e699df928571/docs/mobile-live-location.md)
+[Current stop](https://github.com/Newworldcargo/Cargo-Mangr/blob/6eaf7fb735a6dff9f330255fc37feb9977b61c25/docs/mobile-current-stop.md) · [Realtime and one-time location](https://github.com/Newworldcargo/Cargo-Mangr/blob/6eaf7fb735a6dff9f330255fc37feb9977b61c25/docs/mobile-realtime.md) · [Live sharing](https://github.com/Newworldcargo/Cargo-Mangr/blob/6eaf7fb735a6dff9f330255fc37feb9977b61c25/docs/mobile-live-location.md)
+
+## Proposed financial reads
+
+The [backend design](https://github.com/Newworldcargo/Cargo-Mangr/blob/6eaf7fb735a6dff9f330255fc37feb9977b61c25/docs/local-delivery-earnings.md) proposes GET `/mobile/{role}/earnings/summary` and GET `/mobile/{role}/earnings/entries` for Agent and Driver. Confirm pagination and terms before wiring these routes. [Work eligibility](operator-float.md) is a separate proposed decision.
 
 ## Backend work to confirm before adding endpoints
 

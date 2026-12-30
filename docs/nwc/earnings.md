@@ -2,6 +2,10 @@
 
 [Handbook](README.md) · **Proposal for Operations and Finance review**. No NWC rate, employment term, payout promise or accounting policy is approved by this document. The existing pilot exposes activity counts. Do not calculate a cash balance from those counts.
 
+## Scope for local delivery
+
+Follow [the latest proposed release gates](operator-float.md) for both Agent and Driver. Hold both earnings until completed service, full verified customer payment and dispute clearance. Purchased float stays separate. Initial calculations are shadow records only. The detailed payout and dispute routes below are future design ideas.
+
 ## Who gets paid?
 
 | Relationship to verify | Recommended treatment | Driver screen |
@@ -11,7 +15,7 @@
 | Fleet driver | Identify the contracted payee before acceptance. A fleet may receive the entire fee. | Show work evidence. Expose money only to authorized parties. |
 | Agent or branch | Define a separate handling agreement for collection, storage or release if applicable. | Keep handling compensation outside driver earnings. |
 
-**Recommended first pilot.** One fixed fee per completed local assignment for an eligible independent driver. Agree the beneficiary, amount and exceptions before showing any offer value. Run a shadow calculation and compare with manually approved statements before enabling payment. A distance tariff or revenue share can follow if contracts require it.
+**Fixed-fee option.** One fixed fee per completed local assignment for an eligible independent driver. Agree the beneficiary, amount and exceptions before showing any offer value. Run a shadow calculation and compare with manually approved statements before enabling payment. A distance tariff or revenue share can follow if contracts require it.
 
 ## Calculation rules to approve
 
@@ -39,7 +43,7 @@ An illustrative distance tariff deliberately exercises several components. These
 
 If the eligible customer fee is K85, driver cost K50, agent handling K8 and payment processing K2, the job contributes **K25** before fixed overhead. That is 29.41% of the example fee. Finance must determine revenue recognition and principal or agent treatment. The K25 is a management estimate. It is neither a driver deduction nor a promise of net profit.
 
-If K10 of the K50 is disputed, K40 can be available and K10 held. After K40 settles, K10 remains outstanding. Release and settle that K10 to reach zero. A repeated callback changes nothing. Cash collected from the customer belongs in a separate collection and remittance record. Never credit the customer's entire payment to the driver.
+If K10 of the K50 is disputed, K40 can be available and K10 held. After K40 settles, K10 remains outstanding. Release and settle that K10 to reach zero. A repeated callback changes nothing. For local deliveries all customer payments go through the app. Operators cannot collect cash. Never credit the customer's entire payment to the driver.
 
 ## Lifecycle and controls
 
@@ -60,12 +64,12 @@ If K10 of the K50 is disputed, K40 can be available and K10 held. After K40 sett
 | Payout and allocation | batchId, beneficiaryId, providerRef, providerEventId, status, entryId, allocatedMinor, settledAt. Reject duplicate events and excessive allocations. |
 | Dispute | caseId, earningId, claimantId, disputedMinor, reason, state, resolution and audit times. Restrict access to parties and assigned reviewers. |
 
-Suggested routes under `/api/v1/mobile/driver`, pending backend review. Derive the driver from the authenticated grant. Never accept a client-supplied rate, total or beneficiary as authority.
+Suggested routes under `/api/v1/mobile/{role}` for authorized Agent and Driver payees, pending backend review. Derive the payee from the authenticated grant. Never accept a client-supplied rate, total or beneficiary as authority.
 
 | Method and path | Expected result |
 | --- | --- |
 | GET `/earnings/summary?from=...&to=...` | period, timezone, currency, grossMinor, adjustmentsMinor, pendingMinor, heldMinor, availableMinor, reservedMinor, paidMinor, asOf. Separate period flows from balances as of cutoff. |
-| GET `/earnings?cursor=...` and GET `/earnings/{id}` | Stable timestamp and ID order, job reference, line breakdown, policy version, status history and any payout reference. |
+| GET `/earnings/entries?cursor=...` | Stable timestamp and ID order, job reference, line breakdown, policy version, status history and any payout reference. |
 | GET `/payouts` and GET `/payouts/{id}` | Masked destination, allocations, amount, status, settlement time and failure guidance. |
 | POST `/earnings/{id}/disputes` | Reason, evidence references and idempotency key. Return case ID. Conflicting key reuse returns 409. |
 

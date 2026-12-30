@@ -11,13 +11,17 @@ Use a test environment, synthetic evidence, one eligible whole shipment, distinc
 | T01 · Access | Sign in, restart, log out of one app, reset password and retest. | Independent logout and shared invalidation. Verify recovery destination without logging the code. |
 | T02 · Booking | Run LD-01 with manual pickup, edit route and interrupt submit. | One booking reference and correct quote after recovery. |
 | T03 · Dispatch | Staff convert, queue and offer. Toggle each worker available. Decline once and repeat with a fresh offer. | No premature contact disclosure, correct expiry, web dispatch preserved. |
-| T04 · Collect | Accept on both devices. Scan wrong then correct label. Collect. | Only explicit collection changes holder. One receipt. |
+| T04 · Collect | Accept on both devices. Deny camera access. Type a wrong then correct label. Collect. | Only explicit collection changes holder. One receipt. |
 | T05 · Transfer | Release, interrupt Driver receive response and retry original action. | Agent remains responsible until committed receive. Duplicate retry returns the same receipt. |
 | T06 · Stop | Select eligible stop. Deny GPS, grant temporarily, withdraw and disconnect the socket. | No unauthorized point, sharing ends, REST recovers and no other stops leak. |
 | T07 · Proof | Present. Attempt confirmation as Driver and unrelated Customer, then confirm as owner. | Two denials, one final receipt. All devices converge after refresh. |
 | T08 · Exception | Repeat with another recipient or missing piece. | No false owner confirmation, no automatic completed fee. Escalation retains custody history. |
 | T09 · Accounting | Replay proof, hold K10 of the example K50, settle K40, release and settle K10. | One entitlement, zero outstanding, duplicate provider event ignored. Use fixtures only. |
 | T10 · Recovery | Revoke the grant mid-session, reopen app, reconnect on a shared device. | No stale identity data, tracking or privileged actions. |
+| T11 · Manual flow | Disable cameras and complete all four physical actions without a separate scan call. | One receipt per action. Wrong case, mismatched code and blank reference cannot move custody. |
+| T12 · Branch balance | Rehearse the [closing example](branch-operations.md) before and after Driver receipt. | Nine pieces before receipt and six afterward. |
+| T13 · Eligibility | Simulate a top-up reversal during an accepted trip under the proposed float model. | Existing work remains actionable. New work follows the revised balance. |
+| T14 · Approval | Attempt self-approval and planned suspension with active stock. | Self-approval fails. Reconcile active stock before scheduled revocation. |
 
 Capture a redacted event sequence with expected and actual result, server time, anonymous test actor, revision, receipt reference, defect link and reviewer. Mark blocked cases explicitly. A passing screen test cannot substitute for a multi-device custody run.
 
