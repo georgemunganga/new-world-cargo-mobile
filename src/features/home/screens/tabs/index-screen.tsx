@@ -1,8 +1,12 @@
+import { recentShipments, accessDenied } from "../../recent-shipments";
+import { customerQueries } from "@/src/features/data/customer-queries";
+import { useCustomerQuery } from "@/src/features/data/use-customer-query";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { ListSkeleton } from "@/src/shared/ui/skeleton";
 import {
   ScrollView,
+  RefreshControl,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -31,25 +35,121 @@ export default function HomeScreen() {
 
   const { customer } = useCustomerAuth();
   const shipmentState = useCustomerShipments();
+  const profile = useCustomerQuery(customerQueries.profile);
+  const alerts = useCustomerQuery(customerQueries.notifications);
+  const queries = [profile, alerts, shipmentState];
+  const offline = queries.some((q) => q.fetchStatus === "paused");
+  const refreshing = queries.some((q) => q.isRefetching);
+  const unavailable = queries.some((q) => q.isError);
+  const refresh = () => {
+    if (!refreshing) for (const query of queries) void query.refresh();
+  };
+  const name =
+    profile.data?.id === customer?.id ? profile.data?.name : undefined;
   const contentInsets = useCustomerContentInsets({
     hasFloatingNavigation: true,
   });
+  if (accessDenied(shipmentState.error) || accessDenied(profile.error)) {
+    return (
+      <Screen>
+        <ScrollView contentContainerStyle={[styles.content, contentInsets]}>
+          <Text accessibilityRole="header" style={styles.sectionTitle}>
+            {customer?.name || "Your account"}
+          </Text>
+          <Card style={styles.overview}>
+            <Text style={styles.sectionTitle}>Limited account access</Text>
+            <Text style={styles.stateDetail}>
+              You’re signed in. This login doesn’t have full access to the cargo
+              dashboard. Use an authorized customer account to view shipments.
+            </Text>
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={() => router.push("/account" as Href)}
+              style={[styles.sectionAction, minimumTouchTarget]}
+            >
+              <Text style={styles.sectionActionText}>Open account</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              accessibilityRole="button"
+              disabled={refreshing}
+              onPress={refresh}
+              style={[styles.sectionAction, minimumTouchTarget]}
+            >
+              <Text style={styles.sectionActionText}>
+                {refreshing ? "Checking…" : "Check access again"}
+              </Text>
+            </TouchableOpacity>
+          </Card>
+        </ScrollView>
+      </Screen>
+    );
+  }
   const shipments = toUiShipments(shipmentState.shipments);
   const activeShipment = firstActiveShipment(shipments);
+  const summary = recentShipments(shipments);
   const orders = shipments.slice(0, 2);
   return (
     <Screen>
       <View style={styles.page}>
         <ScrollView
           contentContainerStyle={[styles.content, contentInsets]}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={refresh}
+              tintColor={nwcColors.info}
+            />
+          }
           showsVerticalScrollIndicator={false}
         >
           <CustomerHomeHeader
-            customerName={customer?.name}
+            customerName={name || customer?.name}
             onTracking={() => router.push("/tracking" as Href)}
             onNotifications={() => router.push("/notifications" as Href)}
             onAccount={() => router.push("/account" as Href)}
           />
+          {offline || unavailable ? (
+            <Card style={styles.notice}>
+              <Text accessibilityLiveRegion="polite" style={styles.stateDetail}>
+                {offline
+                  ? "You’re offline. Saved information may be out of date."
+                  : "Some information could not be refreshed. Saved details may be out of date."}
+              </Text>
+              <TouchableOpacity
+                accessibilityRole="button"
+                disabled={refreshing}
+                onPress={refresh}
+                style={[styles.sectionAction, minimumTouchTarget]}
+              >
+                <Text style={styles.sectionActionText}>Retry</Text>
+              </TouchableOpacity>
+            </Card>
+          ) : null}
+          {summary.recent > 0 ? (
+            <Card style={styles.overview}>
+              <Text style={styles.sectionEyebrow}>Recent shipments</Text>
+              <View style={styles.metrics}>
+                {[
+                  ["Recent", summary.recent],
+                  ["Active", summary.active],
+                  ["Delivered", summary.delivered],
+                ].map(([label, value]) => (
+                  <View
+                    key={label}
+                    accessible
+                    accessibilityLabel={label + ", " + value}
+                    style={styles.metric}
+                  >
+                    <Text style={styles.sectionTitle}>{value}</Text>
+                    <Text style={styles.stateDetail}>{label}</Text>
+                  </View>
+                ))}
+              </View>
+              <Text style={styles.stateDetail}>
+                Updated {new Date(shipmentState.dataUpdatedAt).toLocaleString()}
+              </Text>
+            </Card>
+          ) : null}
           {activeShipment ? (
             <View style={styles.activeSection}>
               <View style={styles.sectionHeader}>
@@ -219,7 +319,11 @@ function HomeStateCard({
 const createThemedStyles_styles = (nwcColors: NwcPalette) =>
   StyleSheet.create({
     page: { flex: 1, backgroundColor: nwcColors.background },
-    content: { gap: 30 },
+    content: { gap: 24 },
+    overview: { gap: 10 },
+    notice: { gap: 4, alignItems: "flex-start" },
+    metrics: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+    metric: { flex: 1, minWidth: 78 },
     activeSection: { gap: 10 },
     servicesSection: { gap: 6 },
     sectionHeader: {
