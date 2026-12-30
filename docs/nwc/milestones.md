@@ -1,0 +1,43 @@
+# Delivery milestones and decision register
+
+[Handbook](README.md) · Proposed sequence for joint review. Status describes the pinned snapshot. Owners are responsible teams, pending assignment. These are planning IDs in Markdown.
+
+| Phase / ID | Owner | Current position and next deliverable | Exit evidence |
+| --- | --- | --- | --- |
+| 1 · AUTH-01 | Identity + all apps | Login, recovery and grants have contracts. Verify independent sessions, mailbox delivery and validation. | Restart, logout and shared reset test matrix. |
+| 1 · AUTH-02 | Agent, Driver + Admin | Application contracts available. Prove review, corrections and access changes. | Two Agent kinds and one Driver application tested through approval and revocation. |
+| 1 · AUTH-03 | Identity + Release | Google linking and platform configuration require device verification. | Audience, nonce, password proof, privileged isolation and cancellation tests. |
+| 2A · DASH-01 | All apps | Connect pilot aggregates and role activity. Retain navigation and Profile settings. | More than 50 records reconcile to server. Offline, empty and denied states distinct. |
+| 2B · LD-01 | Customer + Booking | First functional priority. Close GPS, coverage, parcel, quote and submission recovery gaps. | One recoverable booking reference under all [booking cases](local-delivery.md). |
+| 2B · OPS-01 | Dispatch + Agent + Driver | Wire existing offers, availability, scan, custody and receipts. Requires approved grants and eligible shipment. | Paired devices agree after a lost response and stale revision. |
+| 2B · POD-01 | Customer + Operations | Wire owner confirmation. Decide third-party proof and exception handling. | Owner succeeds, unrelated actor denied, unresolved cases visible. |
+| 2C · LOC-01 | Mobile + Dispatch | Adopt current stop, refresh and consent-based tracking after OPS-01. | Sharing ends on withdrawal and grant loss. REST recovery tested. |
+| 2C · CASE-01 | Support + Operations | Add exception ownership, messaging and escalation. | One missing parcel case traced through closure with redacted audit. |
+| 3 · FIN-01 | Billing + Finance | Verify payment execution, refund and cash controls. | Provider statement matches allocations and exceptions. |
+| 3 · FIN-02 | Finance + Driver | Policy unresolved. Shadow calculation after POD-01. | Approved policy, duplicate protection and reconciled trial statement. |
+| 3 · FIN-03 | Finance + Backend | Payout controls after FIN-02. | Dual approval, failure recovery, settlement and reversal evidence. |
+| Expansion · EXT-01 to EXT-08 | Product + Cargo | Prioritize [additional services](roadmap.md) separately. | Each service passes its own custody, access and exception criteria. |
+| 4 · REL-01 | QA + Release | Gate each enabled service on production controls. | Signed builds, device evidence, monitoring and rollback rehearsal. |
+
+## Decisions to record before enabling affected features
+
+| Decision | Accountable team | Safe behavior while open |
+| --- | --- | --- |
+| D01 · Supported areas, vehicle limits, quote lifetime and dispatch windows | Operations | Respect server eligibility. Avoid guaranteed pickup times. |
+| D02 · Sender versus recipient proof, delivery attempts and disputes | Product + Operations | Owner-only pilot with supervised exceptions. |
+| D03 · Worker classification, beneficiary, rates and settlement | Finance | Show recorded activity only. |
+| D04 · GPS audiences, document retention and incident evidence | Privacy + Operations | Minimize collection. Keep live sharing opt-in and bounded. |
+| D05 · Pilot promotion, app identities and signing authority | Release | Keep production rollout separate from development branches. |
+| D06 · Cash, credit accounts, refunds and payment providers | Finance | Enable verified methods only. |
+
+## Issue template
+
+Copy into the responsible repository with a link back to this edition.
+
+- ID, outcome, primary actor, owner and dependencies
+- Observed behavior and pinned source
+- Target interaction, permissions and state transition
+- Request, response, error, retry and backwards compatibility
+- Data retained, redaction, monitoring and rollback
+- Given / when / then tests including denied access and lost responses
+- Decision references, implementation PRs, tested build and reviewer sign-off
