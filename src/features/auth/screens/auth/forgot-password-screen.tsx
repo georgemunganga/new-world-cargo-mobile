@@ -12,7 +12,6 @@ import {
 } from "@/src/features/auth/components/auth-shell";
 import { AppNotice } from "@/src/shared/ui/nwc-ui";
 import { useAppToast } from "@/src/shared/ui/app-toast";
-import { mobileEnv } from "@/src/infrastructure/config/env";
 import { useAuthIdentifier } from "@/src/features/auth/hooks/use-auth-identifier";
 
 import { useCustomerAuth } from "@/src/features/auth/state/customer-auth";
@@ -63,11 +62,7 @@ export default function ForgotPasswordScreen() {
       setPassword("");
       setSent(true);
       setSeconds(authChallenge?.resendAfterSeconds ?? DEFAULT_RESEND_SECONDS);
-      toast.success(
-        mobileEnv.appEnvironment === "production"
-          ? "If eligible, check your email for a code."
-          : "For approved accounts, check the staging test inbox.",
-      );
+      toast.success("Check your email for a password reset code.");
     }
   };
   const submitNewPassword = async () => {
@@ -111,7 +106,7 @@ export default function ForgotPasswordScreen() {
       title={sent ? "Enter your six-digit code" : "Reset your password"}
       detail={
         sent
-          ? "Your code expires in 10 minutes."
+          ? "Check the email linked to your account. The code expires in 10 minutes."
           : "Enter your email or 10-digit phone number. We’ll send the code by email."
       }
       primaryLabel={sent ? "Save new password" : "Send verification code"}
