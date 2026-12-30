@@ -2,7 +2,7 @@ import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { ListSkeleton } from "@/src/shared/ui/skeleton";
 import { useMobileInputStyles } from "@/src/features/forms/mobile-input";
-import { isInLocalCity, type LocalCity } from "@/src/domain/navigation/local-city";
+import { cityForPoint, isInLocalCity, type LocalCity } from "@/src/domain/navigation/local-city";
 import { useEffect, useState } from "react";
 import {
   Keyboard,
@@ -143,11 +143,11 @@ export function RouteEntryCard({
     setSearchError("");
     try {
       const resolved = await resolveRouteSuggestion(suggestion);
-      if (scope === "local" && !isInLocalCity(resolved, localCity))
+      if (scope === "local" && !isInLocalCity(resolved, localCity ?? cityForPoint(resolved)))
         throw new Error(
           localCity
             ? `Choose a location within ${localCity.city}. Use City-to-City for another city.`
-            : "Enable location to identify your city first.",
+            : "Choose a Zambian address with a city and map coordinates.",
         );
       if (
         scope === "intercity" &&

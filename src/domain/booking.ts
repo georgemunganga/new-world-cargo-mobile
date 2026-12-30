@@ -10,6 +10,7 @@ export type BookingDraftSummary = {
 };
 
 export type BookingSubmissionInput = {
+  customerId?: string;
   service: BookingService;
   draft: unknown;
 };

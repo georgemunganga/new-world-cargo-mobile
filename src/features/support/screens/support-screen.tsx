@@ -11,7 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { AppIcon } from "@/src/shared/ui/app-icon";
 import { EvidenceAttachmentDrawer } from "@/src/features/support/components/evidence-attachment-drawer";
 import {
@@ -38,11 +38,12 @@ export default function SupportScreen() {
   const { cases, createCase, errorMessage, refresh, status } =
     useSupportCases();
   const [selectedCase, setSelectedCase] = useState<SupportCase | null>(null);
-  const [isCreating, setIsCreating] = useState(false);
+  const {delivery} = useLocalSearchParams<{delivery?:string}>();
+  const [isCreating, setIsCreating] = useState(Boolean(delivery));
   const [evidenceCase, setEvidenceCase] = useState<SupportCase | null>(null);
   const [evidenceName, setEvidenceName] = useState<string | null>(null);
   const [topic, setTopic] = useState(topics[0]);
-  const [requestDetail, setRequestDetail] = useState("");
+  const [requestDetail, setRequestDetail] = useState(delivery ? "Delivery "+delivery+" — " : "");
   const loading = status === "submitting";
 
   const create = async (topic: string) => {

@@ -1,6 +1,8 @@
 # New World Cargo system handbook
 
-Edition 2 · 30 December 2026 · Product, Engineering, Operations, Finance and QA
+Edition 3 · 30 December 2026 · Product, Engineering, Operations, Finance and QA
+
+See [Phase 2B implementation and acceptance](phase-2b.md) for the current mobile behavior and remaining backend work.
 
 Start with **LD-01**. A customer sends one parcel across Lusaka, a staffed point takes custody, a driver delivers it and the customer confirms receipt. This is the first end-to-end test target. The current pilot requires staff intervention between the booking and the offer.
 

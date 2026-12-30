@@ -1,7 +1,12 @@
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { LocalLocationPicker } from "@/src/features/navigation/maps/local-location-picker";
-import { isInLocalCity, type LocalCity } from "@/src/domain/navigation/local-city";
+import {
+  cityForPoint,
+  validLocalRoute,
+  isInLocalCity,
+  type LocalCity,
+} from "@/src/domain/navigation/local-city";
 import { locationService } from "@/src/infrastructure/device/location-service";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -60,7 +65,11 @@ export default function LocalDeliveryRouteScreen() {
   const [quoteError, setQuoteError] = useState("");
   const [quoteLoading, setQuoteLoading] = useState(false);
   const [quoteRequestVersion, setQuoteRequestVersion] = useState(0);
-  const [localCity, setLocalCity] = useState<LocalCity>();
+  const [deviceCity, setLocalCity] = useState<LocalCity>();
+  const localCity =
+    cityForPoint(localDraft.pickup) ??
+    cityForPoint(localDraft.destination) ??
+    deviceCity;
   const [locationVersion, setLocationVersion] = useState(0);
   const [locating, setLocating] = useState(true);
   const [locationError, setLocationError] = useState("");
@@ -85,7 +94,8 @@ export default function LocalDeliveryRouteScreen() {
         });
         const { localDraft: draft, updateLocalDraft: update } =
           currentDraft.current;
-        if (!draft.pickup) update({ pickup: address, quote: undefined });
+        if (!draft.pickup && !draft.destination)
+          update({ pickup: address, quote: undefined });
       })
       .catch((error) => {
         if (active)
@@ -105,12 +115,8 @@ export default function LocalDeliveryRouteScreen() {
     };
   }, [locationVersion]);
   const routeReady =
-    !locating &&
-    !locationError &&
     isRouteReady(localDraft) &&
-    [localDraft.pickup, localDraft.destination].every((point) =>
-      isInLocalCity(point, localCity),
-    );
+    validLocalRoute(localDraft.pickup, localDraft.destination);
   const vehicle = localDraft.vehicle ?? "scooter";
   const quote = localDraft.quote ?? null;
   const sheetState = getLocalDeliveryRouteSheetState(
@@ -190,11 +196,16 @@ export default function LocalDeliveryRouteScreen() {
     key: "pickup" | "destination",
   ) => {
     const address = savedPlaceToAddress(place);
-    if (!isInLocalCity(address, localCity)) {
+    if (
+      !cityForPoint(address) ||
+      (key === "destination" &&
+        localDraft.pickup &&
+        !isInLocalCity(address, localCity))
+    ) {
       toast.error(
         localCity
           ? `Choose a saved place within ${localCity.city}.`
-          : "Enable location to identify your city first.",
+          : "Search for a pickup address with a city first.",
       );
       return;
     }
@@ -215,7 +226,7 @@ export default function LocalDeliveryRouteScreen() {
     setActiveTarget(null);
 
     if (!localCity) {
-      toast.error("Enable location to identify your city first.");
+      toast.error("Search for a pickup address with a city first.");
       return;
     }
     setAdjustingTarget(target);
@@ -228,8 +239,16 @@ export default function LocalDeliveryRouteScreen() {
       ? `Adjust ${adjustingTarget} pin`
       : "Set your route";
   const sheetDetail =
-    locationError ||
-    (locating ? "Finding your location..." : "") ||
+    (localDraft.pickup &&
+    localDraft.destination &&
+    localDraft.pickup.latitude === localDraft.destination.latitude &&
+    localDraft.pickup.longitude === localDraft.destination.longitude
+      ? "Choose different pickup and delivery points."
+      : "") ||
+    (!localCity && locationError
+      ? "Search for a pickup address or choose a saved place."
+      : "") ||
+    (!localCity && locating ? "Finding your location..." : "") ||
     (localCity &&
     [localDraft.pickup, localDraft.destination].some(
       (point) => point && !isInLocalCity(point, localCity),
@@ -243,14 +262,18 @@ export default function LocalDeliveryRouteScreen() {
         ? "Use the controls to nudge the map pin, then confirm its position."
         : localCity
           ? `Pickup and delivery within ${localCity.city}.`
-          : "Enable location to start your local delivery.");
+          : "Search for your pickup address.");
 
   return (
     <Screen>
       {adjustingTarget && localCity ? (
         <LocalLocationPicker
           city={localCity}
-          startAtCurrentLocation
+          startAtCurrentLocation={
+            !localDraft[adjustingTarget] &&
+            !locationError &&
+            deviceCity === localCity
+          }
           target={adjustingTarget}
           initial={localDraft[adjustingTarget]}
           onClose={() => setAdjustingTarget(null)}
@@ -318,7 +341,11 @@ export default function LocalDeliveryRouteScreen() {
                 ) : null}
                 <RouteEntryCard
                   scope="local"
-                  localCity={localCity}
+                  localCity={
+                    activeTarget === "from"
+                      ? undefined
+                      : cityForPoint(localDraft.pickup)
+                  }
                   from={{
                     value: localDraft.pickup?.detail ?? "",
                     detail: localDraft.pickup?.area ?? "",
@@ -331,6 +358,7 @@ export default function LocalDeliveryRouteScreen() {
                     updateLocalDraft({
                       [target === "from" ? "pickup" : "destination"]:
                         routeSuggestionToAddress(suggestion),
+                      quote: undefined,
                     })
                   }
                   onActiveTargetChange={(target) => {
@@ -438,8 +466,8 @@ function RoutePreview({
   const eta = quote.estimatedDurationMinutes
     ? `${quote.estimatedDurationMinutes} min`
     : quote.source === "server"
-      ? "Server quote"
-      : "Dev fallback";
+      ? "Delivery price"
+      : "Estimate only";
   return (
     <View style={styles.routePreview}>
       <View style={styles.routePreviewTop}>

@@ -1,4 +1,4 @@
-import { isInLocalCity, type LocalCity } from "@/src/domain/navigation/local-city";
+import { cityForPoint, isInLocalCity, type LocalCity } from "@/src/domain/navigation/local-city";
 import type { Address } from "@/src/domain/cargo";
 import { apiClient } from "@/src/infrastructure/api/client";
 import {
@@ -261,7 +261,7 @@ export function searchRouteSuggestions(
 ) {
   const normalized = query.trim().toLowerCase();
   const pool = poolForScope(scope).filter(
-    (item) => scope !== "local" || isInLocalCity(item, localCity),
+    (item) => scope !== "local" || isInLocalCity(item, localCity ?? (normalized ? cityForPoint(item) : undefined)),
   );
   if (!normalized) return pool.slice(0, 5);
   return pool.filter((item) => matchesSearch(item, normalized)).slice(0, 6);

@@ -1,3 +1,4 @@
+import { ReceiptActions } from "../../components/receipt-actions";
 import { MobileApiError } from "@/src/infrastructure/api/errors";
 import { useState } from "react";
 import { customerDashboardQuery } from "@/src/infrastructure/laravel/customer-dashboard";
@@ -193,6 +194,9 @@ export default function HomeScreen() {
               </Text>
             </Card>
           ) : null}
+          {totals?.receipts.length && !offline && !dashboard.isError ? (
+            <ReceiptActions key={customer?.id} items={totals.receipts} />
+          ) : null}
           {activeShipment ? (
             <View style={styles.activeSection}>
               <View style={styles.sectionHeader}>
@@ -323,14 +327,22 @@ export default function HomeScreen() {
                   {pending
                     .slice(0, expanded ? pending.length : 2)
                     .map((item) => (
-                      <View key={item.bookingId}>
+                      <TouchableOpacity
+                        key={item.bookingId}
+                        accessibilityRole="button"
+                        onPress={() =>
+                          router.push(
+                            ("/shipments/booking-" + item.bookingId) as Href,
+                          )
+                        }
+                      >
                         <Text style={styles.sectionActionText}>
                           {item.packageName}
                         </Text>
                         <Text style={styles.stateDetail}>
                           {item.reference} · Awaiting review
                         </Text>
-                      </View>
+                      </TouchableOpacity>
                     ))}
                   {pending.length > 2 && (
                     <TouchableOpacity

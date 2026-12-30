@@ -162,7 +162,7 @@ export function BookingConfirmation({
 
         <View style={styles.actions}>
           <PrimaryButton
-            label={shipmentId ? "Open shipment" : "View shipments"}
+            label={shipmentId?.startsWith("booking-") ? "Open booking" : shipmentId ? "Open shipment" : "View shipments"}
             icon="package-variant-closed"
             onPress={() =>
               leave(

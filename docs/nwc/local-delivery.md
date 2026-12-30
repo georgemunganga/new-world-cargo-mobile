@@ -2,6 +2,8 @@
 
 [Handbook](README.md) · [Handover](operations.md)
 
+[Phase 2B implementation and test status](phase-2b.md) supersedes the pre-implementation observations below.
+
 ## First test journey
 
 A sender in Lusaka books one small parcel from Manda Hill to EastPark Mall for another person. Use configured service zones and test identities. Verify the specific entrance, recipient telephone and delivery instructions. Stop at a confirmed booking reference for booking-only testing. Proceed with a staff-created offer for the full pilot.

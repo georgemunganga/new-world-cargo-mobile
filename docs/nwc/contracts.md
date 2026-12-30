@@ -6,14 +6,14 @@ Paths below are relative to `/api/v1`. Send JSON accept headers, `X-NWC-Mobile-C
 
 ## Integration inventory
 
-The earlier dashboard notes reviewed d221b0a6. At the pinned backend revision, the following operations exist behind environment gates. The reviewed mobile sources do not establish end-to-end consumption. Verify the deployed backend, migrations and feature availability before switching clients.
+The earlier dashboard notes reviewed d221b0a6. At the pinned backend revision, the following operations exist behind environment gates. [Phase 2B](phase-2b.md) connects dashboards, work queues, availability, custody and owner confirmation. Verify the deployed backend, migrations and feature availability before switching clients.
 
 | Surface | Existing client evidence | Required integration |
 | --- | --- | --- |
 | Customer | Profile, notifications, shipments, invoices and recent bookings | GET `/mobile/customer/dashboard` for full pendingBookings, shipments, delivered, unpaidInvoices and awaitingConfirmation. Avoid deriving totals from a 50-row page. |
-| Agent | Authenticated account and local tools | Replace placeholders with role dashboard, real offers, collection and handover receipts. |
-| Driver | Authenticated account and conditional delivery lookup | Use assignment manifest for trips. GET `/mobile/driver/deliveries/{shipmentId}` is a restricted status 5 lookup. A miss cannot clear the manifest. |
-| Customer proof | Pilot route | POST `/mobile/customer/assignments/{id}/confirm` with received true and current revision. Require owner session and explicit confirmation. |
+| Agent | Dashboard, offers, collection and release | Rehearse physical handover and grant revocation. |
+| Driver | Trips, cargo, receipt and presentation | Verify the ordered manifest. GET `/mobile/driver/deliveries/{shipmentId}` is a restricted status 5 lookup. A miss cannot clear the manifest. |
+| Customer proof | Home receipt prompt | POST `/mobile/customer/assignments/{id}/confirm` with received true and current revision. Require owner session and explicit confirmation. |
 
 ## Worker routes under `/mobile/{agent or driver}`
 

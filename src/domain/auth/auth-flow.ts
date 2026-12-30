@@ -6,7 +6,7 @@ export function normaliseZambianPhone(value: string) {
 }
 
 export function isValidPhoneInput(value: string) {
-  return /^(?:0\d{9}|\+?260\d{9})$/.test(value.replace(/\s/g, ""));
+  return /^(?:0|\+?260)(?!0{9}$)\d{9}$/.test(value.replace(/\s/g, ""));
 }
 
 export function accountMobile(value: string) {

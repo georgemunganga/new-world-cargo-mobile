@@ -38,6 +38,59 @@ export const customerDashboardQuery = (id?: string | number) => ({
     const response = await apiClient.get<{ data: unknown }>(
       "/api/v1/mobile/customer/dashboard",
     );
-    return dashboardTotals(response.data);
+    return {
+      ...dashboardTotals(response.data),
+      receipts: pendingReceipts(response.data),
+    };
   },
 });
+
+export type DeliveryProof = {
+  id: number;
+  revision: number;
+  code: string;
+  shipmentId: number;
+};
+export function pendingReceipts(value: unknown) {
+  const list = (value as Totals).awaitingConfirmation;
+  return list
+    .filter((entry): entry is DeliveryProof => {
+      const item = entry as DeliveryProof;
+      return (
+        [item?.id, item?.revision, item?.shipmentId].every(
+          (n) => Number.isSafeInteger(n) && n > 0,
+        ) &&
+        typeof item.code === "string" &&
+        !!item.code.trim()
+      );
+    })
+    .map(({ id, revision, code, shipmentId }) => ({
+      id,
+      revision,
+      code,
+      shipmentId,
+    }));
+}
+
+export async function confirmReceipt(item: DeliveryProof) {
+  const response = await apiClient.post<{
+    data: {
+      assignmentId: number;
+      receipt: string;
+      state: string;
+      action: string;
+    };
+  }>(`/api/v1/mobile/customer/assignments/${item.id}/confirm`, {
+    received: true,
+    revision: item.revision,
+  });
+  const event = response.data;
+  if (
+    event?.assignmentId !== item.id ||
+    event.state !== "delivered" ||
+    event.action !== "confirm" ||
+    !event.receipt
+  )
+    throw Error("Check the delivery status before trying again.");
+  return event;
+}

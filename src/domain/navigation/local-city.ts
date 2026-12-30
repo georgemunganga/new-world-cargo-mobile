@@ -13,3 +13,15 @@ export function isInLocalCity(point: { city?: string; cityDistrict?: string; lat
     && point.latitude! >= -18.1 && point.latitude! <= -8.2
     && point.longitude! >= 21.9 && point.longitude! <= 33.7;
 }
+
+type Point = Partial<LocalCity>;
+export function cityForPoint(point?: Point): LocalCity | undefined {
+  if (!point?.city || point.latitude == null || point.longitude == null) return;
+  const city = { city:point.city, cityDistrict:point.cityDistrict, latitude:point.latitude, longitude:point.longitude };
+  return isInLocalCity(point,city) ? city : undefined;
+}
+
+export function validLocalRoute(from?: Point, to?: Point) {
+  return isInLocalCity(to, cityForPoint(from)) &&
+    (from?.latitude !== to?.latitude || from?.longitude !== to?.longitude);
+}

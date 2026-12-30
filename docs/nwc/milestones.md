@@ -8,9 +8,9 @@
 | 1 · AUTH-02 | Agent, Driver + Admin | Application contracts available. Prove review, corrections and access changes. | Two Agent kinds and one Driver application tested through approval and revocation. |
 | 1 · AUTH-03 | Identity + Release | Google linking and platform configuration require device verification. | Audience, nonce, password proof, privileged isolation and cancellation tests. |
 | 2A · DASH-01 | All apps | Connect pilot aggregates and role activity. Retain navigation and Profile settings. | More than 50 records reconcile to server. Offline, empty and denied states distinct. |
-| 2B · LD-01 | Customer + Booking | First functional priority. Close GPS, coverage, parcel, quote and submission recovery gaps. | One recoverable booking reference under all [booking cases](local-delivery.md). |
-| 2B · OPS-01 | Dispatch + Agent + Driver | Wire existing offers, availability, manual parcel entry, custody and receipts. Requires approved grants and eligible shipment. | Paired devices agree after a lost response and stale revision. |
-| 2B · POD-01 | Customer + Operations | Wire owner confirmation. Decide third-party proof and exception handling. | Owner succeeds, unrelated actor denied, unresolved cases visible. |
+| 2B · LD-01 | Customer + Booking | [Manual routing and draft recovery implemented](phase-2b.md). Verify pricing and submission replay on device. | One recoverable booking reference under all [booking cases](local-delivery.md). |
+| 2B · OPS-01 | Dispatch + Agent + Driver | Offers, availability, typed references and verified receipts connected. Requires approved grants and eligible shipment. | Paired devices agree after a lost response and stale revision. |
+| 2B · POD-01 | Customer + Operations | Owner confirmation connected. Decide third-party proof and exception handling. | Owner succeeds, unrelated actor denied, unresolved cases visible. |
 | 2C · LOC-01 | Mobile + Dispatch | Adopt current stop, refresh and consent-based tracking after OPS-01. | Sharing ends on withdrawal and grant loss. REST recovery tested. |
 | 2C · CASE-01 | Support + Operations | Add exception ownership, messaging and escalation. | One missing parcel case traced through closure with redacted audit. |
 | 3 · FIN-01 | Billing + Finance | Verify payment execution, refund and in-app payment controls. | Provider statement matches allocations and exceptions. |

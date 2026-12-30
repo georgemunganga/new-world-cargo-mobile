@@ -1,3 +1,4 @@
+import { submitLocal } from "./local-submission";
 import { apiClient } from "@/src/infrastructure/api/client";
 import {
   bookingQuoteRequestFromDraft,
@@ -271,16 +272,9 @@ export const laravelBookingRepository: BookingRepository = {
     if (input.service !== "custom")
       requireReviewedQuote(input.service, quotedDraft);
     const payload = portalSubmissionPayload(input.service, quotedDraft);
-    const draft = await apiClient.post<{ data: LaravelDraftResponse }>(
-      "/api/v1/shipment-drafts",
-      {
-        payload,
-      },
-    );
-    const response = await apiClient.post<{ data: PortalShipment }>(
-      `/api/v1/shipment-drafts/${encodeURIComponent(String(draft.data.id))}/submit`,
-      {},
-    );
+    const response = input.service === "local"
+      ? await submitLocal(payload,input.customerId)
+      : await submitOtherDraft(payload);
     const shipment = mapPortalShipment(response.data);
     return {
       id: shipment.id,
@@ -294,3 +288,9 @@ export const laravelBookingRepository: BookingRepository = {
     };
   },
 };
+
+async function submitOtherDraft(payload: unknown) {
+  const draft = await apiClient.post<{ data: LaravelDraftResponse }>("/api/v1/shipment-drafts",{payload});
+  return apiClient.post<{ data: PortalShipment }>(
+    `/api/v1/shipment-drafts/${encodeURIComponent(String(draft.data.id))}/submit`,{});
+}

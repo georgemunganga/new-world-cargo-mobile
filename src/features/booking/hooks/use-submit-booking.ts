@@ -1,3 +1,4 @@
+import { useCustomerAuth } from "@/src/features/auth/state/customer-auth";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { customerSafeMessageFor, MobileApiError } from "@/src/infrastructure/api/errors";
@@ -8,6 +9,7 @@ import { errorReporter } from "@/src/infrastructure/observability/error-reporter
 
 export function useSubmitBooking() {
   const client = useQueryClient();
+  const {customer} = useCustomerAuth();
   const inFlight = useRef(false);
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState("");
@@ -19,7 +21,9 @@ export function useSubmitBooking() {
     setStatus("submitting");
     setErrorMessage("");
     try {
-      const nextResult = await repositories.bookings.submitBooking({ service, draft });
+      const nextResult = await repositories.bookings.submitBooking({ service, draft, customerId:customer?.id == null ? undefined : String(customer.id) });
+      void client.invalidateQueries({queryKey:["customer-dashboard",customer?.id]});
+      void client.invalidateQueries({queryKey:["bookings"]});
       void client.invalidateQueries({queryKey:["shipments"]});
       void client.invalidateQueries({queryKey:["invoices"]});
       setResult(nextResult);

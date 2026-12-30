@@ -16,6 +16,13 @@ export const laravelShipmentRepository: ShipmentRepository = {
     return mapPortalShipment(response.data);
   },
   async getShipment(id) {
+    const booking = /^booking-([1-9][0-9]*)$/.exec(id);
+    if(booking){
+      const {data}=await apiClient.get<{data:PortalShipment & {shipmentId?:string|null}}>(
+        "/api/v1/bookings/"+booking[1]);
+      if(!data.shipmentId)return mapPortalShipment(data);
+      id=String(data.shipmentId);
+    }
     const response = await apiClient.get<{ data: PortalShipment }>(`/api/v1/shipments/${encodeURIComponent(id)}`);
     return mapPortalShipment(response.data);
   },

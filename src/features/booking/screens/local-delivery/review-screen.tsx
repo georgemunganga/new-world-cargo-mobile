@@ -12,6 +12,7 @@ import { router, type Href } from "expo-router";
 
 import { hasCompleteCargoItems } from "@/src/domain/booking/booking-cargo";
 
+import { validLocalRoute } from "@/src/domain/navigation/local-city";
 import { useSubmitBooking } from "@/src/features/booking/hooks/use-submit-booking";
 import { useBookingDraft } from "@/src/features/booking/state/booking-draft";
 
@@ -24,6 +25,7 @@ export default function LocalDeliveryReviewScreen() {
   const { localDraft, updateLocalDraft, setBookingStep } = useBookingDraft();
   const submission = useSubmitBooking();
   const detailsComplete = Boolean(
+    validLocalRoute(localDraft.pickup,localDraft.destination) &&
     localDraft.pickup?.detail &&
     localDraft.destination?.detail &&
     [localDraft.pickup, localDraft.destination].every(
