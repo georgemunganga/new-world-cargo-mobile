@@ -45,7 +45,8 @@ describe("mobile release configuration", () => {
   });
   it("keeps customer preview updates separate from store builds", () => {
     expect(config.name).toBe("NWC Customer Preview");
-    expect(config.android?.package).toBe("com.nwcargo.app.preview");
+    expect(config.android?.package).toBe("com.nwcargo.app");
+    expect(config.ios?.bundleIdentifier).toBe("com.nwcargo.app");
     expect(config.runtimeVersion).toEqual({ policy: "fingerprint" });
     expect(config.updates?.enabled).toBe(true);
     expect(config.updates?.checkAutomatically).toBe("ON_LOAD");

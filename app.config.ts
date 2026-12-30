@@ -1,7 +1,7 @@
 import "./scripts/load-env.js";
 import type { ExpoConfig } from "expo/config";
 
-// Keep internal installs and updates isolated from Play Store releases.
+// Keep internal updates isolated from Play Store releases.
 const previewId = "ec25eeec-6f29-46f8-8cfd-b57f04505295";
 const deviceTest = process.env.EXPO_PUBLIC_NWC_DEVICE_TEST === "1" || process.env.EAS_BUILD_PROFILE === "device-qa";
 if (deviceTest && (process.env.EXPO_PUBLIC_APP_ENV !== "staging" ||
@@ -13,7 +13,7 @@ const isPreview = deviceTest || (
   !["production", "staging"].includes(process.env.EAS_BUILD_PROFILE ?? "") &&
   !["production", "staging"].includes(process.env.EXPO_PUBLIC_APP_ENV ?? "") &&
   (!process.env.EXPO_PUBLIC_EXPO_PROJECT_ID || process.env.EXPO_PUBLIC_EXPO_PROJECT_ID === previewId));
-const rawBundleId = process.env.EXPO_PUBLIC_APP_ID ?? "com.nwcargo.app";
+const bundleId = "com.nwcargo.app";
 const googleMapsApiKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ?? "";
 // Reject incomplete store builds before they can reach users.
 if (process.env.EAS_BUILD_PROFILE === "production" || process.env.EXPO_PUBLIC_APP_ENV === "production") {
@@ -23,12 +23,6 @@ if (process.env.EAS_BUILD_PROFILE === "production" || process.env.EXPO_PUBLIC_AP
   ].filter(Boolean);
   if (missing.length) throw new Error(`Missing production build configuration: ${missing.join(", ")}`);
 }
-const bundleId = rawBundleId
-  .replace(/[-_]/g, ".")
-  .replace(/[^a-zA-Z0-9.]/g, "")
-  .replace(/\.+/g, ".")
-  .replace(/^\.+|\.+$/g, "")
-  .toLowerCase();
 
 const env = {
   appName: process.env.EXPO_PUBLIC_APP_NAME ?? "Newworld Cargo",
@@ -88,7 +82,7 @@ const config: ExpoConfig = {
     },
     edgeToEdgeEnabled: true,
     predictiveBackGestureEnabled: false,
-    package: isPreview ? "com.nwcargo.app.preview" : env.androidPackage,
+    package: env.androidPackage,
     versionCode:
       Number.isFinite(env.androidVersionCode) && env.androidVersionCode > 0
         ? env.androidVersionCode
