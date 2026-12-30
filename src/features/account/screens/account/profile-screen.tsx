@@ -20,7 +20,10 @@ import {
   SecondaryButton,
 } from "@/src/shared/ui/nwc-ui";
 import { AuthPasswordInput } from "@/src/features/auth/components/auth-shell";
-import { isValidEmailInput, isValidPhoneInput } from "@/src/domain/auth/auth-flow";
+import {
+  isValidEmailInput,
+  isValidPhoneInput,
+} from "@/src/domain/auth/auth-flow";
 import { cameraService } from "@/src/infrastructure/device/camera-service";
 import { useProfilePhoto } from "@/src/features/account/hooks/use-profile-photo";
 import { useCustomerAuth } from "@/src/features/auth/state/customer-auth";
@@ -121,12 +124,22 @@ export default function AccountSettingsScreen() {
             <MobileInput
               label="Phone number"
               value={phone}
+              blurError={
+                !isValidPhoneInput(phone)
+                  ? "Enter a 10-digit local number or use +260."
+                  : undefined
+              }
               onChangeText={setPhone}
               keyboardType="phone-pad"
             />
             <MobileInput
               label="Email"
               value={email}
+              blurError={
+                !isValidEmailInput(email)
+                  ? "Enter a valid email address."
+                  : undefined
+              }
               onChangeText={setEmail}
               keyboardType="email-address"
               autoCapitalize="none"

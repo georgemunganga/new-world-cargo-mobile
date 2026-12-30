@@ -1,3 +1,4 @@
+import { isValidPhoneInput } from "@/src/domain/auth/auth-flow";
 import { useCustomerAuth } from "@/src/features/auth/state/customer-auth";
 import { router } from "expo-router";
 import {
@@ -23,9 +24,9 @@ export default function IntercityContactsScreen() {
       continueLabel="Continue to collection"
       continueDisabled={
         !sender.name.trim() ||
-        !sender.phone.trim() ||
+        !isValidPhoneInput(sender.phone) ||
         !receiver.name.trim() ||
-        !receiver.phone.trim()
+        !isValidPhoneInput(receiver.phone)
       }
       onContinue={() => router.push("/intercity/fulfilment" as never)}
     >
@@ -61,6 +62,11 @@ export default function IntercityContactsScreen() {
           icon="phone-outline"
           keyboardType="phone-pad"
           value={sender.phone}
+          blurError={
+            !isValidPhoneInput(sender.phone)
+              ? "Enter a 10-digit local number or use +260."
+              : undefined
+          }
           onContactPicked={(contact) =>
             updateIntercityDraft({
               sender: {
@@ -100,6 +106,11 @@ export default function IntercityContactsScreen() {
           icon="phone-outline"
           keyboardType="phone-pad"
           value={receiver.phone}
+          blurError={
+            !isValidPhoneInput(receiver.phone)
+              ? "Enter a 10-digit local number or use +260."
+              : undefined
+          }
           onContactPicked={(contact) =>
             updateIntercityDraft({
               receiver: {

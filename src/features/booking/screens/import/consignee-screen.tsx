@@ -1,3 +1,7 @@
+import {
+  isValidPhoneInput,
+  validSupplierPhone,
+} from "@/src/domain/auth/auth-flow";
 import { useCustomerAuth } from "@/src/features/auth/state/customer-auth";
 import { router } from "expo-router";
 import {
@@ -36,7 +40,11 @@ export default function ImportConsigneeScreen() {
       title="Who will receive the cargo?"
       detail="Use the person or business responsible for collection or delivery."
       continueLabel="Review import"
-      continueDisabled={!consignee.name.trim() || !consignee.phone.trim()}
+      continueDisabled={
+        !consignee.name.trim() ||
+        !isValidPhoneInput(consignee.phone) ||
+        !validSupplierPhone(supplier.phone)
+      }
       onContinue={() => router.push("/import/review" as never)}
     >
       <BookingSection
@@ -70,6 +78,11 @@ export default function ImportConsigneeScreen() {
           placeholder="e.g. +260 97 000 0000"
           keyboardType="phone-pad"
           value={consignee.phone}
+          blurError={
+            !isValidPhoneInput(consignee.phone)
+              ? "Enter a 10-digit local number or use +260."
+              : undefined
+          }
           onContactPicked={(contact) =>
             updateImportDraft({
               consignee: {
@@ -97,6 +110,11 @@ export default function ImportConsigneeScreen() {
           placeholder="Include country code, e.g. +86"
           keyboardType="phone-pad"
           value={supplier.phone}
+          blurError={
+            !validSupplierPhone(supplier.phone)
+              ? "Include + and the supplier’s country code."
+              : undefined
+          }
           onChangeText={(value) => updateSupplier("phone", value)}
           onContactPicked={selectSupplier}
         />

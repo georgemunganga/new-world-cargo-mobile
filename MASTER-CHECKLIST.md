@@ -1,5 +1,10 @@
 # NWC Customer • Local delivery
 
+## Account identifiers
+
+- [x] Sign-in and password recovery accept email or exactly ten digits. Check on blur and submit, clear inline errors on edit, and send reset codes by email.
+- [ ] On device, type a numeric email prefix, finish the email, then try short and long numbers. Check blur, correction, submission and reset delivery.
+
 ## Staging device sessions and updates
 
 - [x] Keep saved credentials on a staging Basic challenge or an old request failing after account switch. The approved testing network is still required.

@@ -4,7 +4,10 @@ import { View, Text, TouchableOpacity } from "react-native";
 import { MobileInput } from "@/src/features/forms/mobile-input";
 import type { MobileMoneyDetails } from "@/src/domain/billing";
 
-import { isValidInternationalMobile } from "@/src/domain/auth/auth-flow";
+import {
+  accountMobile,
+  isValidInternationalMobile,
+} from "@/src/domain/auth/auth-flow";
 export function MobileMoneyFields({
   value,
   onChange,
@@ -58,14 +61,17 @@ export function MobileMoneyFields({
       </View>
       <MobileInput
         label="Mobile money number"
-        placeholder="+260971234567"
+        placeholder="0971234567 or +260971234567"
         keyboardType="phone-pad"
-        maxLength={13}
+        onBlur={() => {
+          const phone = accountMobile(value.phone);
+          if (phone !== value.phone) onChange({ ...value, phone });
+        }}
         value={value.phone}
         onChangeText={(phone) => onChange({ ...value, phone })}
-        error={
-          value.phone && !isValidInternationalMobile(value.phone)
-            ? "Enter + followed by exactly 12 digits."
+        blurError={
+          !isValidInternationalMobile(accountMobile(value.phone))
+            ? "Enter 10 local digits starting with 0 or + and 12 digits."
             : undefined
         }
       />

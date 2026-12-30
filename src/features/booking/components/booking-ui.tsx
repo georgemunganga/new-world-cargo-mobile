@@ -242,6 +242,7 @@ export function FormField({
 }: TextInputProps & {
   label: string;
   icon?: AppIconName;
+  blurError?: string;
   onContactPicked?: (contact: DeviceContact) => void;
 }) {
   const nwcColors = useNwcColors();

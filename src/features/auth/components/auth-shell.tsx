@@ -112,7 +112,7 @@ export function AuthTextInput({
   label,
   error,
   ...inputProps
-}: TextInputProps & { label: string; error?: string }) {
+}: TextInputProps & { label: string; error?: string; blurError?: string }) {
   return <MobileInput {...inputProps} label={label} error={error} />;
 }
 

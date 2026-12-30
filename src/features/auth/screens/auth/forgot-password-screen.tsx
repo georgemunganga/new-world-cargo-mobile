@@ -13,7 +13,7 @@ import {
 import { AppNotice } from "@/src/shared/ui/nwc-ui";
 import { useAppToast } from "@/src/shared/ui/app-toast";
 import { mobileEnv } from "@/src/infrastructure/config/env";
-import { isValidEmailInput } from "@/src/domain/auth/auth-flow";
+import { useAuthIdentifier } from "@/src/features/auth/hooks/use-auth-identifier";
 
 import { useCustomerAuth } from "@/src/features/auth/state/customer-auth";
 
@@ -24,7 +24,9 @@ export default function ForgotPasswordScreen() {
   const styles = createThemedStyles_styles(nwcColors);
 
   const { customer } = useCustomerAuth();
-  const [identifier, setIdentifier] = useState(customer?.email ?? "");
+  const { identifier, validate, input } = useAuthIdentifier(
+    customer?.email ?? "",
+  );
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -50,7 +52,7 @@ export default function ForgotPasswordScreen() {
   }, [authError, toast]);
 
   const requestReset = async () => {
-    if (busy) return;
+    if (busy || !validate()) return;
     setBusy(true);
     const started = await requestPasswordReset(identifier).finally(() =>
       setBusy(false),
@@ -110,7 +112,7 @@ export default function ForgotPasswordScreen() {
       detail={
         sent
           ? "Your code expires in 10 minutes."
-          : "Enter the email address connected to your customer account."
+          : "Enter your email or 10-digit phone number. We’ll send the code by email."
       }
       primaryLabel={sent ? "Save new password" : "Send verification code"}
       onPrimary={sent ? submitNewPassword : requestReset}
@@ -118,7 +120,7 @@ export default function ForgotPasswordScreen() {
         busy ||
         (sent
           ? !/^\d{6}$/.test(code.trim()) || password.length < 8 || !confirm
-          : !isValidEmailInput(identifier))
+          : false)
       }
       secondaryLabel={customer ? "Back to account" : "Back to sign in"}
       onSecondary={() =>
@@ -127,14 +129,14 @@ export default function ForgotPasswordScreen() {
     >
       {!sent ? (
         <AuthTextInput
-          label="Email address"
-          placeholder="name@email.com"
-          value={identifier}
+          label="Email or phone number"
+          placeholder="name@example.com or 0971234567"
+          {...input}
           autoCapitalize="none"
           autoCorrect={false}
-          keyboardType="email-address"
+          keyboardType="default"
+          autoComplete="username"
           autoFocus
-          onChangeText={setIdentifier}
         />
       ) : null}
       {sent ? (

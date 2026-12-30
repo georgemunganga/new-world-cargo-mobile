@@ -66,6 +66,11 @@ export default function LocalDeliveryContactsScreen() {
           placeholder="+260 …"
           keyboardType="phone-pad"
           value={sender.phone}
+          blurError={
+            !isValidPhoneInput(sender.phone)
+              ? "Enter a 10-digit local number or use +260."
+              : undefined
+          }
           onContactPicked={(contact) =>
             updateLocalDraft({
               sender: {
@@ -132,6 +137,11 @@ export default function LocalDeliveryContactsScreen() {
           placeholder="+260 …"
           keyboardType="phone-pad"
           value={receiver.phone}
+          blurError={
+            !isValidPhoneInput(receiver.phone)
+              ? "Enter a 10-digit local number or use +260."
+              : undefined
+          }
           onContactPicked={(contact) =>
             updateLocalDraft({
               receiver: {
@@ -146,16 +156,6 @@ export default function LocalDeliveryContactsScreen() {
           }
         />
       </BookingSection>
-      {sender.phone && !isValidPhoneInput(sender.phone) ? (
-        <Text accessibilityRole="alert" style={{ color: nwcColors.error }}>
-          Enter a valid sender phone number.
-        </Text>
-      ) : null}
-      {receiver.phone && !isValidPhoneInput(receiver.phone) ? (
-        <Text accessibilityRole="alert" style={{ color: nwcColors.error }}>
-          Enter a valid receiver phone number.
-        </Text>
-      ) : null}
       <OptionalDetails label="Add delivery instructions">
         <FormField
           label="Instructions"

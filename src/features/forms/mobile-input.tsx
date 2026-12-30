@@ -55,7 +55,8 @@ export function useMobileInputStyles() {
 }
 export function MobileInput({
   label,
-  error,
+  error: serverError,
+  blurError,
   icon,
   action,
   keepLabel = true,
@@ -64,6 +65,7 @@ export function MobileInput({
 }: TextInputProps & {
   label: string;
   error?: string;
+  blurError?: string;
   icon?: AppIconName;
   action?: ReactNode;
   keepLabel?: boolean;
@@ -72,6 +74,8 @@ export function MobileInput({
   const mobileInputStyles = createThemedStyles_mobileInputStyles(nwcColors);
 
   const [focused, setFocused] = useState(false);
+  const [touched, setTouched] = useState(false);
+  const error = serverError || (touched && !focused ? blurError : undefined);
   const filled = Boolean(props.value?.length || props.defaultValue?.length);
   const smallLabel = keepLabel && filled;
   return (
@@ -111,6 +115,7 @@ export function MobileInput({
             }}
             onBlur={(event) => {
               setFocused(false);
+              setTouched(true);
               props.onBlur?.(event);
             }}
           />
@@ -120,7 +125,10 @@ export function MobileInput({
             <ContactPickerAction
               label={label}
               disabled={props.editable === false}
-              onContact={(contact) => props.onChangeText?.(contact.phone)}
+              onContact={(contact) => {
+                setTouched(true);
+                props.onChangeText?.(contact.phone);
+              }}
             />
           ) : null)}
       </View>

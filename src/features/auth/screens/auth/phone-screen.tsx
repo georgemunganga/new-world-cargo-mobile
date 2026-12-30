@@ -10,7 +10,7 @@ import {
   AuthTextInput,
 } from "@/src/features/auth/components/auth-shell";
 import { useAppToast } from "@/src/shared/ui/app-toast";
-import { isValidAuthIdentifier } from "@/src/domain/auth/auth-flow";
+import { useAuthIdentifier } from "@/src/features/auth/hooks/use-auth-identifier";
 
 import { useCustomerAuth } from "@/src/features/auth/state/customer-auth";
 
@@ -18,12 +18,11 @@ export default function SignInScreen() {
   const nwcColors = useNwcColors();
   const styles = createThemedStyles_styles(nwcColors);
 
-  const [identifier, setIdentifier] = useState("");
+  const { identifier, validate, input } = useAuthIdentifier("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const { customer, authError, completeCredentialSignIn } = useCustomerAuth();
   const toast = useAppToast();
-  const valid = isValidAuthIdentifier(identifier) && password.length > 0;
 
   useEffect(() => {
     if (authError) toast.error(authError);
@@ -33,7 +32,7 @@ export default function SignInScreen() {
     if (customer) router.replace("/(tabs)" as Href);
   }, [customer]);
   const signIn = async () => {
-    if (busy || !valid) return;
+    if (busy || !validate() || !password) return;
     setBusy(true);
     try {
       const signedIn = await completeCredentialSignIn(
@@ -84,7 +83,7 @@ export default function SignInScreen() {
       }
       primaryLabel={busy ? "Signing in…" : "Sign in"}
       onPrimary={signIn}
-      primaryDisabled={!valid || busy}
+      primaryDisabled={!password || busy}
       afterActions={
         <>
           <TouchableOpacity
@@ -109,14 +108,13 @@ export default function SignInScreen() {
     >
       <AuthTextInput
         label="Email or phone number"
-        placeholder="name@example.com or +260971234567"
-        value={identifier}
+        placeholder="name@example.com or 0971234567"
+        {...input}
         autoCapitalize="none"
         autoCorrect={false}
         autoComplete="username"
         keyboardType="default"
         autoFocus
-        onChangeText={setIdentifier}
       />
       <AuthPasswordInput
         value={password}

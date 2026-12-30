@@ -10,6 +10,7 @@ import {
 } from "@/src/features/auth/components/auth-shell";
 import { useAppToast } from "@/src/shared/ui/app-toast";
 import {
+  accountMobile,
   isValidEmailInput,
   isValidInternationalMobile,
 } from "@/src/domain/auth/auth-flow";
@@ -44,7 +45,7 @@ export default function RegisterScreen() {
     givenName.trim().length >= 2 &&
     lastName.trim().length >= 2 &&
     isValidEmailInput(email) &&
-    isValidInternationalMobile(phone) &&
+    isValidInternationalMobile(accountMobile(phone)) &&
     city.trim().length >= 2 &&
     password.length >= 8;
 
@@ -98,7 +99,7 @@ export default function RegisterScreen() {
         firstName: givenName,
         lastName,
         email,
-        phone,
+        phone: accountMobile(phone),
         city,
         password,
       });
@@ -147,13 +148,13 @@ export default function RegisterScreen() {
       />
       <AuthTextInput
         label="Mobile number"
-        placeholder="+260971234567"
+        placeholder="0971234567 or +260971234567"
         value={phone}
-        error={
-          registrationErrors.phone ||
-          (phone && !isValidInternationalMobile(phone)
-            ? "Enter + followed by exactly 12 digits, including country code."
-            : undefined)
+        error={registrationErrors.phone}
+        blurError={
+          !isValidInternationalMobile(accountMobile(phone))
+            ? "Enter 10 local digits starting with 0 or + and 12 digits."
+            : undefined
         }
         autoComplete="tel"
         keyboardType="phone-pad"
@@ -161,13 +162,15 @@ export default function RegisterScreen() {
           setPhone(value);
           clearRegistrationError("phone");
         }}
-        maxLength={13}
       />
       <AuthTextInput
         label="Email address"
         placeholder="name@email.com"
         value={email}
         error={registrationErrors.email}
+        blurError={
+          !isValidEmailInput(email) ? "Enter a valid email address." : undefined
+        }
         autoComplete="email"
         keyboardType="email-address"
         autoCapitalize="none"
