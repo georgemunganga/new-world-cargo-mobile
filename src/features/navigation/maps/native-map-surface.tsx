@@ -12,6 +12,7 @@ export type NativeMapSurfaceProps = {
   completed: boolean;
   restrictToZambia?: boolean;
   routeMode?: "road" | "direct";
+  operatorPosition?: {latitude:number;longitude:number};
   height?: number;
   fill?: boolean;
   style?: ComponentProps<"div">["style"] | object;

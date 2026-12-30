@@ -20,6 +20,7 @@ import {
   CustomerAuthProvider,
   useCustomerAuth,
 } from "@/src/features/auth/state/customer-auth";
+import { ServiceSignals } from "@/src/features/tracking/components/service-signal";
 import { AppStartupProvider } from "@/src/features/startup/state/app-startup";
 import { CustomerPermissionProvider } from "@/src/features/auth/hooks/use-customer-permissions";
 import { CustomerBillingAccountProvider } from "@/src/features/billing/state/customer-billing-account";
@@ -84,7 +85,7 @@ function AppRoot() {
                       <NotificationPreferenceProvider>
                         <BookingDraftProvider>
                           <StatusBar style={showSplash ? "light" : "dark"} />
-                          <SessionRoutes />
+                          <ServiceSignals><SessionRoutes /></ServiceSignals>
                         </BookingDraftProvider>
                       </NotificationPreferenceProvider>
                     </CustomerBillingAccountProvider>

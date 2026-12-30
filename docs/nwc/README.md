@@ -1,6 +1,8 @@
 # New World Cargo system handbook
 
-Edition 3 · 30 December 2026 · Product, Engineering, Operations, Finance and QA
+Edition 4 · 30 December 2026 · Product, Engineering, Operations, Finance and QA
+
+See [Phase 2C tracking and operational updates](phase-2c.md) for the new foreground tracking flow and device rehearsal.
 
 See [Phase 2B implementation and acceptance](phase-2b.md) for the current mobile behavior and remaining backend work.
 

@@ -1,3 +1,4 @@
+import {useLivePosition} from "./use-live-position";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { useState } from "react";
 import { Linking, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -40,6 +41,7 @@ export function ShipmentTrackingScreen({
         ? "City-to-City shipping"
         : "Local delivery";
   const contact = shipment.trackingContact;
+  const live=useLivePosition(shipment.id,customerActions && !isStale && shipment.service==="local");
   return (
     <Screen>
       <ScrollView
@@ -47,7 +49,7 @@ export function ShipmentTrackingScreen({
         contentContainerStyle={styles.page}
       >
         <View style={styles.map}>
-          <LiveTrackingMap shipment={shipment} />
+          <LiveTrackingMap shipment={shipment} position={live.point} />
           <View style={styles.controls}>
             <IconButton
               label="Go back"
@@ -75,6 +77,7 @@ export function ShipmentTrackingScreen({
               latest recorded movement.
             </Text>
           ) : null}
+          {live.control}
           <LiveShipmentContextCard shipment={shipment} />
           <TrackingReferenceActions reference={shipment.reference} />
           {customerActions && contact ? (

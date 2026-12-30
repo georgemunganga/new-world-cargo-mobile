@@ -33,6 +33,7 @@ type Props = {
   adjustingTarget?: "pickup" | "destination" | null;
   routeReady?: boolean;
   routeProgress?: number;
+  operatorPosition?: {latitude:number;longitude:number};
   height?: number;
   fill?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -46,6 +47,7 @@ export function CustomerMap({
   shipment,
   deliveryService,
   routeProgress,
+  operatorPosition,
   height = 328,
   fill = false,
   style,
@@ -82,6 +84,7 @@ export function CustomerMap({
   return (
     <NativeMapSurface
       requestCurrentLocation={mode === "location-picker"}
+      operatorPosition={operatorPosition}
       origin={origin}
       destination={endpoint}
       overviewPoints={overviewPoints.flatMap((point) => {

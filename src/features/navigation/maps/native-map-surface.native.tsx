@@ -62,6 +62,7 @@ export function NativeMapSurface(props: NativeMapSurfaceProps) {
 }
 
 function ConfiguredNativeMapSurface({
+  operatorPosition,
   showControls = true,
   requestCurrentLocation = true,
   origin,
@@ -217,6 +218,18 @@ function ConfiguredNativeMapSurface({
     }
   }, [coordinates, international, mapReady, selectedRoute, selectionKey]);
 
+  const framedOperator = useRef(false);
+  useEffect(() => {
+    if (!operatorPosition) { framedOperator.current = false; return; }
+    if (!mapReady || framedOperator.current) return;
+    framedOperator.current = true;
+    const point = {latitude:operatorPosition.latitude,longitude:operatorPosition.longitude};
+    if (coordinates.length) {
+      map.current?.fitToCoordinates([...coordinates,point], {
+        edgePadding: { top:100,right:45,bottom:60,left:45 }, animated:true
+      });
+    } else map.current?.animateCamera({center:point,zoom:15});
+  },[mapReady,operatorPosition,coordinates]);
   const handleZoomChange = () => {
     void map.current?.getCamera().then((camera) => {
       const zoom = camera.zoom ?? 0;
@@ -402,6 +415,7 @@ function ConfiguredNativeMapSurface({
               <BrandedMapPin kind="current" />
             </Marker>
           ) : null}
+          {operatorPosition ? <Marker coordinate={{latitude:operatorPosition.latitude,longitude:operatorPosition.longitude}} title="Approximate service position" zIndex={5} /> : null}
           {origin ? (
             <Marker
               coordinate={origin}

@@ -6,6 +6,7 @@ type Totals = {
   pendingBookings: number;
   unpaidInvoices: number;
   awaitingConfirmation: unknown[];
+  locationAssignments?: { id: number; shipmentId: number; state: string }[];
 };
 
 export function dashboardTotals(value: unknown) {
@@ -35,12 +36,24 @@ export const customerDashboardQuery = (id?: string | number) => ({
   enabled: id != null,
   staleTime: 30000,
   queryFn: async () => {
-    const response = await apiClient.get<{ data: unknown }>(
+    const response = await apiClient.get<{ data: Totals }>(
       "/api/v1/mobile/customer/dashboard",
     );
     return {
       ...dashboardTotals(response.data),
       receipts: pendingReceipts(response.data),
+      stops: Array.isArray(response.data.locationAssignments)
+        ? response.data.locationAssignments
+            .filter(
+              (row) =>
+                Number.isSafeInteger(row?.id) &&
+                row.id > 0 &&
+                Number.isSafeInteger(row.shipmentId) &&
+                row.shipmentId > 0 &&
+                ["assigned", "in_transit"].includes(row.state),
+            )
+            .map(({ id, shipmentId, state }) => ({ id, shipmentId, state }))
+        : [],
     };
   },
 });
