@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { bookingReviewQuery } from "@/src/infrastructure/laravel/pending-bookings";
 import { recentShipments, accessDenied } from "../../recent-shipments";
 import { customerQueries } from "@/src/features/data/customer-queries";
 import { useCustomerQuery } from "@/src/features/data/use-customer-query";
@@ -37,7 +39,15 @@ export default function HomeScreen() {
   const shipmentState = useCustomerShipments();
   const profile = useCustomerQuery(customerQueries.profile);
   const alerts = useCustomerQuery(customerQueries.notifications);
-  const queries = [profile, alerts, shipmentState];
+  const invoices = useCustomerQuery(customerQueries.invoices);
+  const bookings = useCustomerQuery(bookingReviewQuery);
+  const [expanded, expand] = useState(false);
+  const pending = bookings.data ?? [];
+  const unpaid =
+    invoices.data?.filter(
+      (invoice) => invoice.status === "unpaid" || invoice.status === "overdue",
+    ) ?? [];
+  const queries = [profile, alerts, shipmentState, invoices, bookings];
   const offline = queries.some((q) => q.fetchStatus === "paused");
   const refreshing = queries.some((q) => q.isRefetching);
   const unavailable = queries.some((q) => q.isError);
@@ -256,6 +266,84 @@ export default function HomeScreen() {
               />
             )}
           </View>
+          <View style={styles.activeSection}>
+            <Text style={styles.sectionTitle}>Booking requests</Text>
+            <Card style={styles.overview}>
+              {bookings.status === "loading" ? (
+                <ListSkeleton count={1} />
+              ) : bookings.isError ? (
+                <Text style={styles.stateDetail}>
+                  Booking requests are unavailable.
+                </Text>
+              ) : pending.length ? (
+                <>
+                  <Text style={styles.sectionEyebrow}>
+                    {pending.length} awaiting review in recent requests
+                  </Text>
+                  {pending
+                    .slice(0, expanded ? pending.length : 2)
+                    .map((item) => (
+                      <View key={item.bookingId}>
+                        <Text style={styles.sectionActionText}>
+                          {item.packageName}
+                        </Text>
+                        <Text style={styles.stateDetail}>
+                          {item.reference} · Awaiting review
+                        </Text>
+                      </View>
+                    ))}
+                  {pending.length > 2 && (
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded }}
+                      style={[styles.sectionAction, minimumTouchTarget]}
+                      onPress={() => expand(!expanded)}
+                    >
+                      <Text style={styles.sectionActionText}>
+                        {expanded ? "Show less" : "Show more requests"}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                </>
+              ) : (
+                <Text style={styles.stateDetail}>
+                  No recent requests awaiting review.
+                </Text>
+              )}
+            </Card>
+          </View>
+          <Card style={styles.overview}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={() => router.push("/bills" as Href)}
+              style={[styles.sectionHeader, minimumTouchTarget]}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={styles.sectionActionText}>
+                  Outstanding payments
+                </Text>
+                <Text style={styles.stateDetail}>
+                  {invoices.status === "loading"
+                    ? "Checking invoices…"
+                    : invoices.isError
+                      ? "Invoice summary unavailable"
+                      : unpaid.length
+                        ? unpaid.length +
+                          " unpaid or overdue in recent invoices"
+                        : "No unpaid invoices in recent activity"}
+                </Text>
+              </View>
+              <AppIcon name="chevron-right" size={18} color={nwcColors.info} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={() => router.push("/support" as Href)}
+              style={[styles.sectionHeader, minimumTouchTarget]}
+            >
+              <Text style={styles.sectionActionText}>Contact support</Text>
+              <AppIcon name="chevron-right" size={18} color={nwcColors.info} />
+            </TouchableOpacity>
+          </Card>
         </ScrollView>
       </View>
     </Screen>
