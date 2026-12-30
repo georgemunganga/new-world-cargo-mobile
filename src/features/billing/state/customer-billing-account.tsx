@@ -1,3 +1,4 @@
+import { savedPayer } from "@/src/domain/saved-payer";
 import { uuid } from "expo-modules-core";
 import {
   MobileApiError,
@@ -205,14 +206,7 @@ export function CustomerBillingAccountProvider({
     setChosenMethod(saved.method);
     setSelectedPaymentMethodId(methodId);
     setIntentId(undefined);
-    if (saved.phone)
-      setMobileMoney({
-        phone: saved.phone,
-        provider:
-          saved.provider === "Airtel" || saved.provider === "Zamtel"
-            ? saved.provider
-            : "MTN",
-      });
+    setMobileMoney(savedPayer(saved));
   };
   const setDefaultPaymentMethod = (methodId: string) => {
     setActionError("");
@@ -263,6 +257,7 @@ export function CustomerBillingAccountProvider({
       .removePaymentMethod(methodId)
       .then(() => {
         refreshBillingCache();
+        if (methodId === selectedPaymentMethodId) setMobileMoney(savedPayer());
         setPaymentMethods((current) => {
           const next = current.filter((item) => item.id !== methodId);
           const selectedRemoved = methodId === selectedPaymentMethodId;
