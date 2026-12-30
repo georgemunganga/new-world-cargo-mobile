@@ -2,6 +2,8 @@
 
 Edition 5 · 30 December 2026 · Product, Engineering, Operations, Finance and QA
 
+See the [Customer Android OTA release record](customer-android-ota.md) for the installed APK runtime, delivery check and GitHub Actions status.
+
 See [Phase 3 payments and operator earnings](phase-3.md) for the latest backend review, mobile implementation and open settlement controls.
 
 See [Phase 2C tracking and operational updates](phase-2c.md) for the new foreground tracking flow and device rehearsal.
