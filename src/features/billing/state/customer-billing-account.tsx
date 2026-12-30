@@ -1,3 +1,4 @@
+import { uuid } from "expo-modules-core";
 import { customerSafeMessageFor } from "@/src/infrastructure/api/errors";
 import { isValidInternationalMobile } from "@/src/domain/auth/auth-flow";
 import type { MobileMoneyDetails } from "@/src/domain/billing";
@@ -67,7 +68,7 @@ type CustomerBillingAccountContextValue = {
   mobileMoney: MobileMoneyDetails;
   setMobileMoney: (details: MobileMoneyDetails) => void;
   removePaymentMethod: (methodId: string) => void;
-  confirmSelectedInvoicePayment: () => void;
+  confirmSelectedInvoicePayment: (checkOnly?: boolean) => void;
   toggleInvoiceReminder: (invoiceId: string) => void;
   submitInvoiceDispute: (invoiceId: string) => void;
 };
@@ -95,6 +96,7 @@ export function CustomerBillingAccountProvider({
   });
   const [intentId, setIntentId] = useState<string>();
   const paymentBusy = useRef(false);
+  const selectionVersion = useRef(0);
   const [chosenMethod, setChosenMethod] = useState<MockPaymentMethod>();
   const [paymentState, setPaymentState] = useState<MockPaymentState>("ready");
   const [invoices, setInvoices] = useState<MockInvoice[]>(seededInvoices);
@@ -173,14 +175,19 @@ export function CustomerBillingAccountProvider({
     }
   }, [walletQuery.data]);
 
+  useEffect(() => {
+    selectionVersion.current++;
+    setIntentId(undefined);
+  }, [selectedInvoiceId]);
   const selectedInvoice = invoices.find(
     (invoice) => invoice.id === selectedInvoiceId,
   );
   const selectedSavedPaymentMethod =
     paymentMethods.find((item) => item.id === selectedPaymentMethodId) ??
     getDefaultPaymentMethod(paymentMethods);
-  const selectedPaymentMethod =
-    chosenMethod ?? selectedSavedPaymentMethod?.method ?? "mobile";
+  const selectedPaymentMethod = useLiveBillingActions
+    ? "mobile"
+    : (chosenMethod ?? selectedSavedPaymentMethod?.method ?? "mobile");
   const setSelectedPaymentMethod = (method: MockPaymentMethod) => {
     if (method === "card") return;
     setChosenMethod(method);
@@ -269,7 +276,7 @@ export function CustomerBillingAccountProvider({
         ),
       );
   };
-  const confirmSelectedInvoicePayment = () => {
+  const confirmSelectedInvoicePayment = (checkOnly = false) => {
     if (
       !selectedInvoiceId ||
       !selectedInvoice ||
@@ -279,6 +286,7 @@ export function CustomerBillingAccountProvider({
       return;
     if (
       selectedPaymentMethod === "mobile" &&
+      !checkOnly &&
       !intentId &&
       !isValidInternationalMobile(mobileMoney.phone)
     ) {
@@ -293,6 +301,9 @@ export function CustomerBillingAccountProvider({
       setPaymentState("failed");
       return;
     }
+    const requestId =
+      useLiveBillingActions && !checkOnly ? uuid.v4() : undefined;
+    const selection = selectionVersion.current;
     paymentBusy.current = true;
     setActionError("");
     void repositories.billingActions
@@ -302,7 +313,7 @@ export function CustomerBillingAccountProvider({
           reference: selectedInvoice.reference,
           amount: {
             amount: selectedInvoice.amountValue,
-            currencyCode: "ZMW",
+            currencyCode: selectedInvoice.currencyCode ?? "",
             formatted: selectedInvoice.amount,
           },
         },
@@ -310,10 +321,13 @@ export function CustomerBillingAccountProvider({
         walletBalance,
         ...(selectedPaymentMethod === "mobile" ? { mobileMoney } : {}),
         intentId,
+        checkOnly,
+        requestId,
       })
       .then((result) => {
         refreshBillingCache();
-        if (result.intentId) setIntentId(result.intentId);
+        if (selection !== selectionVersion.current) return;
+        setIntentId(result.state === "failed" ? undefined : result.intentId);
         if (result.state !== "confirmed") {
           setPaymentState(result.state);
           return;
@@ -344,6 +358,7 @@ export function CustomerBillingAccountProvider({
         setPaymentState("confirmed");
       })
       .catch((error) => {
+        if (selection !== selectionVersion.current) return;
         setPaymentState("failed");
         setActionError(customerSafeMessageFor(error));
       })
@@ -416,6 +431,7 @@ export function CustomerBillingAccountProvider({
     mobileMoney,
     setMobileMoney,
     selectInvoice: (id) => {
+      selectionVersion.current++;
       selectInvoice(id);
       setIntentId(undefined);
     },

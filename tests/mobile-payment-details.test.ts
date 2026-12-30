@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const { post, get } = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn() }));
-vi.mock("../src/infrastructure/api/client", () => ({ apiClient: { post, get } }));
+vi.mock("../src/infrastructure/api/client", () => ({
+  apiClient: { post, get },
+}));
 import { laravelBillingActionsRepository as billing } from "../src/infrastructure/laravel/laravel-billing-actions-adapter";
 const invoice = {
   id: "12",
@@ -12,80 +14,137 @@ beforeEach(() => {
   get.mockReset();
 });
 describe("mobile payment details", () => {
-  it("does not allow a wallet deposit without a mobile money account", async () => {
-    await expect(billing.topUpWallet(250)).rejects.toThrow(
-      "mobile money number",
+  const requestId = "12345678-1234-4321-8234-123456789012";
+  const input = {
+    invoice,
+    method: "mobile" as const,
+    walletBalance: 0,
+    requestId,
+    mobileMoney: { phone: "+260971234567", provider: "MTN" as const },
+  };
+  const amount = { currency: "ZMW", amountMinor: 2000 };
+  const intent = {
+    amount,
+    id: "intent-1",
+    method: "mobile-money",
+    status: "processing",
+  };
+  const checkout = { amount, invoiceId: "12", methods: ["mobile-money"] };
+  it("blocks unsupported wallet writes", async () => {
+    await expect(billing.topUpWallet(250, input.mobileMoney)).rejects.toThrow(
+      "unavailable",
     );
+    await expect(
+      billing.confirmInvoicePayment({ ...input, method: "wallet" }),
+    ).rejects.toThrow("disabled");
     expect(post).not.toHaveBeenCalled();
   });
-  it("keeps unconfirmed deposits pending and reuses the deposit for status checks", async () => {
-    post.mockResolvedValue({
-      data: { id: "deposit-1", status: "requires_action" },
+  it("checks the exact payable total before creating a mobile money intent", async () => {
+    get
+      .mockResolvedValueOnce({ data: null })
+      .mockResolvedValueOnce({ data: checkout });
+    post.mockResolvedValue({ data: intent });
+    await expect(billing.confirmInvoicePayment(input)).resolves.toMatchObject({
+      state: "delayed",
+      intentId: intent.id,
     });
-    get.mockImplementation(async (url: string) => {
-      if (url === "/api/v1/wallet")
-        return { data: { availableBalance: { amountMinor: 0 } } };
-      if (url === "/api/v1/wallet/transactions") return { data: [] };
-      return { data: { id: "deposit-1", status: "processing" } };
-    });
-    const details = { phone: "+260971234567", provider: "MTN" as const };
-    await expect(
-      billing.topUpWallet(250, details, undefined, "request-1"),
-    ).resolves.toMatchObject({
-      balance: 0,
-      paymentState: "delayed",
-      depositId: "deposit-1",
-    });
-    expect(post).toHaveBeenCalledWith("/api/v1/wallet/top-ups", {
-      amount: 250,
-      ...details,
-      requestId: "request-1",
-    });
-    await billing.topUpWallet(250, details, "deposit-1", "request-1");
-    expect(post).toHaveBeenCalledTimes(1);
-    expect(get).toHaveBeenCalledWith("/api/v1/wallet/top-ups/deposit-1");
-  });
-  it("requires a payer number before creating a mobile money intent", async () => {
-    await expect(
-      billing.confirmInvoicePayment({
-        invoice,
-        method: "mobile",
-        walletBalance: 0,
-      }),
-    ).rejects.toThrow("mobile money number");
-    expect(post).not.toHaveBeenCalled();
-  });
-  it("passes the payer number and provider and waits for provider confirmation", async () => {
-    post.mockResolvedValue({
-      data: { id: "intent-1", status: "requires_action" },
-    });
-    await expect(
-      billing.confirmInvoicePayment({
-        invoice,
-        method: "mobile",
-        walletBalance: 0,
-        mobileMoney: { phone: "+260971234567", provider: "MTN" },
-      }),
-    ).resolves.toMatchObject({ state: "delayed", intentId: "intent-1" });
+    expect(get).toHaveBeenCalledWith("/api/v1/payments/invoices/12/checkout");
     expect(post).toHaveBeenCalledWith("/api/v1/payments/intents", {
       invoiceId: 12,
       method: "mobile-money",
-      phone: "+260971234567",
-      provider: "MTN",
+      phone: input.mobileMoney.phone,
+      idempotencyKey: requestId,
     });
   });
-  it("checks the same intent without creating a second payment", async () => {
-    get.mockResolvedValue({ data: { id: "intent-1", status: "succeeded" } });
+  it("rejects changed totals, wrong currency, wrong invoice and unavailable methods", async () => {
+    for (const patch of [
+      { amount: { ...amount, amountMinor: 2001 } },
+      { amount: { ...amount, currency: "USD" } },
+      { invoiceId: "13" },
+      { methods: ["card"] },
+    ]) {
+      get
+        .mockResolvedValueOnce({ data: null })
+        .mockResolvedValueOnce({ data: { ...checkout, ...patch } });
+      await expect(billing.confirmInvoicePayment(input)).rejects.toThrow();
+    }
+    get.mockResolvedValue({ data: null });
     await expect(
-      billing.confirmInvoicePayment({
-        invoice,
-        method: "mobile",
-        walletBalance: 0,
-        intentId: "intent-1",
-      }),
-    ).resolves.toMatchObject({ state: "confirmed" });
+      billing.confirmInvoicePayment({ ...input, mobileMoney: undefined }),
+    ).rejects.toThrow("mobile money number");
+    expect(post).not.toHaveBeenCalled();
+  });
+  it("recovers open attempts and never collects on status check, even after timeouts", async () => {
+    for (const status of [
+      "processing",
+      "review",
+      "requires_action",
+      "unknown",
+    ]) {
+      get.mockResolvedValue({ data: { ...intent, status } });
+      await expect(billing.confirmInvoicePayment(input)).resolves.toMatchObject(
+        { state: "delayed" },
+      );
+    }
+    get.mockResolvedValue({ data: null });
+    await expect(
+      billing.confirmInvoicePayment({ ...input, checkOnly: true }),
+    ).resolves.toMatchObject({ state: "delayed" });
+    get.mockRejectedValue(Error("timeout"));
+    await expect(billing.confirmInvoicePayment(input)).resolves.toMatchObject({
+      state: "delayed",
+    });
+    expect(post).not.toHaveBeenCalled();
+  });
+  it("confirms only matching success and checks the original reference", async () => {
+    for (const patch of [
+      { id: "another" },
+      { amount: null },
+      { amount: { ...amount, amountMinor: 1 } },
+      { method: "card" },
+      {},
+    ]) {
+      get
+        .mockResolvedValue({
+          data: { id: "12", status: "paid", total: amount },
+        })
+        .mockResolvedValueOnce({
+          data: { ...intent, status: "succeeded", ...patch },
+        });
+      await expect(
+        billing.confirmInvoicePayment({ ...input, intentId: intent.id }),
+      ).resolves.toMatchObject({
+        state: Object.keys(patch).length ? "delayed" : "confirmed",
+      });
+    }
     expect(get).toHaveBeenCalledWith("/api/v1/payments/intents/intent-1");
     expect(post).not.toHaveBeenCalled();
+  });
+  it("waits for allocation even when the provider reports success", async () => {
+    get
+      .mockResolvedValueOnce({ data: { ...intent, status: "succeeded" } })
+      .mockResolvedValueOnce({
+        data: { id: "12", total: amount, status: "unpaid" },
+      });
+    await expect(billing.confirmInvoicePayment(input)).resolves.toMatchObject({
+      state: "delayed",
+      intentId: intent.id,
+    });
+    expect(post).not.toHaveBeenCalled();
+  });
+  it("keeps a lost collection response unresolved and checks without a second POST", async () => {
+    get
+      .mockResolvedValueOnce({ data: null })
+      .mockResolvedValueOnce({ data: checkout })
+      .mockResolvedValueOnce({ data: intent });
+    post.mockRejectedValue(Error("timeout"));
+    await expect(billing.confirmInvoicePayment(input)).resolves.toMatchObject({
+      state: "delayed",
+    });
+    await expect(
+      billing.confirmInvoicePayment({ ...input, checkOnly: true }),
+    ).resolves.toMatchObject({ intentId: intent.id });
+    expect(post).toHaveBeenCalledTimes(1);
   });
   it("blocks saving or paying with a bank card", async () => {
     await expect(billing.savePaymentMethod("card")).rejects.toThrow("disabled");

@@ -1,6 +1,8 @@
 # New World Cargo system handbook
 
-Edition 4 · 30 December 2026 · Product, Engineering, Operations, Finance and QA
+Edition 5 · 30 December 2026 · Product, Engineering, Operations, Finance and QA
+
+See [Phase 3 payments and operator earnings](phase-3.md) for the latest backend review, mobile implementation and open settlement controls.
 
 See [Phase 2C tracking and operational updates](phase-2c.md) for the new foreground tracking flow and device rehearsal.
 
@@ -26,7 +28,7 @@ Start with **LD-01**. A customer sends one parcel across Lusaka, a staffed point
 
 ## Edition 2 changes
 
-Start with manual parcel code entry. Camera scanning is deferred. The latest backend review adds Shipment Team controls and a separate proposal for operator float. Read the implementation register alongside the existing milestones. The mobile source baseline below identifies the app behavior reviewed before documentation-only commits.
+Start with manual parcel code entry. Camera scanning is deferred. The earlier backend review added Shipment Team controls and a separate proposal for operator float. Read the implementation register alongside the existing milestones. The mobile source baseline below identifies the app behavior reviewed before documentation-only commits.
 
 ## Evidence boundary
 

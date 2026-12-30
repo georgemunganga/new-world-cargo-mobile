@@ -1,3 +1,4 @@
+import { featureFlags } from "@/src/infrastructure/config/feature-flags";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { MobileMoneyFields } from "@/src/features/billing/components/mobile-money-fields";
@@ -47,8 +48,14 @@ export default function PaymentScreen() {
   } = useCustomerBillingAccount();
   const invoice = selectedInvoice;
   const method = selectedPaymentMethod;
+  const live = featureFlags.useLaravelBillingActions;
+  const unavailable =
+    live &&
+    (invoice?.currencyCode !== "ZMW" ||
+      !/^\+260[79]\d{8}$/.test(mobileMoney.phone));
   const beginPayment = () => {
     if (
+      unavailable ||
       method === "card" ||
       (method === "mobile" && !isValidInternationalMobile(mobileMoney.phone))
     )
@@ -131,13 +138,15 @@ export default function PaymentScreen() {
               selected={method === "mobile"}
               onPress={() => setSelectedPaymentMethod("mobile")}
             />
-            <PaymentMethod
-              icon="wallet-outline"
-              title="Cargo wallet"
-              subtitle={`Available ${formatMockKwacha(walletBalance)}${walletAvailable ? "" : " · Add balance first"}`}
-              selected={method === "wallet"}
-              onPress={() => setSelectedPaymentMethod("wallet")}
-            />
+            {!live && (
+              <PaymentMethod
+                icon="wallet-outline"
+                title="Cargo wallet"
+                subtitle={`Available ${formatMockKwacha(walletBalance)}${walletAvailable ? "" : " · Add balance first"}`}
+                selected={method === "wallet"}
+                onPress={() => setSelectedPaymentMethod("wallet")}
+              />
+            )}
           </View>
           {method === "mobile" ? (
             <MobileMoneyFields value={mobileMoney} onChange={setMobileMoney} />
@@ -161,11 +170,19 @@ export default function PaymentScreen() {
               </Text>
             </TouchableOpacity>
           ) : null}
+          {unavailable ? (
+            <Text style={styles.detail}>
+              {invoice.currencyCode !== "ZMW"
+                ? "Contact your branch for payment in this currency."
+                : "Use a Zambian mobile money number (+260)."}
+            </Text>
+          ) : null}
           <View style={styles.actions}>
             <PrimaryButton
               label={`Pay with ${paymentMethodLabel(method)}`}
               icon="arrow-right"
               disabled={
+                unavailable ||
                 (method === "mobile" &&
                   !isValidInternationalMobile(mobileMoney.phone)) ||
                 (method === "wallet" && !walletAvailable)

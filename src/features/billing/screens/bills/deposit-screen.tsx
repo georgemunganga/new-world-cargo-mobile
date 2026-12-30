@@ -1,3 +1,4 @@
+import { featureFlags } from "@/src/infrastructure/config/feature-flags";
 import { useNwcColors } from "@/src/shared/ui/use-nwc-colors";
 import { useRef, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
@@ -43,6 +44,18 @@ export default function WalletDepositScreen() {
     `deposit-${Date.now()}-${Math.random().toString(36).slice(2)}`,
   );
   const [error, setError] = useState("");
+  if (featureFlags.useLaravelBillingActions)
+    return (
+      <Screen>
+        <Card>
+          <Text>
+            Wallet deposits are currently unavailable. Contact your branch for
+            assistance.
+          </Text>
+          <SecondaryButton label="Go back" onPress={() => router.back()} />
+        </Card>
+      </Screen>
+    );
   const submit = async () => {
     if (
       inFlight.current ||

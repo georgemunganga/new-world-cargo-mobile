@@ -13,9 +13,9 @@
 | 2B · POD-01 | Customer + Operations | Owner confirmation connected. Decide third-party proof and exception handling. | Owner succeeds, unrelated actor denied, unresolved cases visible. |
 | 2C · LOC-01 | Mobile + Dispatch | [Foreground tracking integrated](phase-2c.md). Verify on devices after OPS-01. | Sharing ends on withdrawal and grant loss. REST recovery tested. |
 | 2C · CASE-01 | Support + Operations | Branch contacts and dispatch messaging connected. Incident ownership and escalation deadlines remain open. | One missing parcel case traced through closure with redacted audit. |
-| 3 · FIN-01 | Billing + Finance | Verify payment execution, refund and in-app payment controls. | Provider statement matches allocations and exceptions. |
-| 3 · FIN-02 | Finance + Driver | Policy unresolved. Shadow calculation after POD-01. | Approved policy, duplicate protection and reconciled trial statement. |
-| 3 · FIN-03 | Finance + Backend | Payout controls after FIN-02. | Dual approval, failure recovery, settlement and reversal evidence. |
+| 3 · FIN-01 | Billing + Finance | [Invoice checkout and allocation checks connected](phase-3.md). Verify on devices. Refunds remain open. | Provider statement matches allocations and exceptions. |
+| 3 · FIN-02 | Finance + Agent + Driver | [Role wallets and pending commissions connected](phase-3.md). Approve terms and reconcile after POD-01. | Approved policy, duplicate protection and reconciled trial statement. |
+| 3 · FIN-03 | Finance + Backend | Open. Backend settlement, review and payout controls required after FIN-02. | Dual approval, failure recovery, settlement and reversal evidence. |
 | Expansion · EXT-01 to EXT-08 | Product + Cargo | Prioritize [additional services](roadmap.md) separately. | Each service passes its own custody, access and exception criteria. |
 | 4 · REL-01 | QA + Release | Gate each enabled service on production controls. | Signed builds, device evidence, monitoring and rollback rehearsal. |
 

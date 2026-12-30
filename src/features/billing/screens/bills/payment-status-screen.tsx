@@ -16,7 +16,9 @@ export default function PaymentStatusScreen() {
     detail:
       paymentState === "failed" && actionError
         ? actionError
-        : presentation.detail,
+        : paymentState === "delayed"
+          ? "Confirmation is outstanding. Check again or contact your branch before paying again."
+          : presentation.detail,
   };
   const goToBill = () => router.replace("/bills" as Href);
   if (paymentState === "pending")
@@ -25,9 +27,9 @@ export default function PaymentStatusScreen() {
         {...state}
         loading
         primaryLabel="Check payment status"
-        onPrimary={confirmSelectedInvoicePayment}
-        secondaryLabel="Cancel payment"
-        onSecondary={() => setPaymentState("cancelled")}
+        onPrimary={() => confirmSelectedInvoicePayment(true)}
+        secondaryLabel="Back to Bills"
+        onSecondary={goToBill}
       />
     );
   if (paymentState === "confirmed")
@@ -71,7 +73,7 @@ export default function PaymentStatusScreen() {
       <AppStateScreen
         {...state}
         primaryLabel="Check confirmation again"
-        onPrimary={confirmSelectedInvoicePayment}
+        onPrimary={() => confirmSelectedInvoicePayment(true)}
         secondaryLabel="Back to Bills"
         onSecondary={goToBill}
       />

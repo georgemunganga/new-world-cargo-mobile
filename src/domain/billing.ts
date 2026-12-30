@@ -101,6 +101,8 @@ export type ConfirmInvoicePaymentInput = {
   walletBalance: number;
   mobileMoney?: MobileMoneyDetails;
   intentId?: string;
+  checkOnly?: boolean;
+  requestId?: string;
 };
 
 export type ConfirmInvoicePaymentResult = {
@@ -160,6 +162,7 @@ export type BillingDisplayInvoice = {
   route: string;
   amount: string;
   amountValue: number;
+  currencyCode?: string;
   currencyDetail: string;
   issuedAt: string;
   dueAt?: string;
@@ -182,6 +185,7 @@ export function displayInvoiceFromCustomerInvoice(
     route: invoice.route,
     amount: invoice.amount.formatted,
     amountValue: invoice.amount.amount,
+    currencyCode: invoice.amount.currencyCode,
     currencyDetail:
       invoice.currencyDetail ??
       `${invoice.amount.currencyCode} · account currency`,
