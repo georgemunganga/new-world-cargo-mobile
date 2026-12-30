@@ -1,7 +1,6 @@
 name: NWC Customer Android staging updates
 on:
-  push:
-    branches: ['feature/mobile-staging-api']
+  workflow_dispatch: {}
 defaults:
   tools:
     node: "22.16.0"
