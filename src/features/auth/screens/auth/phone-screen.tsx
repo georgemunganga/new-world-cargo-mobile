@@ -76,11 +76,7 @@ export default function SignInScreen() {
   return (
     <AuthScreen
       title="Sign in to your account"
-      detail={
-        process.env.EXPO_PUBLIC_NWC_DEVICE_TEST === "1"
-          ? "Staging · Use your Customer test account only."
-          : "Welcome back. Enter your details to continue managing your cargo."
-      }
+      detail="Welcome back. Enter your details to continue managing your cargo."
       primaryLabel={busy ? "Signing in…" : "Sign in"}
       onPrimary={signIn}
       primaryDisabled={!password || busy}
