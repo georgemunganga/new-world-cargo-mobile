@@ -15,6 +15,8 @@ export type CustomerNotification = {
   icon: string;
   route?: string;
   displayTime?: string;
+  occurredAt?: string;
+  revision?: number;
   unread: boolean;
 };
 

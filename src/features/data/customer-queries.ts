@@ -28,6 +28,8 @@ export const customerQueries = {
   notifications: {
     queryKey: ["notifications"],
     queryFn: () => r.notifications.listNotifications(),
+    refetchOnReconnect: "always" as const,
+    refetchOnWindowFocus: "always" as const,
     staleTime: 30_000,
   },
   methods: {

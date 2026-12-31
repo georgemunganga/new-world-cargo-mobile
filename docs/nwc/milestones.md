@@ -20,6 +20,7 @@
 | 4 · LD-04 | Dispatch + Mobile | [Paid local delivery integrated](phase-4.md). Verify deployed contracts and rehearse with three accounts. | One allocation and receipt, correct custody and reconciled role ledgers. |
 | 4 · REL-01 | QA + Release | Gate each enabled service on production controls. | Signed builds, device evidence, monitoring and rollback rehearsal. |
 | 5 · EXC-01 | Mobile + Dispatch | [Local exception services](phase-5.md) available. UI integration and server-side operator case handling remain open. Customer refunds excluded. | Verify cancellation conflicts, custody, case follow-up and lost responses on devices. |
+| 7 · COM-01 | Mobile + Support | [Operational inbox integration](phase-7.md) available. Operator acknowledgements are session-only. | Verify role isolation, reconnect, read recovery and incident alerts on devices. |
 
 ## Edition 2 additions
 

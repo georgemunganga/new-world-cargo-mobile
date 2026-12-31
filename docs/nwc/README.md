@@ -1,6 +1,8 @@
 # New World Cargo system handbook
 
-Edition 7 · 31 December 2026 · Product, Engineering, Operations, Finance and QA
+Edition 8 · 31 December 2026 · Product, Engineering, Operations, Finance and QA
+
+See [Phase 7 operational notifications](phase-7.md) for read state, reconnect behavior and communication gaps.
 
 See the [Customer Android OTA release record](customer-android-ota.md) for the installed APK runtime, delivery check and GitHub Actions status.
 
