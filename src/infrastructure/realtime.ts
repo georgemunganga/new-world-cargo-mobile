@@ -1,3 +1,11 @@
+// Local invalidation only. No socket data or account identifiers cross this boundary.
+const refreshListeners = new Set<(restart: boolean) => void>();
+export function subscribeRefresh(listener: (restart: boolean) => void) {
+  refreshListeners.add(listener);
+  return () => {
+    refreshListeners.delete(listener);
+  };
+}
 // Centrifugo JSON transport. Only the short-lived connection ticket goes on the wire.
 type Ticket = { url: string; token: string; expiresIn: number };
 type Options = {
@@ -40,11 +48,19 @@ export function realtime({
   let delay = 2000,
     connected = false,
     sequence = 0;
-  function reconcile() {
+  let replay = false;
+  function reconcile(restart = false) {
+    replay = replay || restart;
     if (disposed || queued) return;
     queued = setTimeout(() => {
       queued = null;
-      if (!disposed) refresh();
+      if (disposed) return;
+      const restartHistory = replay;
+      replay = false;
+      refresh();
+      if (!disposed) {
+        for (const listener of refreshListeners) listener(restartHistory);
+      }
     }, 400);
   }
   function poll() {
@@ -144,7 +160,7 @@ export function realtime({
               connected = true;
               delay = 2000;
               status(true);
-              reconcile();
+              reconcile(true);
             }
             if (!connected) continue;
             reset();

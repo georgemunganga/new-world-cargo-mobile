@@ -1,6 +1,8 @@
 # New World Cargo system handbook
 
-Edition 10 · 31 December 2026 · Product, Engineering, Operations, Finance and QA
+Edition 11 · 31 December 2026 · Product, Engineering, Operations, Finance and QA
+
+See [Phase 10 foreground conversation sync](phase-10.md) for refresh, reconnect, read-state recovery and screen integration.
 
 See [Phase 9 delivery conversations](phase-9.md) for shared assignment history, message retries and dispatch review.
 

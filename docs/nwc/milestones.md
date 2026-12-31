@@ -23,6 +23,7 @@
 | 7 · COM-01 | Mobile + Support | [Operational inbox integration](phase-7.md) available. See Phase 8 for server acknowledgement support. | Verify role isolation, reconnect, read recovery and incident alerts on devices. |
 | 8 · POD-01 and COM-02 | Mobile + Operations | [Owner evidence checks and persistent activity reads](phase-8.md) implemented in mobile services. | Verify deployed migration, device export, cross-device replay and grant isolation. |
 | 9 · MSG-02 and CASE-03 | Mobile + Dispatch | [Shared conversation services and explicit support requests](phase-9.md) implemented. | Verify deployment, account isolation, interrupted sends and overdue dispatch handoff on devices. |
+| 10 · MSG-01 | Mobile + QA | [Foreground conversation sync](phase-10.md) implemented. Screen binding and device acceptance pending. | Verify background pause, reconnect, grant loss and cross-device read state. |
 
 ## Edition 2 additions
 

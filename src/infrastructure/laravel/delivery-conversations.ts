@@ -130,13 +130,19 @@ export function deliveryConversations(
   transport: Transport,
   newId: () => string,
   cancelled: () => boolean,
+  subscribe?: (listener: (restart: boolean) => void) => () => void,
+  observeVisibility?: (listener: (visible: boolean) => void) => () => void,
 ) {
   const base = "/mobile/" + role + "/conversations";
   const threads = new Map<number, ReturnType<typeof open>>();
+  let stopWatch: (() => void) | undefined;
+  let notifyWatch: (() => void) | undefined;
+  let revoked: ((failure: Failure) => void) | undefined;
   let closed = false;
   let retryAt = 0;
   function dispose() {
     closed = true;
+    stopWatch?.();
     for (const thread of threads.values()) thread.clear();
     threads.clear();
   }
@@ -158,14 +164,20 @@ export function deliveryConversations(
     } catch (error) {
       const e = error as {
         status?: number;
-        options?: { status?: number };
+        options?: { status?: number; retryAfter?: number };
         retryAfter?: number;
       };
       const status = e?.status ?? e?.options?.status;
-      if (status === 401 || status === 403 || status === 419) dispose();
+      if (status === 401 || status === 403 || status === 419) {
+        const report = revoked;
+        dispose();
+        if (!cancelled()) report?.({ status, retryAt: 0 });
+      }
+      const seconds = e?.retryAfter ?? e?.options?.retryAfter;
       if (status === 429)
         retryAt =
-          Date.now() + 1000 * (validId(e.retryAfter) ? e.retryAfter : 60);
+          Date.now() +
+          1000 * (validId(seconds) ? Math.min(seconds, 86400) : 60);
       throw Object.assign(Error("Conversation request failed"), {
         status,
         retryAt,
@@ -211,6 +223,7 @@ export function deliveryConversations(
     };
   }
   function open(id: number) {
+    let idlePromise = Promise.resolve();
     let after = 0,
       busy = false,
       stopped = false,
@@ -232,6 +245,10 @@ export function deliveryConversations(
       active();
       check(!busy && !stopped, "Conversation busy or closed");
       busy = true;
+      let release!: () => void;
+      idlePromise = new Promise<void>((done) => {
+        release = done;
+      });
       try {
         return await fn();
       } catch (e) {
@@ -245,6 +262,7 @@ export function deliveryConversations(
         throw e;
       } finally {
         busy = false;
+        release();
       }
     }
     function snapshot() {
@@ -353,6 +371,7 @@ export function deliveryConversations(
       merge(messages, receiptIndex(), row);
       pending = undefined;
       if (row.action === "escalate") more = true;
+      notifyWatch?.();
       return { ...row };
     }
     function send(action: Write["action"], body: string) {
@@ -414,10 +433,19 @@ export function deliveryConversations(
           const item = messages.get(receipt)!;
           messages.set(receipt, { ...item, unread: false });
         }
+        notifyWatch?.();
         return snapshot();
       });
     }
-    return { refresh, snapshot, send, retry, acknowledge, clear };
+    return {
+      refresh,
+      snapshot,
+      send,
+      retry,
+      acknowledge,
+      clear,
+      idle: () => idlePromise,
+    };
   }
   function thread(id: number) {
     active();
@@ -426,5 +454,126 @@ export function deliveryConversations(
     threads.set(id, session);
     return session;
   }
-  return { audience: [...roles], list, thread, dispose };
+  // Only the foreground selection owns a subscription. The relay never supplies
+  // a message, grant, assignment, cursor or read decision.
+  type Update = {
+    inbox: Awaited<ReturnType<typeof list>>;
+    history: ReturnType<ReturnType<typeof open>["snapshot"]> | null;
+  };
+  type Failure = { status?: number; retryAt: number };
+  function watch(
+    assignmentId: number | null,
+    onUpdate: (update: Update) => void,
+    onFailure: (error: Failure) => void,
+  ) {
+    active();
+    const selected = assignmentId === null ? null : thread(assignmentId);
+    stopWatch?.();
+    let stopped = false,
+      queued = false,
+      rebuild = true,
+      running = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let nextAllowed = 0;
+    let visible = true,
+      epoch = 0;
+    let unbind: (() => void) | undefined;
+    let unsubscribe: (() => void) | undefined;
+    function stop() {
+      if (stopped) return;
+      stopped = true;
+      if (timer !== undefined) clearTimeout(timer);
+      unsubscribe?.();
+      unbind?.();
+      if (stopWatch === stop) {
+        stopWatch = undefined;
+        notifyWatch = undefined;
+        revoked = undefined;
+      }
+    }
+    function current() {
+      if (cancelled()) dispose();
+      return !closed && !stopped && visible;
+    }
+    function schedule() {
+      if (!current() || running || timer !== undefined || !queued) return;
+      const delay = Math.max(0, Math.max(nextAllowed, retryAt) - Date.now());
+      timer = setTimeout(() => {
+        timer = undefined;
+        void drain();
+      }, delay);
+    }
+    function signal(restart = false) {
+      if (!current()) return;
+      rebuild ||= restart;
+      queued = true;
+      schedule();
+    }
+    async function drain() {
+      if (!current()) return;
+      running = true;
+      queued = false;
+      const generation = epoch;
+      let restart = rebuild;
+      rebuild = false;
+      try {
+        const inbox = await list();
+        if (!current() || generation !== epoch) return;
+        let history: Update["history"] = null;
+        if (selected) {
+          await selected.idle();
+          if (!current() || generation !== epoch) return;
+          const prior = selected.snapshot();
+          const item = inbox.items.find(
+            (row) => row.assignmentId === assignmentId,
+          );
+          // Private reads can change on another device without a new message.
+          const changedReads =
+            !prior.hasMore &&
+            item?.unreadCount !== undefined &&
+            item.lastMessageId === prior.nextAfter &&
+            item.unreadCount !== prior.messages.filter((m) => m.unread).length;
+          restart = restart || changedReads;
+          for (let n = 0; n < 3; n++) {
+            history = await selected.refresh({ restart });
+            // A later page failure resumes at this committed cursor.
+            restart = false;
+            if (!current() || generation !== epoch) return;
+            if (!history.hasMore) break;
+          }
+          if (history?.hasMore) queued = true;
+        }
+        if (current() && generation === epoch) onUpdate({ inbox, history });
+      } catch (error) {
+        const status = (error as { status?: number })?.status;
+        if (current() && generation === epoch) {
+          if (restart) rebuild = true;
+          if (status === 404) stop();
+          if (status === 429) queued = true;
+          onFailure({ status, retryAt });
+        }
+      } finally {
+        running = false;
+        nextAllowed = Date.now() + 3000;
+        schedule();
+      }
+    }
+    stopWatch = stop;
+    notifyWatch = () => signal();
+    revoked = onFailure;
+    unsubscribe = subscribe?.(signal);
+    unbind = observeVisibility?.((value) => {
+      if (value === visible || stopped) return;
+      visible = value;
+      epoch++;
+      if (!visible) {
+        if (timer !== undefined) clearTimeout(timer);
+        timer = undefined;
+        queued = false;
+      } else signal(true);
+    });
+    signal(true);
+    return { stop, resume: () => signal(true), refresh: () => signal() };
+  }
+  return { audience: [...roles], list, thread, watch, dispose };
 }

@@ -29,7 +29,7 @@ export class MobileApiError extends Error {
   constructor(
     public readonly code: MobileApiErrorCode,
     message: string,
-    public readonly options: { status?: number; fieldErrors?: FieldErrors; requestId?: string; retryable?: boolean } = {},
+    public readonly options: { status?: number; retryAfter?: number; fieldErrors?: FieldErrors; requestId?: string; retryable?: boolean } = {},
   ) {
     super(message);
     this.name = "MobileApiError";

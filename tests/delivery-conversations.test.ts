@@ -311,3 +311,5 @@ test("reject a read timestamp attributed to the sender", async () => {
   );
   await assert.rejects(thread.refresh());
 });
+
+vi.mock("react-native",()=>({AppState:{currentState:"active"}}));

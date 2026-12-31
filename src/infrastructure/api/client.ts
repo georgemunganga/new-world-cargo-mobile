@@ -170,6 +170,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
         const details = await parseErrorResponse(response);
         const error = new MobileApiError(apiCodeFromServer(details.code) ?? apiCodeFromStatus(response.status), details.message || "Request failed.", {
           status: response.status,
+          ...(response.status === 429 ? { retryAfter: Number(response.headers.get("retry-after")) || 60 } : {}),
           fieldErrors: details.fieldErrors,
           requestId: details.requestId,
           retryable: details.retryable,

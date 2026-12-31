@@ -1,3 +1,5 @@
+import { AppState } from "react-native";
+import { subscribeRefresh } from "../realtime";
 import { uuid } from "expo-modules-core";
 import { createApiClient } from "@/src/infrastructure/api/client";
 import {
@@ -33,5 +35,13 @@ export async function customerConversations(cancelled: () => boolean) {
     },
     () => uuid.v4(),
     cancelled,
+    subscribeRefresh,
+    (listener) => {
+      const sub = AppState.addEventListener("change", (state: string) =>
+        listener(state === "active"),
+      );
+      listener(AppState.currentState === "active");
+      return () => sub.remove();
+    },
   );
 }
