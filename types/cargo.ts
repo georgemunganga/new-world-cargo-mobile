@@ -29,6 +29,8 @@ export type Address = {
   cityDistrict?: string;
   label?: string;
   branchId?: string;
+  country?: string;
+  countryCode?: string;
   city: string;
   area: string;
   detail: string;

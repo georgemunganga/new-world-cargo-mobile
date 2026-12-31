@@ -44,6 +44,24 @@ const entries: {
     path: "/bills/receipts",
   },
   {
+    title: "Returns history",
+    detail: "Track returns requested for your shipments",
+    icon: "undo-variant",
+    path: "/returns",
+  },
+  {
+    title: "Account recovery",
+    detail: "Change your password or recover access",
+    icon: "lock-reset",
+    path: "/account/recovery",
+  },
+  {
+    title: "Security & data",
+    detail: "Review signed-in devices or request your data",
+    icon: "shield-check-outline",
+    path: "/account/security-data",
+  },
+  {
     title: "Notifications",
     detail: "Choose the updates you receive",
     icon: "bell-outline",

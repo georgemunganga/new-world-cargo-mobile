@@ -26,6 +26,7 @@ import {
 import {
   canPayWithDisplayWallet,
   displayInvoiceFromCustomerInvoice,
+  isInvoicePayable,
   paymentMethodLabel,
 } from "@/lib/domain/billing";
 import { featureFlags } from "@/lib/config/feature-flags";
@@ -99,7 +100,7 @@ export function CustomerBillingAccountProvider({
   const [paymentState, setPaymentState] = useState<MockPaymentState>("ready");
   const [invoices, setInvoices] = useState<MockInvoice[]>(seededInvoices);
   const [selectedInvoiceId, selectInvoice] = useState<string | undefined>(
-    seededInvoices.find((invoice) => invoice.status === "unpaid")?.id,
+    seededInvoices.find((invoice) => isInvoicePayable(invoice.status))?.id,
   );
   const [lastPaidInvoiceId, setLastPaidInvoiceId] = useState<
     string | undefined
@@ -130,7 +131,7 @@ export function CustomerBillingAccountProvider({
   const [reminders, setReminders] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(
       seededInvoices
-        .filter((invoice) => invoice.status === "unpaid")
+        .filter((invoice) => isInvoicePayable(invoice.status))
         .map((invoice) => [invoice.id, true]),
     ),
   );
@@ -151,7 +152,7 @@ export function CustomerBillingAccountProvider({
     selectInvoice((current) =>
       current && next.some((item) => item.id === current)
         ? current
-        : (next.find((item) => item.status === "unpaid")?.id ?? next[0]?.id),
+        : (next.find((item) => isInvoicePayable(item.status))?.id ?? next[0]?.id),
     );
   }, [billingQuery.data]);
   useEffect(() => {
@@ -273,6 +274,7 @@ export function CustomerBillingAccountProvider({
     if (
       !selectedInvoiceId ||
       !selectedInvoice ||
+      !isInvoicePayable(selectedInvoice.status) ||
       paymentBusy.current ||
       selectedPaymentMethod === "card"
     )
@@ -352,6 +354,8 @@ export function CustomerBillingAccountProvider({
       });
   };
   const toggleInvoiceReminder = (invoiceId: string) => {
+    const invoice = invoices.find((item) => item.id === invoiceId);
+    if (!invoice || !isInvoicePayable(invoice.status)) return;
     const enabled = !reminders[invoiceId];
     setActionError("");
     void repositories.billingActions

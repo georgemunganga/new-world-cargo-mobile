@@ -20,6 +20,7 @@ import type { Address } from "@/types/cargo";
 import { locationService } from "@/lib/services/device/location-service";
 import { nearestReceivingBranch } from "@/lib/maps/international-route";
 import { useAppToast } from "@/ui/app-toast";
+import { routeAddressRestrictionMessage } from "@/lib/booking-route-address";
 
 function laneAddress(
   city?: string,
@@ -246,6 +247,15 @@ export default function ImportRouteScreen() {
           target="destination"
           onClose={() => setHomeMapOpen(false)}
           onConfirm={(address) => {
+            const restriction = routeAddressRestrictionMessage(
+              "import",
+              "to",
+              address,
+            );
+            if (restriction) {
+              toast.error(restriction);
+              return;
+            }
             setHome(address);
             setHomeMapOpen(false);
           }}

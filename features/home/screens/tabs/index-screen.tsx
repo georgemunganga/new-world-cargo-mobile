@@ -118,9 +118,7 @@ export default function HomeScreen() {
           </View>
           <View style={styles.ordersSection}>
             <View style={styles.sectionHeader}>
-              <View>
-                <Text style={styles.sectionTitle}>Your shipments</Text>
-              </View>
+              <Text style={styles.sectionTitle}>Your shipments</Text>
               <TouchableOpacity
                 accessibilityRole="button"
                 accessibilityLabel="View all shipments"
@@ -219,30 +217,24 @@ function HomeStateCard({
 const createThemedStyles_styles = (nwcColors: NwcPalette) =>
   StyleSheet.create({
     page: { flex: 1, backgroundColor: nwcColors.background },
-    content: { gap: 30 },
-    activeSection: { gap: 10 },
-    servicesSection: { gap: 6 },
+    content: { gap: 20 },
+    activeSection: { gap: 8 },
+    servicesSection: { gap: 4 },
     sectionHeader: {
-      minHeight: 44,
+      minHeight: 40,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      gap: 12,
-    },
-    sectionEyebrow: {
-      color: nwcColors.info,
-      fontSize: 10,
-      lineHeight: 14,
-      fontFamily: "Poppins_600SemiBold",
-      letterSpacing: 0.7,
-      textTransform: "uppercase",
+      gap: 10,
     },
     sectionTitle: {
+      flexShrink: 1,
+      flexWrap: "wrap",
       color: nwcColors.foreground,
-      fontSize: 22,
-      lineHeight: 30,
+      fontSize: 20,
+      lineHeight: 27,
       fontFamily: "Poppins_600SemiBold",
-      letterSpacing: -0.6,
+      letterSpacing: -0.4,
     },
     sectionAction: {
       minHeight: 44,
@@ -254,16 +246,17 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     sectionActionText: {
       color: nwcColors.foreground,
       fontSize: 12,
-      lineHeight: 15,
+      lineHeight: 16,
       fontFamily: "Poppins_600SemiBold",
     },
     serviceGrid: {
-      flexDirection: "column",
+      flexDirection: "row",
       flexWrap: "wrap",
-      gap: 0,
+      rowGap: 10,
       justifyContent: "space-between",
+      alignItems: "stretch",
     },
-    ordersSection: { gap: 8 },
+    ordersSection: { gap: 6 },
     ordersList: { gap: 0, borderTopWidth: 1, borderTopColor: nwcColors.border },
     stateCard: {
       padding: 18,
@@ -283,14 +276,18 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       justifyContent: "center",
       backgroundColor: nwcColors.primary,
     },
-    stateCopy: { flex: 1, gap: 2 },
+    stateCopy: { flex: 1, minWidth: 0, gap: 2 },
     stateTitle: {
+      flexShrink: 1,
+      flexWrap: "wrap",
       color: nwcColors.foreground,
       fontSize: 14,
       lineHeight: 19,
       fontFamily: "Poppins_600SemiBold",
     },
     stateDetail: {
+      flexShrink: 1,
+      flexWrap: "wrap",
       color: nwcColors.muted,
       fontSize: 11,
       lineHeight: 16,

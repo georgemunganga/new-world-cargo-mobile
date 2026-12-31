@@ -6,7 +6,17 @@ export type InvoiceStatus =
   | "overdue"
   | "cancelled"
   | "disputed"
-  | "refunded";
+  | "refunded"
+  | (string & {});
+
+export type InvoiceStatusTone = "neutral" | "info" | "success" | "warning";
+
+export type InvoiceStatusPresentation = {
+  label: string;
+  tone: InvoiceStatusTone;
+  contextTitle: string;
+  contextDetail: string;
+};
 
 export type InvoiceLineItem = {
   label: string;
@@ -49,6 +59,82 @@ export type CustomerInvoice = {
 export type InvoiceStatusFilter =
   | "all"
   | Extract<InvoiceStatus, "paid" | "unpaid">;
+
+function normalizedInvoiceStatus(status: InvoiceStatus) {
+  return status.trim().toLowerCase().replace(/[\s-]+/g, "_");
+}
+
+export function isInvoicePayable(status: InvoiceStatus) {
+  const normalized = normalizedInvoiceStatus(status);
+  return normalized === "unpaid" || normalized === "overdue";
+}
+
+export function isInvoiceOverdue(status: InvoiceStatus) {
+  return normalizedInvoiceStatus(status) === "overdue";
+}
+
+export function invoiceStatusPresentation(
+  status: InvoiceStatus,
+): InvoiceStatusPresentation {
+  switch (normalizedInvoiceStatus(status)) {
+    case "paid":
+      return {
+        label: "Paid",
+        tone: "success",
+        contextTitle: "Payment received",
+        contextDetail: "Your receipt is ready for your records.",
+      };
+    case "unpaid":
+      return {
+        label: "Unpaid",
+        tone: "warning",
+        contextTitle: "Payment still due",
+        contextDetail: "Review the charges and choose a payment method when ready.",
+      };
+    case "overdue":
+      return {
+        label: "Overdue",
+        tone: "warning",
+        contextTitle: "Payment overdue",
+        contextDetail: "This invoice is overdue. Review the charges or contact support if needed.",
+      };
+    case "cancelled":
+    case "canceled":
+      return {
+        label: "Cancelled",
+        tone: "neutral",
+        contextTitle: "Invoice cancelled",
+        contextDetail: "This invoice was cancelled. Payment is not available.",
+      };
+    case "disputed":
+      return {
+        label: "Disputed",
+        tone: "info",
+        contextTitle: "Charge under review",
+        contextDetail: "Payment is unavailable while this charge is under review.",
+      };
+    case "refunded":
+      return {
+        label: "Refunded",
+        tone: "neutral",
+        contextTitle: "Invoice refunded",
+        contextDetail: "This invoice is marked refunded. Further payment is not available.",
+      };
+    default: {
+      const label = normalizedInvoiceStatus(status)
+        .split("_")
+        .filter(Boolean)
+        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+        .join(" ") || "Unknown";
+      return {
+        label,
+        tone: "neutral",
+        contextTitle: `Invoice status: ${label}`,
+        contextDetail: "Payment action is unavailable for this invoice status.",
+      };
+    }
+  }
+}
 
 export type PaymentState =
   | "ready"
@@ -116,9 +202,7 @@ export function calculateCustomerOutstandingBalance(
   invoices: CustomerInvoice[],
 ) {
   return invoices
-    .filter(
-      (invoice) => invoice.status === "unpaid" || invoice.status === "overdue",
-    )
+    .filter((invoice) => isInvoicePayable(invoice.status))
     .reduce((sum, invoice) => sum + invoice.amount.amount, 0);
 }
 
@@ -129,7 +213,11 @@ export function filterCustomerInvoices(
 ) {
   const normalized = query.trim().toLowerCase();
   return invoices.filter((invoice) => {
-    const matchesStatus = status === "all" || invoice.status === status;
+    const matchesStatus =
+      status === "all" ||
+      (status === "unpaid"
+        ? isInvoicePayable(invoice.status)
+        : invoice.status === status);
     if (!matchesStatus) return false;
     if (!normalized) return true;
     return `${invoice.reference} ${invoice.shipmentCode ?? ""} ${invoice.shipmentLabel} ${invoice.route}`
@@ -165,7 +253,7 @@ export type BillingDisplayInvoice = {
   dueAt?: string;
   paidAt?: string;
   paymentMethod?: string;
-  status: Extract<InvoiceStatus, "paid" | "unpaid">;
+  status: InvoiceStatus;
   lineItems: { label: string; detail?: string; amount: string }[];
   resolution?: InvoiceResolution;
 };
@@ -189,7 +277,7 @@ export function displayInvoiceFromCustomerInvoice(
     dueAt: invoice.dueAt,
     paidAt: invoice.paidAt,
     paymentMethod: invoice.paymentMethod,
-    status: invoice.status === "paid" ? "paid" : "unpaid",
+    status: invoice.status,
     lineItems: invoice.lineItems.length
       ? invoice.lineItems.map((item) => ({
           label: item.label,
@@ -205,7 +293,7 @@ export function calculateDisplayOutstandingBalance(
   invoices: BillingDisplayInvoice[],
 ) {
   return invoices
-    .filter((invoice) => invoice.status === "unpaid")
+    .filter((invoice) => isInvoicePayable(invoice.status))
     .reduce((sum, invoice) => sum + invoice.amountValue, 0);
 }
 
@@ -216,7 +304,13 @@ export function filterDisplayInvoices(
 ) {
   const normalized = query.trim().toLowerCase();
   return invoices.filter((invoice) => {
-    if (status !== "all" && invoice.status !== status) return false;
+    if (
+      status !== "all" &&
+      (status === "unpaid"
+        ? !isInvoicePayable(invoice.status)
+        : invoice.status !== status)
+    )
+      return false;
     if (!normalized) return true;
     return `${invoice.reference} ${invoice.shipmentReference} ${invoice.shipmentLabel} ${invoice.route}`
       .toLowerCase()
@@ -263,7 +357,11 @@ export function canPayWithDisplayWallet(
 export function invoiceReminderLabel(
   invoice: Pick<BillingDisplayInvoice, "status" | "dueAt">,
 ) {
-  if (invoice.status === "paid") return undefined;
+  if (!isInvoicePayable(invoice.status)) return undefined;
+  if (isInvoiceOverdue(invoice.status))
+    return invoice.dueAt
+      ? `Overdue · was due ${invoice.dueAt}`
+      : "Overdue payment reminder";
   return invoice.dueAt ? `Due ${invoice.dueAt}` : "Due reminder";
 }
 

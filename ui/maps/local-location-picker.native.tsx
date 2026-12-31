@@ -5,7 +5,7 @@ import { Skeleton, SkeletonGroup } from "@/ui/skeleton";
 import { BrandedMapPin } from "@/ui/maps/branded-map-pin";
 import { brandMapStyle } from "@/lib/maps/brand-map-style";
 import { useEffect, useRef, useState } from "react";
-import { Modal, StyleSheet, Text, View } from "react-native";
+import { Modal, StyleSheet, Text, TextInput, View } from "react-native";
 import MapView, { PROVIDER_GOOGLE } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { IconButton, PrimaryButton } from "@/ui/nwc-ui";
@@ -20,13 +20,29 @@ import type { LocalLocationPickerProps } from "@/ui/maps/local-location-picker";
 
 export function LocalLocationPicker(props: LocalLocationPickerProps) {
   const colors = useNwcColors();
-  if (Constants.executionEnvironment !== "storeClient" && Constants.expoConfig?.extra?.previewWithoutMaps) {
-    return (<Modal visible onRequestClose={props.onClose}>
-      <View style={{ flex: 1, backgroundColor: colors.background, justifyContent: "center", padding: 24, gap: 20 }}>
-        <Text style={{ color: colors.foreground }}>Map selection needs the customer Maps key. Close this window to return to the address form.</Text>
-        <PrimaryButton label="Close" onPress={props.onClose} />
-      </View>
-    </Modal>);
+  if (
+    Constants.executionEnvironment !== "storeClient" &&
+    Constants.expoConfig?.extra?.previewWithoutMaps
+  ) {
+    return (
+      <Modal visible onRequestClose={props.onClose}>
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: colors.background,
+            justifyContent: "center",
+            padding: 24,
+            gap: 20,
+          }}
+        >
+          <Text style={{ color: colors.foreground }}>
+            Map selection needs the customer Maps key. Close this window to
+            return to the address form.
+          </Text>
+          <PrimaryButton label="Close" onPress={props.onClose} />
+        </View>
+      </Modal>
+    );
   }
   return <ConfiguredLocalLocationPicker {...props} />;
 }
@@ -39,6 +55,7 @@ function ConfiguredLocalLocationPicker({
   target,
   onClose,
   onConfirm,
+  onTypedAddress,
 }: LocalLocationPickerProps) {
   const nwcColors = useNwcColors();
   const styles = createThemedStyles_styles(nwcColors);
@@ -61,6 +78,7 @@ function ConfiguredLocalLocationPicker({
   const [address, setAddress] = useState<Address>();
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
+  const [typedAddress, setTypedAddress] = useState("");
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     if (!startAtCurrentLocation) return;
@@ -262,6 +280,30 @@ function ConfiguredLocalLocationPicker({
               {error || address?.detail}
             </Text>
           )}
+          {onTypedAddress ? (
+            <View style={styles.typedAddressWrap}>
+              <Text style={styles.hint}>
+                If the map address cannot be found, enter the address and area.
+              </Text>
+              <TextInput
+                accessibilityLabel="Enter address manually"
+                value={typedAddress}
+                onChangeText={setTypedAddress}
+                placeholder="Street, area, city"
+                placeholderTextColor={nwcColors.tint8A9AA7}
+                returnKeyType="done"
+                style={styles.typedAddressInput}
+              />
+              <PrimaryButton
+                label="Use typed address"
+                disabled={typedAddress.trim().length < 3}
+                onPress={() => {
+                  if (onTypedAddress(typedAddress.trim()) !== false)
+                    setTypedAddress("");
+                }}
+              />
+            </View>
+          ) : null}
           <PrimaryButton
             label={error ? "Retry address lookup" : "Confirm location"}
             disabled={busy || (!error && !address)}
@@ -310,5 +352,17 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       fontSize: 17,
       color: nwcColors.foreground,
       fontFamily: "Poppins_600SemiBold",
+    },
+    typedAddressWrap: { gap: 8 },
+    typedAddressInput: {
+      minHeight: 48,
+      paddingHorizontal: 12,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: nwcColors.border,
+      backgroundColor: nwcColors.white,
+      color: nwcColors.foreground,
+      fontSize: 14,
+      fontFamily: "Poppins_500Medium",
     },
   });

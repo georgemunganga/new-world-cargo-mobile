@@ -116,6 +116,7 @@ export function CargoItemsForm({
             ) : null}
             <View style={styles.fields}>
               <View style={styles.nameField}>
+                <Text style={styles.label}>Cargo name</Text>
                 <TextInput
                   accessibilityLabel={`Cargo name ${index + 1}`}
                   value={item.name}
@@ -127,7 +128,7 @@ export function CargoItemsForm({
                 />
               </View>
               <View style={styles.quantityField}>
-                <Text style={styles.label}>Qty</Text>
+                <Text style={styles.label}>Quantity</Text>
                 <TextInput
                   accessibilityLabel={`Quantity for ${item.name || `cargo item ${index + 1}`}`}
                   value={String(item.quantity)}

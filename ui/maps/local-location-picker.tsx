@@ -8,6 +8,7 @@ export type LocalLocationPickerProps = {
   target: "pickup" | "destination";
   onClose: () => void;
   onConfirm: (address: Address) => void;
+  onTypedAddress?: (value: string) => boolean | void;
 };
 export function LocalLocationPicker(_props: LocalLocationPickerProps) {
   return null;

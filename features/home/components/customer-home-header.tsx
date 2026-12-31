@@ -26,7 +26,7 @@ export function CustomerHomeHeader({
         <View style={styles.brand}>
           <Image
             accessibilityLabel="Newworld Cargo"
-            source={require("@/assets/images/new-world-cargo-logo-light.png")}
+            source={require("@/assets/images/new-world-cargo-logo.png")}
             resizeMode="contain"
             style={styles.wordmark}
           />
@@ -61,15 +61,12 @@ export function CustomerHomeHeader({
         accessibilityRole="button"
         accessibilityLabel="Track a shipment"
         onPress={onTracking}
+        activeOpacity={0.76}
         style={[styles.trackAction, minimumTouchTarget]}
       >
-        <AppIcon name="barcode-scan" size={22} color={nwcColors.primaryInk} />
+        <AppIcon name="barcode-scan" size={18} color={nwcColors.info} />
         <Text style={styles.trackLabel}>Track a shipment</Text>
-        <AppIcon
-          name="arrow-top-right"
-          size={22}
-          color={nwcColors.primaryInk}
-        />
+        <AppIcon name="arrow-top-right" size={16} color={nwcColors.info} />
       </TouchableOpacity>
     </View>
   );
@@ -86,24 +83,31 @@ function HeaderNotification({
   return (
     <TouchableOpacity
       accessibilityRole="button"
-      accessibilityLabel="Open notifications"
+      accessibilityLabel={
+        badge
+          ? "Open notifications, unread notifications"
+          : "Open notifications"
+      }
+      accessibilityHint={badge ? "You have unread notifications." : undefined}
       onPress={onPress}
       style={[
         { alignItems: "center", justifyContent: "center" },
         minimumTouchTarget,
       ]}
     >
-      <AppIcon name="bell-outline" size={23} color={colors.white} />
+      <AppIcon name="bell-outline" size={22} color={colors.foreground} />
       {badge ? (
         <View
           style={{
             position: "absolute",
             right: 9,
             top: 8,
-            height: 7,
-            width: 7,
+            height: 8,
+            width: 8,
             borderRadius: 4,
             backgroundColor: colors.primary,
+            borderWidth: 1.5,
+            borderColor: colors.background,
           }}
         />
       ) : null}
@@ -113,83 +117,78 @@ function HeaderNotification({
 
 const createThemedStyles_styles = (nwcColors: NwcPalette) =>
   StyleSheet.create({
+    header: {
+      gap: 12,
+      paddingTop: 2,
+      backgroundColor: nwcColors.background,
+    },
     topRow: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-    },
-    greeting: { gap: 2 },
-    eyebrow: {
-      color: nwcColors.primary,
-      fontSize: 10,
-      lineHeight: 16,
-      fontFamily: "Poppins_600SemiBold",
-      letterSpacing: 1.8,
-    },
-    title: {
-      fontSize: 38,
-      lineHeight: 48,
-      letterSpacing: -1.3,
-      fontFamily: "Poppins_600SemiBold",
-      color: nwcColors.white,
-    },
-    subtitle: {
-      fontSize: 16,
-      lineHeight: 24,
-      fontFamily: "Poppins_500Medium",
-      color: nwcColors.tintC9D7E1,
-    },
-    trackAction: {
-      backgroundColor: nwcColors.primary,
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 12,
-      paddingHorizontal: 16,
-      paddingVertical: 14,
-      borderRadius: 10,
-    },
-    trackLabel: {
-      flex: 1,
-      fontSize: 15,
-      lineHeight: 22,
-      fontFamily: "Poppins_600SemiBold",
-      color: nwcColors.primaryInk,
-    },
-    header: {
-      marginHorizontal: -20,
-      borderBottomRightRadius: 44,
-      paddingTop: 22,
-      paddingBottom: 24,
-      minHeight: 260,
-      borderRadius: 0,
-      paddingHorizontal: 24,
-      backgroundColor: nwcColors.brandNavy,
-      flexDirection: "column",
-      alignItems: "stretch",
-      justifyContent: "space-between",
-      gap: 24,
+      gap: 8,
     },
     brand: {
       flex: 1,
       minWidth: 0,
       flexDirection: "row",
       alignItems: "center",
-      gap: 9,
     },
-    wordmark: { width: 152, height: 51, tintColor: nwcColors.white },
-    actions: { flexDirection: "row", alignItems: "center", gap: 6 },
+    wordmark: { width: 132, height: 44 },
+    actions: { flexDirection: "row", alignItems: "center", gap: 4 },
+    greeting: { gap: 1 },
+    eyebrow: {
+      color: nwcColors.info,
+      fontSize: 9,
+      lineHeight: 14,
+      fontFamily: "Poppins_600SemiBold",
+      letterSpacing: 1.2,
+    },
+    title: {
+      flexShrink: 1,
+      flexWrap: "wrap",
+      fontSize: 26,
+      lineHeight: 34,
+      letterSpacing: -0.6,
+      fontFamily: "Poppins_600SemiBold",
+      color: nwcColors.foreground,
+    },
+    subtitle: {
+      fontSize: 13,
+      lineHeight: 19,
+      fontFamily: "Poppins_500Medium",
+      color: nwcColors.muted,
+    },
+    trackAction: {
+      alignSelf: "flex-start",
+      minHeight: 44,
+      borderWidth: 1,
+      borderColor: nwcColors.border,
+      backgroundColor: nwcColors.surface,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      paddingHorizontal: 12,
+      borderRadius: 10,
+    },
+    trackLabel: {
+      fontSize: 12,
+      lineHeight: 17,
+      fontFamily: "Poppins_600SemiBold",
+      color: nwcColors.foreground,
+    },
     avatar: {
       width: 38,
       height: 38,
-      borderRadius: 8,
+      borderRadius: 19,
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: nwcColors.primary,
-      borderWidth: 0,
-      borderColor: nwcColors.primary,
+      backgroundColor: nwcColors.surfaceAccent,
+      borderWidth: 1,
+      borderColor: nwcColors.border,
     },
     avatarText: {
-      color: nwcColors.primaryInk,
+      color: nwcColors.foreground,
       fontSize: 13,
       lineHeight: 18,
       fontFamily: "Poppins_600SemiBold",

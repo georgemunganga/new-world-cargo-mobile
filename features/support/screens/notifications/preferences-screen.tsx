@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { router } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CustomerConfirmationDialog } from "@/ui/customer-confirmation-dialog";
 import { AppIcon, type AppIconName } from "@/ui/app-icon";
@@ -61,6 +62,7 @@ function PreferenceRow({
 export default function NotificationPreferencesScreen() {
   const nwcColors = useNwcColors();
   const styles = createThemedStyles_styles(nwcColors);
+  const insets = useSafeAreaInsets();
 
   const {
     preferences,
@@ -235,7 +237,12 @@ export default function NotificationPreferencesScreen() {
             </Text>
           </TouchableOpacity>
         </ScrollView>
-        <View style={styles.footer}>
+        <View
+          style={[
+            styles.footer,
+            { paddingBottom: Math.max(insets.bottom, 20) },
+          ]}
+        >
           <PrimaryButton
             label={
               saving

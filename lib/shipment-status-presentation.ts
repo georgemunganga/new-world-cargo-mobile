@@ -18,6 +18,29 @@ export const statusPresentation: Record<ShipmentStatus, { label: string; tone: "
   cancelled: { label: "Cancelled", tone: "neutral", icon: "close-circle-outline" },
 };
 
+export type ShipmentStatusTone = (typeof statusPresentation)[ShipmentStatus]["tone"];
+
+export function shipmentStatusColors(
+  tone: ShipmentStatusTone,
+  colors: {
+    surfaceRaised: string;
+    info: string;
+    success: string;
+    warning: string;
+    muted: string;
+    error: string;
+  },
+) {
+  const color: string = {
+    info: colors.info,
+    success: colors.success,
+    warning: colors.warning,
+    neutral: colors.muted,
+    error: colors.error,
+  }[tone];
+  return { backgroundColor: colors.surfaceRaised, color };
+}
+
 /** Terminal states. A shipment in one of these is no longer moving. */
 const terminalStatuses: ShipmentStatus[] = ["delivered", "cancelled", "failed"];
 

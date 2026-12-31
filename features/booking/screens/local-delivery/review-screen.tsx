@@ -1,6 +1,10 @@
 import { useNwcColors, type NwcPalette } from "@/ui/use-nwc-colors";
 import { PickupScheduleControl } from "@/features/booking/components/pickup-schedule-control";
-import { isPickupTimeValid } from "@/lib/pickup-schedule";
+import {
+  isPickupTimeValid,
+  localPickupScheduleSelection,
+} from "@/lib/pickup-schedule";
+import { localScheduleEditChoices } from "@/lib/booking-review-edits";
 import {
   ShipmentTicket,
   ShipmentCharges,
@@ -16,6 +20,10 @@ import { useSubmitBooking } from "@/lib/use-cases/use-submit-booking";
 import { useBookingDraft } from "@/stores/booking-draft";
 
 import { isValidPhoneInput } from "@/lib/auth-flow";
+import {
+  BookingSection,
+  ChoiceTile,
+} from "@/features/booking/components/booking-ui";
 
 export default function LocalDeliveryReviewScreen() {
   const nwcColors = useNwcColors();
@@ -26,10 +34,8 @@ export default function LocalDeliveryReviewScreen() {
   const detailsComplete = Boolean(
     localDraft.pickup?.detail &&
     localDraft.destination?.detail &&
-    [localDraft.pickup, localDraft.destination].every(
-      (point) =>
-        Number.isFinite(point?.latitude) && Number.isFinite(point?.longitude),
-    ) &&
+    localDraft.pickup?.area &&
+    localDraft.destination?.area &&
     localDraft.sender?.name.trim() &&
     localDraft.receiver?.name.trim() &&
     isValidPhoneInput(localDraft.sender?.phone ?? "") &&
@@ -106,20 +112,42 @@ export default function LocalDeliveryReviewScreen() {
         onEditCargo={() => edit("/local-delivery/parcel", "parcel")}
         onEditContacts={() => edit("/local-delivery/contacts", "contacts")}
       />
-      <PickupScheduleControl
-        value={
-          localDraft.schedule === "scheduled"
-            ? localDraft.scheduledAt
-            : undefined
-        }
-        onChange={(scheduledAt) =>
-          updateLocalDraft({
-            schedule: scheduledAt ? "scheduled" : "as_soon_as_possible",
-            scheduledAt,
-            quote: undefined,
-          })
-        }
-      />
+      {localDraft.schedule === "scheduled" ? (
+        <PickupScheduleControl
+          value={
+            localDraft.schedule === "scheduled"
+              ? localDraft.scheduledAt
+              : undefined
+          }
+          onChange={(scheduledAt) =>
+            updateLocalDraft({
+              schedule: scheduledAt ? "scheduled" : "as_soon_as_possible",
+              scheduledAt,
+              quote: undefined,
+            })
+          }
+        />
+      ) : null}
+      <BookingSection label="Pickup timing">
+        {localScheduleEditChoices.map((choice) => (
+          <ChoiceTile
+            key={choice.id}
+            title={choice.title}
+            detail={choice.detail}
+            icon={choice.icon}
+            selected={localDraft.schedule === choice.id}
+            onPress={() =>
+              updateLocalDraft({
+                ...localPickupScheduleSelection(
+                  choice.id,
+                  localDraft.scheduledAt,
+                ),
+                quote: undefined,
+              })
+            }
+          />
+        ))}
+      </BookingSection>
       {submission.errorMessage ? (
         <Text style={styles.errorText}>{submission.errorMessage}</Text>
       ) : null}

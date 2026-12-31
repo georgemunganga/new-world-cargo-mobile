@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import { LiveTrackingMap } from "@/features/tracking/components/live-tracking-map";
 import {
   DeliveryProgressCard,
+  DeliveryInstructionsCard,
   LiveShipmentContextCard,
   TrackingContactCard,
   TrackingActionList,
@@ -40,6 +41,7 @@ export function ShipmentTrackingScreen({
         ? "City-to-City shipping"
         : "Local delivery";
   const contact = shipment.trackingContact;
+  const history = getLiveTrackingHistory(shipment);
   return (
     <Screen>
       <ScrollView
@@ -85,6 +87,9 @@ export function ShipmentTrackingScreen({
             />
           ) : null}
           <DeliveryProgressCard shipment={shipment} />
+          {customerActions && shipment.status !== "delivered" ? (
+            <DeliveryInstructionsCard onSaved={() => {}} />
+          ) : null}
           {customerActions ? (
             <TrackingActionList
               onOrder={() => router.push(`/orders/${shipment.id}` as never)}
@@ -105,7 +110,13 @@ export function ShipmentTrackingScreen({
           ) : null}
           {shipment.trackingEvents?.length ? (
             <TrackingHistoryPanel
-              events={getLiveTrackingHistory(shipment)}
+              events={history}
+              open={historyOpen}
+              onToggle={() => setHistoryOpen((value) => !value)}
+            />
+          ) : shipment.trackingProgress?.stages?.length ? (
+            <TrackingHistoryPanel
+              events={history}
               open={historyOpen}
               onToggle={() => setHistoryOpen((value) => !value)}
             />

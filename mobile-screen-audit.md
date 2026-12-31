@@ -2,39 +2,44 @@
 
 ## Quality gate for every screen
 
-The attached **Universal Mobile Screen Standards** are now the project quality gate. Every new or revised customer screen must be classified before implementation, use the shared safe-area screen container, rely on standard gutters, have a defined overflow strategy, and give primary actions a reachable bottom region. Forms must preserve an active field when the keyboard opens; list/detail screens need clear loading, empty, and error states; and every interactive target needs an accessible label and a minimum 44-point target.
+Every revised customer screen should keep a declared screen type, use shared safe-area and keyboard-aware layout, preserve the established information architecture and service boundary, make long content scroll and wrap, and provide a reachable primary action. Inputs need visible labels and near-field feedback. Interactive targets need accessible names/states and at least a 44-point target. Keep the shared draggable form drawer for create/update work and the confirmation dialog for destructive/consequential approvals.
 
 | Criterion | New WorldCargo standard |
 |---|---|
-| Screen type | Document each screen as content, list, form, detail, map, sheet, wizard, authentication, or system state before altering it. |
-| Outer layout | Use `Screen` / `ScreenContainer`; do not add device-specific outer dimensions or invent safe-area handling within individual screens. |
-| Gutters | Use the established 20-point customer-screen gutter unless a full-bleed map/media screen requires a documented exception. |
-| Overflow | Make lengthy content scroll. Preserve clearance for floating navigation and any persistent action region. |
-| Header | Use clear context, a 44-point back/action target where navigation needs it, and no unnecessary control density. |
-| Forms | Use visible labels, correctly labeled inputs, keyboard-aware content, near-field feedback, and clear disabled behavior. |
-| Primary actions | Put wizard/payment actions in a safe-area-aware footer; keep secondary actions visually subordinate. |
-| Lists | Use reusable rows, accessible whole-row activation, and deterministic loading, empty, and error states. |
-| Typography | Use the shared Poppins hierarchy on native and the browser-safe system fallback on web; keep text capable of wrapping. |
-| Validation | Update `todo.md`, run TypeScript, tests, and lint, then checkpoint only the verified batch. |
+| Source of truth | The current `new-world-cargo-mobile` app is authoritative. Earlier Manus UI screens are selective inspiration only; do not replace intentional newer-app patterns without a clear user-approved reason. |
+| Outer layout | Use shared `Screen` / `ScreenContainer`; keep standard customer gutters unless the map/media layout is intentionally full-bleed. |
+| Overflow | Scroll long content; preserve safe-area clearance for floating navigation, keyboards, sheets, and persistent actions. |
+| Forms | Keep all established fields, options, recovery routes, map/search/manual alternatives, and service-specific questions; use visible labels and truthful state copy. |
+| Booking sheet | Keep the map behind the floating draggable sheet in route and follow-up booking steps. Preserve intermediate/resting and expanded-edit snaps, plus the Local Delivery compact, pin-adjustment, and editing heights. |
+| Accessibility | Preserve text wrapping, screen-reader status, descriptive actions, 44-point targets, and semantic shipment/payment states. |
+| Validation | Update `todo.md`, run TypeScript, deterministic tests, and lint; record physical-device and live-service checks separately. |
 
 ## Screen-by-screen audit register
 
-| Customer area | Screen type | Current assessment | Priority action |
+| Customer area | Screen type | Current assessment | Remaining check |
 |---|---|---|---|
-| Startup and authentication | System / authentication | **Improved.** Session restoration previously returned a blank tab layout. It now routes to the dedicated Startup screen. The auth shell already supports keyboard-safe scrolling. | Verify small-device text scaling and restore-flow timing on a physical device. |
-| Home | Dashboard / content | **Rebuilt.** The black full-width command bar and fragmented uneven service layout are replaced by an inset greeting header, one clear Send cargo action, a compact four-service grid, and a two-item recent-shipment preview. Shared content insets manage safe top and natural bottom spacing. | Medium: review long customer/shipment labels and test the revised Home hierarchy on physical devices. |
-| Shipments | List / feed | **Repaired.** It has search, filters, deterministic empty treatment, and shared floating-dock clearance. | Low: review long destination labels and filter wrapping. |
-| Live tracking | Map / detail | Reusable map modes, tracking status, contact actions, instructions, and proof context are present. It remains a high-risk overlay screen. | High: audit safe-area/keyboard behavior for controls over the map at short viewport heights. |
-| Local Delivery route | Full-screen map / sheet | **Repaired.** The purpose-aware map now fills its caller rather than using a fixed 760-point backdrop; the sheet receives safe bottom clearance and keyboard-aware layout. | High: test the full-bleed map sheet across web and physical devices. |
-| Import, City-to-City, Custom Request | Wizard / form | Shared route entry and service-specific questions are present. Sticky footer and keyboard behavior have now been standardized through `BookingScreen`. | Verify every field’s return key, validation, and final action on small screens. |
-| Bills and wallet | List / detail / payment | Ledger, filters, detail, document actions, payment result, wallet, reminders, and resolution timelines are present with mock data. | Medium: audit long invoice routes/charge rows and ensure every pay state has appropriate footer clearance. |
-| Account, permissions, notifications | Settings / form | Customer-facing mock states exist but need a focused action and state audit. | Medium: make every listed action navigable or visibly disabled with explanation. |
-| Delivery summary / completed shipment | Detail | Primary status and route hierarchy plus mock proof of delivery are present. | Low: add share and accessible evidence-review flow. |
+| Startup and authentication | System / authentication | Session restoration and auth recovery routes remain present. Account recovery now hands off to the canonical OTP reset form; inline authentication errors and signed-in recovery are preserved. | Validate keyboard and recovery timing on a physical device; confirm service outcomes with the configured backend. |
+| Home | Dashboard / content | **Aligned without removing useful content.** White-first compact hierarchy retains the wordmark/header, greeting, track action, unread-notification announcement, active-shipment route/status and a shorter map preview, all four destinations, shipment rows, Account and Notifications. The wider Local Delivery and navy Custom Request pairing remains intentional. | Review rendered density and text scaling on small/large phones. |
+| Shipments | List / feed | Search, filters, status, route, loading/empty/error and detail navigation remain present; long names can wrap. | Review filter wrapping and long routes on device. |
+| Booking routes and follow-up steps | Map / draggable sheet / wizard | **Preserved and repaired.** All four service workflows retain the map behind `BookingMapDrawerFrame`; their route and subsequent form steps retain drag/expand behavior. Local Delivery retains compact/intermediate/editing/pin-adjustment sheet heights, typed-address recovery, saved places and map/search routes. Import and Intercity map selections now enforce the existing Zambia restriction. Schedule exposes `later_today`; quote/cargo labels are truthful and explicit. | Test map gestures, snap points, keyboard, short viewport and provider failure on device. Verify real quote acceptance separately. |
+| Cargo, contacts and review | Form / wizard / detail | Multiple cargo items, names, quantities, supporting documents, photos, contact entry, service-specific details, review/edit and confirmation remain intact. The shared map-backed sheet frame is retained after route entry. | Check text-scale, form validation and uploads on physical/native services. |
+| Bills, invoices and wallet | List / detail / payment | **Status mapping corrected.** Paid, unpaid, overdue, cancelled, disputed, refunded and unfamiliar API states remain distinct. Only due statuses are counted as outstanding or offered eligible pay/reminder actions; paid receipt and resolution paths remain. | Confirm backend status vocabulary and real payment/document behavior with service teams; visual review on device. |
+| Account and profile | Settings / form | Existing profile editing (name, phone, email, photo, password) remains. Account now visibly links to Security & Data, recovery and Returns history; device/data controls use the existing confirmation/integration paths. | Verify text scaling, drawer/keyboard use and service outcomes on device. |
+| Notifications and support | List / preferences / detail | Notification unread/read and mark-all-read remain; Home unread status is announced. Preference footer has bottom safe-area clearance. Support case creation/detail/timeline remains. | Test screen-reader, small device and actual push/support services separately. |
+| Live tracking and delivery/pickup | Map / detail / sheet | Shared semantic shipment colors include error states; pickup mutation failures are visible and retry-safe; live tracking again exposes delivery instructions as a local-only draft. Synthesized timelines and proof previews are clearly marked sample, not verified evidence. | Verify map overlay, pickup action feedback and system bars on device; check service-backed events/proof separately. |
+| API diagnostics | Cross-cutting | Debug logging now uses allow-listed route categories and controlled status/error metadata, excluding full URL/query, identifiers, headers/bodies, PII and raw server text. | Continue operational security review when server telemetry/configuration is finalized. |
 
-## First implemented shared repairs
+## Preservation contract
 
-This audit batch fixes four broad risks. While customer session state is restoring, the tab layout now redirects to the existing Startup screen rather than rendering nothing. All shared booking wizards now use keyboard avoidance, drag-to-dismiss behavior, persistent-action clearance, bottom safe-area padding, and accessible field labels. Home now uses a shared content inset rather than a header crowded toward the top edge or arbitrary bottom space. The new layout contract also supplies one floating-navigation clearance value to Send, Shipments, Bills, and Account, while the Local Delivery map fills its own container instead of assuming a 760-point height.
+This pass is an alignment and repair of the existing app, not a new information architecture. It retains the current screens and workflows: Local Delivery, International Imports, City-to-City and Custom Request; the purpose-aware map/provider seams; the map-backed floating drawer and its snap states; draft, cargo, contact, schedule, review and confirmation paths; invoice/payment/receipt states; profile editing; account security/data, recovery, returns, preferences, support and tracking. No booking service, profile field, destination or integration boundary was removed.
 
-## Next repair batch
+The user's current app design is the source of truth. The compact Home map still previews the active route and opens the dedicated tracking view. Route screens and subsequent booking forms still share the map-backed drawer. Existing Home service-card emphasis remains rather than being made uniform.
 
-The next screen-by-screen batch should focus on the full-bleed **Local Delivery route** screen: safe-area header offsets, sheet height under short browser/mobile viewports, keyboard interaction, zoom controls, and action-sheet clearance. After that, standardize floating navigation clearance across each tab and complete Account/notification action destinations.
+## Validation and limits
+
+- TypeScript: passed.
+- Deterministic tests: **238 Vitest tests across 70 files passed**, plus **6 startup-regression tests passed**. The standard quality command was run with the repository's default production bundle ID explicitly set because the execution environment otherwise supplied a different `EXPO_PUBLIC_APP_ID` value.
+- Lint: passed. Existing Node `MODULE_TYPELESS_PACKAGE_JSON` notices remain; no lint errors or warnings remain in source files after the unused booking import was removed.
+- Prettier: passed for the Home preservation files.
+- Web export: succeeded and emitted **82 static routes** after disabling Metro workspace-root discovery. The first attempt hit a Metro SHA-1 resolution error on generated NativeWind CSS; the retry produced the bundles but Expo printed a forced-exit shutdown warning. Treat it as a successful smoke build, not a physical-device certification.
+- Physical iOS/Android accessibility, keyboard, gestures, map overlays and actual provider/API/payment/document behavior were not verified in this pass. The app must not be described as production- or device-verified on the basis of source checks alone.

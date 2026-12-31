@@ -14,6 +14,7 @@ export function HomeServiceTile({
   title,
   subtitle,
   capacity,
+  icon,
   image,
   variant = "half",
   onPress,
@@ -29,8 +30,16 @@ export function HomeServiceTile({
   const nwcColors = useNwcColors();
   const styles = createThemedStyles_styles(nwcColors);
 
-  const accent = variant === "custom" || variant === "compactDark";
   const dark = variant === "custom";
+  const serviceNumber =
+    title === "International Imports"
+      ? "01"
+      : title === "City-to-City"
+        ? "02"
+        : title === "Local Delivery"
+          ? "03"
+          : "04";
+
   return (
     <TouchableOpacity
       accessibilityRole="button"
@@ -40,67 +49,88 @@ export function HomeServiceTile({
       activeOpacity={0.76}
       style={[minimumTouchTarget, styles.tile, styles[variant]]}
     >
-      <View style={styles.serviceNumber}>
-        <Text style={[styles.number, dark && styles.darkText]}>
-          {title === "International Imports"
-            ? "01"
-            : title === "City-to-City"
-              ? "02"
-              : title === "Local Delivery"
-                ? "03"
-                : "04"}
-        </Text>
-      </View>
-      <View style={styles.copy}>
-        <Text
-          numberOfLines={2}
-          style={[
-            styles.title,
-            variant.includes("compact") && styles.compactTitle,
-            dark && styles.darkText,
-          ]}
-        >
-          {title}
-        </Text>
-        {subtitle ? (
-          <Text
-            numberOfLines={1}
-            style={[styles.subtitle, dark && styles.darkSubtext]}
-          >
-            {subtitle}
-          </Text>
-        ) : null}
-      </View>
-      {capacity ? (
-        <Text style={[styles.capacity, dark && styles.darkSubtext]}>
-          {capacity}
-        </Text>
-      ) : null}
-      {image ? (
-        <Image
-          accessibilityIgnoresInvertColors
-          source={image}
-          contentFit="contain"
-          cachePolicy="memory-disk"
-          style={styles.thumbnail}
-        />
-      ) : null}
-      {accent ? (
-        <AppIcon
-          name="arrow-top-right"
-          size={22}
-          color={nwcColors.foreground}
-          style={
-            variant === "custom" ? styles.customIcon : styles.compactCustomIcon
-          }
-        />
+      {variant === "compact" ? (
+        <>
+          <View style={styles.compactTopRow}>
+            <Text style={styles.compactNumber}>{serviceNumber}</Text>
+            <View style={styles.compactDecor}>
+              {image ? (
+                <Image
+                  accessibilityIgnoresInvertColors
+                  source={image}
+                  contentFit="contain"
+                  cachePolicy="memory-disk"
+                  style={styles.compactThumbnail}
+                />
+              ) : (
+                <AppIcon
+                  name={icon}
+                  size={19}
+                  color={nwcColors.foreground}
+                  style={styles.compactIcon}
+                />
+              )}
+              <AppIcon
+                name="arrow-top-right"
+                size={15}
+                color={nwcColors.info}
+              />
+            </View>
+          </View>
+          <View style={styles.compactCopy}>
+            <Text style={styles.compactTitle}>{title}</Text>
+            {subtitle ? (
+              <Text style={styles.compactSubtitle}>{subtitle}</Text>
+            ) : null}
+            {capacity ? (
+              <Text style={styles.compactSubtitle}>{capacity}</Text>
+            ) : null}
+          </View>
+        </>
       ) : (
-        <AppIcon
-          name="arrow-top-right"
-          size={22}
-          color={nwcColors.foreground}
-          style={styles.vehicleIcon}
-        />
+        <>
+          <View style={[styles.serviceNumber, dark && styles.customNumber]}>
+            <Text style={[styles.number, dark && styles.darkText]}>
+              {serviceNumber}
+            </Text>
+          </View>
+          <View style={styles.copy}>
+            <Text
+              style={[
+                styles.title,
+                dark && styles.darkText,
+                dark && styles.customTitle,
+              ]}
+            >
+              {title}
+            </Text>
+            {subtitle ? (
+              <Text style={[styles.subtitle, dark && styles.darkSubtext]}>
+                {subtitle}
+              </Text>
+            ) : null}
+            {capacity ? (
+              <Text style={[styles.capacity, dark && styles.darkSubtext]}>
+                {capacity}
+              </Text>
+            ) : null}
+          </View>
+          {image ? (
+            <Image
+              accessibilityIgnoresInvertColors
+              source={image}
+              contentFit="contain"
+              cachePolicy="memory-disk"
+              style={styles.thumbnail}
+            />
+          ) : null}
+          <AppIcon
+            name="arrow-top-right"
+            size={22}
+            color={dark ? nwcColors.primary : nwcColors.foreground}
+            style={dark ? styles.customIcon : undefined}
+          />
+        </>
       )}
     </TouchableOpacity>
   );
@@ -121,11 +151,11 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
     thumbnail: { width: 54, height: 50 },
     tile: {
-      paddingVertical: 18,
+      paddingVertical: 14,
       borderBottomWidth: 1,
       flexDirection: "row",
       alignItems: "center",
-      gap: 14,
+      gap: 12,
       position: "relative",
       overflow: "visible",
       borderRadius: 0,
@@ -135,66 +165,122 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       borderColor: nwcColors.border,
       justifyContent: "flex-start",
     },
-    half: { width: "100%", minHeight: 100 },
-    wide: { width: "100%", minHeight: 100 },
-    custom: {
-      width: "100%",
-      minHeight: 100,
-      backgroundColor: nwcColors.background,
+    half: { width: "100%", minHeight: 80 },
+    wide: {
+      width: "60%",
+      minHeight: 98,
+      padding: 10,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderBottomWidth: 1,
       borderColor: nwcColors.border,
+      backgroundColor: nwcColors.surface,
+    },
+    custom: {
+      width: "36%",
+      minHeight: 98,
+      padding: 10,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderBottomWidth: 1,
+      borderColor: nwcColors.brandNavy,
+      backgroundColor: nwcColors.brandNavy,
+      flexDirection: "column",
+      alignItems: "stretch",
+      justifyContent: "space-between",
+      gap: 4,
     },
     compact: {
-      paddingVertical: 18,
-      width: "100%",
-      minHeight: 100,
-      borderRadius: 0,
-      padding: 0,
+      width: "48%",
+      minHeight: 122,
+      padding: 12,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderBottomWidth: 1,
+      borderColor: nwcColors.border,
+      backgroundColor: nwcColors.surface,
+      flexDirection: "column",
+      alignItems: "stretch",
+      justifyContent: "space-between",
+      gap: 8,
     },
     compactDark: {
-      paddingVertical: 18,
+      paddingVertical: 14,
       width: "100%",
-      minHeight: 100,
+      minHeight: 80,
       borderRadius: 0,
       padding: 0,
       backgroundColor: nwcColors.background,
       borderColor: nwcColors.border,
     },
-    copy: { flex: 1, maxWidth: "100%", gap: 4 },
-    title: {
-      color: nwcColors.foreground,
-      fontSize: 18,
-      lineHeight: 25,
-      fontFamily: "Poppins_600SemiBold",
-      letterSpacing: -0.4,
+    compactTopRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 6,
     },
-    compactTitle: { fontSize: 18, lineHeight: 25 },
-    subtitle: {
+    compactNumber: {
       color: nwcColors.muted,
-      fontSize: 12,
-      lineHeight: 18,
+      fontSize: 11,
+      lineHeight: 16,
+      fontFamily: "Poppins_500Medium",
+    },
+    compactDecor: { flexDirection: "row", alignItems: "center", gap: 6 },
+    compactThumbnail: { width: 36, height: 34 },
+    compactIcon: {
+      width: 34,
+      height: 34,
+      textAlign: "center",
+      textAlignVertical: "center",
+      borderRadius: 10,
+      overflow: "hidden",
+      backgroundColor: nwcColors.surfaceRaised,
+    },
+    compactCopy: { minWidth: 0, gap: 2 },
+    compactTitle: {
+      flexShrink: 1,
+      flexWrap: "wrap",
+      color: nwcColors.foreground,
+      fontSize: 14,
+      lineHeight: 20,
+      fontFamily: "Poppins_600SemiBold",
+      letterSpacing: -0.2,
+    },
+    compactSubtitle: {
+      flexShrink: 1,
+      flexWrap: "wrap",
+      color: nwcColors.muted,
+      fontSize: 10,
+      lineHeight: 15,
+      fontFamily: "Poppins_500Medium",
+    },
+    copy: { flex: 1, minWidth: 0, gap: 3 },
+    customNumber: { width: "100%" },
+    customTitle: { fontSize: 13, lineHeight: 18 },
+    title: {
+      flexShrink: 1,
+      flexWrap: "wrap",
+      color: nwcColors.foreground,
+      fontSize: 16,
+      lineHeight: 22,
+      fontFamily: "Poppins_600SemiBold",
+      letterSpacing: -0.3,
+    },
+    subtitle: {
+      flexShrink: 1,
+      flexWrap: "wrap",
+      color: nwcColors.muted,
+      fontSize: 11,
+      lineHeight: 16,
       fontFamily: "Poppins_500Medium",
     },
     capacity: {
-      position: "absolute",
-      left: 44,
-      bottom: 4,
       color: nwcColors.foreground,
       fontSize: 10,
       lineHeight: 14,
       fontFamily: "Poppins_600SemiBold",
     },
-    darkText: { color: nwcColors.foreground },
-    darkSubtext: { color: nwcColors.muted },
-    vehicleIcon: { position: "relative", right: 0, bottom: 0, opacity: 0.94 },
-    vehicleImage: {
-      position: "absolute",
-      right: -10,
-      bottom: -3,
-      height: 84,
-      width: 112,
-    },
-    wideVehicleImage: { right: -30, bottom: -10, height: 128, width: 166 },
-    compactVehicleImage: { right: -6, bottom: -6, width: 78, height: 58 },
-    customIcon: { position: "relative", right: 0, bottom: 0 },
-    compactCustomIcon: { position: "relative", right: 0, bottom: 0 },
+    darkText: { color: nwcColors.white },
+    darkSubtext: { color: nwcColors.surfaceRaised },
+    customIcon: { alignSelf: "flex-end" },
   });

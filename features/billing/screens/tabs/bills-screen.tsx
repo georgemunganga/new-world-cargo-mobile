@@ -22,6 +22,9 @@ import {
   calculateDisplayOutstandingBalance,
   filterDisplayInvoices,
   invoiceReminderLabel,
+  isInvoiceOverdue,
+  invoiceStatusPresentation,
+  isInvoicePayable,
   type BillingDisplayInvoice,
 } from "@/lib/domain/billing";
 
@@ -57,10 +60,13 @@ export default function BillsScreen() {
   const recent = visibleInvoices.slice(0, 3);
   const older = visibleInvoices.slice(3);
   const outstanding = calculateDisplayOutstandingBalance(invoices);
+  const outstandingCount = invoices.filter((invoice) =>
+    isInvoicePayable(invoice.status),
+  ).length;
   const outstandingLabel = formatAggregateAmount(
     outstanding,
     invoices
-      .filter((invoice) => invoice.status === "unpaid")
+      .filter((invoice) => isInvoicePayable(invoice.status))
       .map((invoice) => invoice.amount),
   );
   const walletLabel = formatAggregateAmount(
@@ -118,7 +124,13 @@ export default function BillsScreen() {
             />
           </View>
           <BillBalancePanel
-            label={outstanding ? "Outstanding balance" : "All bills paid"}
+            label={
+              outstanding
+                ? "Outstanding balance"
+                : invoices.length
+                  ? "No outstanding balance"
+                  : "No bills to pay"
+            }
             amount={
               outstanding
                 ? outstandingLabel
@@ -130,14 +142,18 @@ export default function BillsScreen() {
             detail={
               outstanding
                 ? "Review an invoice to see charges or pay."
-                : "Your paid receipts are ready when you need them."
+                : invoices.length
+                  ? "No invoices currently need payment. Check each invoice status for details."
+                  : "Your invoice balance will appear here when available."
             }
           >
             <StatusBadge
               label={
-                outstanding
-                  ? `${invoices.filter((invoice) => invoice.status === "unpaid").length} due`
-                  : "Up to date"
+              outstanding
+                  ? `${outstandingCount} outstanding`
+                  : invoices.length
+                    ? "No outstanding amount"
+                    : "Up to date"
               }
               tone={outstanding ? "warning" : "success"}
             />
@@ -329,7 +345,17 @@ export function InvoiceSection({
         <Text style={styles.shown}>{invoices.length} shown</Text>
       </View>
       <Card style={styles.ledger}>
-        {invoices.map((invoice, index) => (
+        {invoices.map((invoice, index) => {
+          const statusPresentation = invoiceStatusPresentation(invoice.status);
+          const dateLabel =
+            invoice.status === "paid"
+              ? `Paid ${invoice.paidAt ?? "Confirmed"}`
+              : isInvoicePayable(invoice.status)
+                ? isInvoiceOverdue(invoice.status)
+                  ? `Overdue · was due ${invoice.dueAt ?? "date to confirm"}`
+                  : `Due ${invoice.dueAt ?? "date to confirm"}`
+                : statusPresentation.label;
+          return (
           <TouchableOpacity
             key={invoice.id}
             accessibilityRole="button"
@@ -363,17 +389,14 @@ export function InvoiceSection({
                   {invoice.shipmentLabel}
                 </Text>
                 <StatusBadge
-                  label={invoice.status === "paid" ? "Paid" : "Due"}
-                  tone={invoice.status === "paid" ? "success" : "warning"}
+                  label={statusPresentation.label}
+                  tone={statusPresentation.tone}
                 />
               </View>
               <Text numberOfLines={1} style={styles.invoiceMeta}>
-                {invoice.reference} ·{" "}
-                {invoice.status === "paid"
-                  ? `Paid ${invoice.paidAt}`
-                  : `Due ${invoice.dueAt}`}
+                {invoice.reference} · {dateLabel}
               </Text>
-              {invoice.status === "unpaid" && reminders[invoice.id] ? (
+              {isInvoicePayable(invoice.status) && reminders[invoice.id] ? (
                 <View style={styles.reminder}>
                   <AppIcon
                     name="bell-outline"
@@ -391,7 +414,8 @@ export function InvoiceSection({
               <AppIcon name="chevron-right" size={19} color={nwcColors.muted} />
             </View>
           </TouchableOpacity>
-        ))}
+          );
+        })}
       </Card>
     </View>
   );

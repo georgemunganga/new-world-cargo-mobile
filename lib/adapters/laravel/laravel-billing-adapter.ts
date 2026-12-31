@@ -26,7 +26,7 @@ type LaravelInvoiceResponse = {
   shipment_label?: string;
   route?: string | { origin?: string | null; destination?: string | null };
   route_label?: string;
-  status?: CustomerInvoice["status"];
+  status?: string;
   total?: PortalMoney;
   amount?: Money | string | number;
   amount_value?: number | string;
@@ -77,9 +77,16 @@ function routeLabel(route: LaravelInvoiceResponse["route"], fallback?: string) {
   return fallback || "Route to confirm";
 }
 
-function mapInvoice(raw: LaravelInvoiceResponse): CustomerInvoice {
+export function mapLaravelInvoice(raw: LaravelInvoiceResponse): CustomerInvoice {
   const currency = raw.currency_code ?? raw.currency ?? raw.total?.currency ?? (typeof raw.amount === "object" && "currencyCode" in raw.amount ? raw.amount.currencyCode : undefined) ?? "ZMW";
   const amount = moneyFrom(raw.total ?? raw.amount ?? raw.formatted_amount, raw.amount_value, currency);
+  const rawStatus = raw.status?.trim();
+  const normalizedStatus = rawStatus?.toLowerCase().replace(/[\s-]+/g, "_");
+  const knownStatuses = ["unpaid", "paid", "overdue", "cancelled", "canceled", "disputed", "refunded"];
+  const status =
+    rawStatus && normalizedStatus && knownStatuses.includes(normalizedStatus)
+      ? normalizedStatus
+      : rawStatus || "unpaid";
   return {
     id: String(raw.id ?? raw.reference ?? ""),
     reference: String(raw.reference ?? raw.invoiceNumber ?? raw.id ?? "Invoice"),
@@ -87,7 +94,7 @@ function mapInvoice(raw: LaravelInvoiceResponse): CustomerInvoice {
     description: raw.description ?? "Cargo invoice",
     shipmentLabel: raw.shipmentLabel ?? raw.shipment_label ?? raw.shipmentCode ?? raw.shipment_code ?? "Cargo shipment",
     route: routeLabel(raw.route, raw.route_label),
-    status: raw.status ?? "unpaid",
+    status,
     amount,
     currencyDetail: raw.currencyDetail,
     issuedAt: raw.issuedAt ?? raw.issued_at,
@@ -106,10 +113,10 @@ function mapInvoice(raw: LaravelInvoiceResponse): CustomerInvoice {
 export const laravelBillingRepository: BillingRepository = {
   async listInvoices() {
     const response = await apiClient.get<{ data: LaravelInvoiceResponse[] }>("/api/v1/invoices");
-    return response.data.map(mapInvoice);
+    return response.data.map(mapLaravelInvoice);
   },
   async getInvoice(id) {
     const response = await apiClient.get<{ data: LaravelInvoiceResponse }>(`/api/v1/invoices/${encodeURIComponent(id)}`);
-    return mapInvoice(response.data);
+    return mapLaravelInvoice(response.data);
   },
 };

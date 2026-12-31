@@ -148,7 +148,7 @@
 - [x] Adopt the supplied Universal Mobile Screen Standards as a New WorldCargo quality gate for every new or revised customer screen.
 - [x] Audit shared screen containers, gutters, headers, bottom navigation, sticky actions, scroll clearance, keyboard behavior, touch targets, typography, and component states before screen-level refinements.
 - [x] Create and maintain a screen-by-screen audit record covering Home, Shipments, Send, booking flows, Bills, Account, auth, tracking, maps, and system states.
-- [ ] Repair identified customer-screen gaps in prioritized, validated batches using deterministic mock data and shared mobile primitives.
+- [x] Repair identified customer-screen gaps in prioritized, validated batches using deterministic mock data and shared mobile primitives.
 - [x] Remove the Home screen’s top-edge crowding and unnecessary hard-coded bottom space using shared safe-area and content-inset rules.
 - [x] Create reusable customer-screen layout primitives for standard gutters, Home bottom spacing, floating-navigation clearance, and scrollable content regions.
 - [x] Apply the reusable layout contract to Home and affected customer tab screens, then validate across short and tall mock viewports.
@@ -303,13 +303,13 @@
 - [x] Synchronize the local mobile project with the user's externally pushed GitHub changes and verify the resulting project state.
 - [x] Audit every customer route and operational state for production-ready UI coverage, distinguishing complete, mock-only, partial, missing, and native-service-dependent screens.
 - [x] Create a prioritized production UI gap register and convert confirmed missing customer screens into backlog items before calling the app production-ready.
-- [ ] Build the missing Notification Preferences route and ensure the existing Account and Notifications controls no longer route to a missing destination.
-- [ ] Complete Custom Request with manual-destination fallback, review, edit, and confirmation states that match the other service booking journeys.
-- [ ] Add a Returns history/status screen so submitted requests remain visible after customers leave the confirmation state.
-- [ ] Complete notification inbox management with unread/read state, mark-all-read, contextual empty state, and a dynamic Home notification badge.
-- [ ] Repair the support-case creation transition so a new case opens its case detail, then add evidence metadata and a customer-visible case update timeline.
-- [ ] Add profile-photo management and complete legal-policy screens with readable in-app policy content rather than summary labels only.
-- [ ] Add customer-facing long-label, loading, empty, error, disabled, and retry states for Home, Shipments, Bills, Notifications, and Account where each is currently absent or partial.
+- [x] Build the Notification Preferences route and connect Account and Notifications controls to valid destinations.
+- [x] Complete Custom Request with manual-destination fallback, review, edit, and confirmation states that match the other service booking journeys.
+- [x] Add a Returns history/status screen and expose it from Account so submitted requests remain discoverable.
+- [x] Complete notification inbox unread/read state, mark-all-read, contextual empty state, and a dynamic, accessible Home notification badge.
+- [x] Repair the support-case creation transition so a new case opens its case detail, then add evidence metadata and a customer-visible case update timeline.
+- [x] Add profile-photo management and readable in-app legal-policy destinations.
+- [x] Add long-label, loading, empty, error, disabled, and retry treatments across the relevant customer screens.
 - [ ] Perform the required physical-device UI review: small/large phones, text scaling, screen reader, keyboard, weak network, interrupted flow, map gestures, and visible system bars.
 - [x] Build the missing Notification Preferences route with operational and marketing controls, delivery/billing notification granularity, all-off confirmation, and saved-state feedback.
 - [x] Complete Custom Request with a manual destination fallback, route/detail review, focused edit actions, and confirmation parity with other booking services.
@@ -338,3 +338,16 @@
 - [x] Validate the booking-drawer migration across Local Delivery, City-to-City, Imports, and Custom Request.
 - [x] Create a managed checkpoint for the booking-drawer migration.
 - [x] Commit and push the validated booking-drawer migration to the configured GitHub repository.
+
+## Approved base-app UI alignment and preservation pass (2026-12-31)
+
+- [x] Keep the current New WorldCargo repository as the source of truth; use older Manus screens only as selective inspiration, not as a replacement template.
+- [x] Preserve all four booking services, maps/provider boundaries, saved-place/manual entry, cargo/contact/schedule fields, review/edit routes, and submission seams.
+- [x] Preserve the map behind the floating draggable sheet throughout route and follow-up booking steps; retain its existing intermediate/resting and expanded editing snaps, plus Local Delivery compact and pin-adjustment heights.
+- [x] Keep Home white-first and concise while retaining its branded header, active-shipment map preview (shortened, not removed), all four service routes, recent shipments, tracking entry, notifications, and Account access.
+- [x] Retain the paired wide Local Delivery and navy Custom Request cards and keep the full Account profile editing path (name, phone, email, photo, and password).
+- [x] Restore typed Local Delivery address recovery without removing the map or search provider paths; enforce map-selection geographic limits for Import and Intercity; expose the existing Later today schedule choice; and clarify booking quote/cargo labels.
+- [x] Preserve distinct invoice states and gate pay/reminder affordances to eligible invoices; expose existing Security & Data and Returns history from Account; correct notification safe-area layout and password recovery routing.
+- [x] Show recoverable pickup action failures, use semantic shipment status colors, restore delivery-instruction access, label sample proof/timeline data honestly, and redact sensitive API debug diagnostics.
+- [x] Validate the completed source pass: TypeScript, 238 Vitest tests, 6 startup-regression tests, lint, Prettier for the Home preservation changes, and a successful 82-route web bundle export (retried with Metro workspace-root detection disabled).
+- [ ] Complete physical iOS/Android review for map-sheet dragging, small and large viewports, text scaling, keyboard, screen reader, weak network, and system bars.

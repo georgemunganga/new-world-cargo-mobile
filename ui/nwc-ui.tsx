@@ -230,7 +230,7 @@ export function StatusBadge({
   icon,
 }: {
   label: string;
-  tone?: "neutral" | "info" | "success" | "warning";
+  tone?: "neutral" | "info" | "success" | "warning" | "error";
   icon?: AppIconName;
 }) {
   const nwcColors = useNwcColors();
@@ -249,6 +249,10 @@ export function StatusBadge({
     warning: {
       backgroundColor: nwcColors.surfaceRaised,
       color: nwcColors.warning,
+    },
+    error: {
+      backgroundColor: nwcColors.surfaceRaised,
+      color: nwcColors.error,
     },
   }[tone];
   return (

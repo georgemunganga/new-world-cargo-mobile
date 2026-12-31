@@ -21,6 +21,38 @@ const DEFAULT_TIMEOUT_MS = 15000;
 const CSRF_COOKIE_NAME = "nwc_csrf";
 const CSRF_HEADER_NAME = "X-CSRF-Token";
 const DEBUG_API = process.env.NODE_ENV !== "production" && process.env.EXPO_PUBLIC_DEBUG_API !== "0";
+const SAFE_API_PATH_SEGMENTS = new Set([
+  "api", "health", "healthz", "auth", "login", "logout", "register", "password", "reset", "forgot", "verify", "otp", "session",
+  "shipments", "shipment", "tracking", "public", "users", "user", "profile", "account", "addresses", "address", "contacts", "contact",
+  "recipients", "recipient", "quotes", "quote", "pricing", "rates", "invoices", "invoice", "bills", "payments", "payment",
+  "notifications", "notification", "support", "files", "file", "content", "search", "places", "autocomplete", "countries", "cities",
+  "settings", "preferences", "status", "cancel", "confirm", "bookings", "booking", "items", "parcels", "events", "history", "messages",
+]);
+
+function safeApiMethod(method: string) {
+  const normalized = method.toUpperCase();
+  return ["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"].includes(normalized) ? normalized : "OTHER";
+}
+
+function apiPathCategory(url: string) {
+  let pathname: string;
+  try {
+    pathname = new URL(url, "http://nwc.invalid").pathname;
+  } catch {
+    return "/[path]";
+  }
+
+  const segments = pathname.split("/").filter(Boolean).map((segment) => {
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(segment).toLowerCase();
+    } catch {
+      return ":param";
+    }
+    return SAFE_API_PATH_SEGMENTS.has(decoded) || /^v\d+$/.test(decoded) ? decoded : ":param";
+  });
+  return `/${segments.join("/")}`;
+}
 
 function joinUrl(baseUrl: string, endpoint: string) {
   if (/^https?:\/\//i.test(endpoint)) return endpoint;
@@ -60,32 +92,23 @@ function logApiActivity(
   event: "request" | "response" | "error",
   details: {
     method: string;
-    url: string;
-    auth: boolean;
-    hasBearer?: boolean;
-    hasCsrf?: boolean;
+    pathCategory: string;
     status?: number;
     durationMs?: number;
     code?: string;
-    requestId?: string;
-    message?: string;
   },
 ) {
   if (!DEBUG_API) return;
   const prefix = event === "request" ? "→" : event === "response" ? "←" : "×";
   const summary = [
     `[NWC API] ${prefix}`,
-    details.method,
-    details.url,
+    safeApiMethod(details.method),
+    details.pathCategory,
     details.status ? `status=${details.status}` : "",
-    `auth=${details.auth ? "yes" : "no"}`,
-    details.hasBearer === undefined ? "" : `bearer=${details.hasBearer ? "yes" : "no"}`,
-    details.hasCsrf === undefined ? "" : `csrf=${details.hasCsrf ? "yes" : "no"}`,
     details.code ? `code=${details.code}` : "",
-    details.requestId ? `requestId=${details.requestId}` : "",
     details.durationMs === undefined ? "" : `${details.durationMs}ms`,
   ].filter(Boolean).join(" ");
-  if (event === "error") console.warn(summary, details.message ?? "");
+  if (event === "error") console.warn(summary);
   else console.log(summary);
 }
 
@@ -147,10 +170,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
 
     logApiActivity("request", {
       method,
-      url,
-      auth: requiresAuth,
-      hasBearer: !!headers.Authorization,
-      hasCsrf: !!headers[CSRF_HEADER_NAME],
+      pathCategory: apiPathCategory(url),
     });
 
     try {
@@ -172,13 +192,10 @@ export function createApiClient(options: ApiClientOptions = {}) {
         });
         logApiActivity("error", {
           method,
-          url,
-          auth: requiresAuth,
+          pathCategory: apiPathCategory(url),
           status: response.status,
           durationMs,
           code: error.code,
-          requestId: details.requestId,
-          message: error.message,
         });
         if (error.code === "UNAUTHENTICATED" && requestOptions.auth !== false) notifySessionExpired(error);
         throw error;
@@ -186,11 +203,9 @@ export function createApiClient(options: ApiClientOptions = {}) {
 
       logApiActivity("response", {
         method,
-        url,
-        auth: requiresAuth,
+        pathCategory: apiPathCategory(url),
         status: response.status,
         durationMs,
-        requestId: response.headers.get("x-request-id") ?? response.headers.get("x-correlation-id") ?? undefined,
       });
       if (response.status === 204) return undefined as T;
       const contentType = response.headers.get("content-type") ?? "";
@@ -199,10 +214,10 @@ export function createApiClient(options: ApiClientOptions = {}) {
     } catch (error) {
       if (error instanceof MobileApiError) throw error;
       if (error && typeof error === "object" && "name" in error && error.name === "AbortError") {
-        logApiActivity("error", { method, url, auth: requiresAuth, durationMs: Date.now() - startedAt, code: "TIMEOUT", message: "Request timed out." });
+        logApiActivity("error", { method, pathCategory: apiPathCategory(url), durationMs: Date.now() - startedAt, code: "TIMEOUT" });
         throw new MobileApiError("TIMEOUT", "The request took too long. Please try again.", { retryable: true });
       }
-      logApiActivity("error", { method, url, auth: requiresAuth, durationMs: Date.now() - startedAt, code: "NETWORK_UNAVAILABLE", message: error instanceof Error ? error.message : "Network request failed." });
+      logApiActivity("error", { method, pathCategory: apiPathCategory(url), durationMs: Date.now() - startedAt, code: "NETWORK_UNAVAILABLE" });
       throw new MobileApiError("NETWORK_UNAVAILABLE", "We could not reach Newworld Cargo. Check your connection and try again.", { retryable: true });
     } finally {
       clearTimeout(timeout);

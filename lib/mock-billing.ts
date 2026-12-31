@@ -4,6 +4,7 @@ import {
   filterDisplayInvoices,
   formatKwacha,
   invoiceReminderLabel,
+  isInvoicePayable,
   paymentMethodDetail as domainPaymentMethodDetail,
   paymentMethodIcon,
   paymentMethodLabel as domainPaymentMethodLabel,
@@ -50,6 +51,6 @@ export function paymentMethodDetail(method: MockPaymentMethod, walletBalance: nu
 export function getDefaultPaymentMethod(methods: MockSavedPaymentMethod[]) { return methods.find((item) => item.isDefault) ?? methods[0]; }
 export const formatMockKwacha = formatKwacha;
 export const canPayWithMockWallet = canPayWithDisplayWallet;
-export function mockReminderLabel(invoice: MockInvoice) { if (invoice.status === "paid") return undefined; return invoice.dueAt === "1 Sep 2026" ? "Due today" : invoiceReminderLabel(invoice); }
+export function mockReminderLabel(invoice: MockInvoice) { if (!isInvoicePayable(invoice.status)) return undefined; if (invoice.status === "overdue") return invoiceReminderLabel(invoice); return invoice.dueAt === "1 Sep 2026" ? "Due today" : invoiceReminderLabel(invoice); }
 
 export const mockPaymentPresentation = paymentPresentation;

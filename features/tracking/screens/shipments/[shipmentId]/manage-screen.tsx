@@ -100,7 +100,7 @@ export default function ShipmentManagementScreen() {
                   shipment.statusLabel ??
                   statusPresentation[shipment.status].label
                 }
-                tone="info"
+                tone={statusPresentation[shipment.status].tone}
               />
             </View>
             <Text style={styles.summaryTitle}>

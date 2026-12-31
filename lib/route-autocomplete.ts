@@ -322,6 +322,8 @@ export function routeSuggestionToAddress(suggestion: RouteSuggestion): Address {
   return {
     label: suggestion.label,
     branchId: suggestion.branchId,
+    country: suggestion.country,
+    countryCode: suggestion.countryCode,
     city: suggestion.city,
     cityDistrict: suggestion.cityDistrict,
     area: suggestion.area,

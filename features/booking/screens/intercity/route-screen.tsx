@@ -4,6 +4,7 @@ import { useAppToast } from "@/ui/app-toast";
 import { locationService } from "@/lib/services/device/location-service";
 import { routeSuggestionToAddress } from "@/lib/route-autocomplete";
 import { router } from "expo-router";
+import { routeAddressRestrictionMessage } from "@/lib/booking-route-address";
 import { BookingMapRouteShell } from "@/features/booking/components/booking-map-route-shell";
 import { RouteEntryCard } from "@/features/booking/components/route-entry-card";
 import { intercitySteps } from "@/lib/service-booking";
@@ -140,6 +141,15 @@ export default function IntercityRouteScreen() {
           target={target}
           onClose={() => setTarget(null)}
           onConfirm={(address) => {
+            const restriction = routeAddressRestrictionMessage(
+              "intercity",
+              target === "pickup" ? "from" : "to",
+              address,
+            );
+            if (restriction) {
+              toast.error(restriction);
+              return;
+            }
             updateIntercityDraft(
               target === "pickup"
                 ? {

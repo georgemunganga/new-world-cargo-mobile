@@ -12,7 +12,12 @@ import { router, useLocalSearchParams, type Href } from "expo-router";
 
 import { AppIcon } from "@/ui/app-icon";
 import { IconButton, PrimaryButton, Screen, StatusBadge } from "@/ui/nwc-ui";
-import { invoiceReminderLabel } from "@/lib/domain/billing";
+import {
+  invoiceReminderLabel,
+  isInvoiceOverdue,
+  invoiceStatusPresentation,
+  isInvoicePayable,
+} from "@/lib/domain/billing";
 
 import { useCustomerBillingAccount } from "@/stores/customer-billing-account";
 import { useSupportCases } from "@/lib/use-cases/use-support-cases";
@@ -59,6 +64,8 @@ export default function InvoiceDetailScreen() {
       </Screen>
     );
   const reminderOn = Boolean(reminders[invoice.id]);
+  const statusPresentation = invoiceStatusPresentation(invoice.status);
+  const payable = isInvoicePayable(invoice.status);
   const pay = () => {
     selectInvoice(invoice.id);
     router.push("/bills/payment" as Href);
@@ -122,23 +129,25 @@ export default function InvoiceDetailScreen() {
                 <Text style={styles.summaryRoute}>{invoice.route}</Text>
               </View>
               <StatusBadge
-                label={invoice.status === "paid" ? "Paid" : "Due"}
-                tone={invoice.status === "paid" ? "success" : "warning"}
+                label={statusPresentation.label}
+                tone={statusPresentation.tone}
               />
             </View>
             <View style={styles.dates}>
               <DateCell label="Issued" value={invoice.issuedAt} />
-              <DateCell
-                label={invoice.status === "paid" ? "Paid on" : "Due on"}
-                value={
-                  invoice.status === "paid"
-                    ? (invoice.paidAt ?? "Confirmed")
-                    : (invoice.dueAt ?? "To confirm")
-                }
-              />
+              {invoice.status === "paid" ? (
+                <DateCell label="Paid on" value={invoice.paidAt ?? "Confirmed"} />
+              ) : payable ? (
+                <DateCell
+                  label={isInvoiceOverdue(invoice.status) ? "Overdue since" : "Due on"}
+                  value={invoice.dueAt ?? "To confirm"}
+                />
+              ) : (
+                <DateCell label="Status" value={statusPresentation.label} />
+              )}
             </View>
           </View>
-          {invoice.status === "unpaid" ? (
+          {payable ? (
             <TouchableOpacity
               accessibilityRole="switch"
               accessibilityState={{ checked: reminderOn }}
@@ -159,7 +168,13 @@ export default function InvoiceDetailScreen() {
               </View>
               <View style={styles.reminderCopy}>
                 <Text style={styles.reminderTitle}>
-                  {reminderOn ? "Due reminder is on" : "Get a due reminder"}
+                  {reminderOn
+                    ? isInvoiceOverdue(invoice.status)
+                      ? "Overdue reminder is on"
+                      : "Due reminder is on"
+                    : isInvoiceOverdue(invoice.status)
+                      ? "Get an overdue reminder"
+                      : "Get a due reminder"}
                 </Text>
                 <Text style={styles.reminderDetail}>
                   {reminderOn
@@ -203,7 +218,7 @@ export default function InvoiceDetailScreen() {
           <View
             style={[
               styles.context,
-              invoice.status === "paid"
+              invoice.status === "paid" || !payable
                 ? styles.contextPaid
                 : styles.contextDue,
             ]}
@@ -212,25 +227,31 @@ export default function InvoiceDetailScreen() {
               name={
                 invoice.status === "paid"
                   ? "check-circle-outline"
+                  : invoice.status === "disputed"
+                    ? "message-question-outline"
+                    : !payable
+                      ? "information-outline"
                   : "alert-circle-outline"
               }
               size={19}
               color={
                 invoice.status === "paid"
                   ? nwcColors.success
-                  : nwcColors.warning
+                  : invoice.status === "disputed"
+                    ? nwcColors.info
+                    : !payable
+                      ? nwcColors.muted
+                      : nwcColors.warning
               }
             />
             <View style={styles.contextCopy}>
               <Text style={styles.contextTitle}>
-                {invoice.status === "paid"
-                  ? "Payment received"
-                  : "Payment still due"}
+                {statusPresentation.contextTitle}
               </Text>
               <Text style={styles.contextDetail}>
                 {invoice.status === "paid"
                   ? `${invoice.paymentMethod ?? "Payment"}. Your receipt is ready for your records.`
-                  : "Review the charges and choose a payment method when ready."}
+                  : statusPresentation.contextDetail}
               </Text>
             </View>
           </View>
@@ -256,7 +277,7 @@ export default function InvoiceDetailScreen() {
               />
             ) : null}
           </View>
-          {invoice.status === "unpaid" ? (
+          {payable ? (
             <View style={styles.bottomActions}>
               <PrimaryButton
                 label={`Pay ${invoice.amount}`}
@@ -280,13 +301,13 @@ export default function InvoiceDetailScreen() {
                 </Text>
               </TouchableOpacity>
             </View>
-          ) : (
+          ) : invoice.status === "paid" ? (
             <PrimaryButton
               label="View receipt"
               icon="receipt-text-outline"
               onPress={() => router.push("/bills/receipt" as Href)}
             />
-          )}
+          ) : null}
         </ScrollView>
       </View>
     </Screen>

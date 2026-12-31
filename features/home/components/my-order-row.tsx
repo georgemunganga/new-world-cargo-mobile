@@ -17,6 +17,7 @@ export function MyOrderRow({
   const styles = createThemedStyles_styles(nwcColors);
 
   const status = statusPresentation[shipment.status];
+  const statusLabel = shipment.statusLabel || status.label;
   const statusIcon: AppIconName = status.icon as AppIconName;
   const colors =
     status.tone === "success"
@@ -41,7 +42,7 @@ export function MyOrderRow({
     <TouchableOpacity
       accessibilityRole="button"
       accessibilityLabel={`Open shipment ${shipment.reference}`}
-      accessibilityHint={`${status.label}. ${shipment.pickup.city} to ${shipment.destination.city}`}
+      accessibilityHint={`${statusLabel}. ${shipment.pickup.city} to ${shipment.destination.city}`}
       onPress={onPress}
       activeOpacity={0.72}
       style={[styles.row, minimumTouchTarget]}
@@ -67,24 +68,19 @@ export function MyOrderRow({
         </View>
       </View>
       <View style={styles.copy}>
-        <Text
-          numberOfLines={1}
-          style={styles.route}
-        >{`${shipment.pickup.city} → ${shipment.destination.city}`}</Text>
-        <Text
-          numberOfLines={1}
-          style={styles.reference}
-        >{`Order ${shipment.reference.replace("NWC-", "NT-")}`}</Text>
+        <Text style={styles.route}>
+          {shipment.pickup.city} → {shipment.destination.city}
+        </Text>
+        <Text style={styles.reference}>
+          Order {shipment.reference.replace("NWC-", "NT-")}
+        </Text>
       </View>
       <View
         style={[styles.status, { backgroundColor: colors.backgroundColor }]}
       >
         <AppIcon name={statusIcon} size={12} color={colors.color} />
-        <Text
-          numberOfLines={1}
-          style={[styles.statusText, { color: colors.color }]}
-        >
-          {status.label}
+        <Text style={[styles.statusText, { color: colors.color }]}>
+          {statusLabel}
         </Text>
       </View>
     </TouchableOpacity>
@@ -93,20 +89,24 @@ export function MyOrderRow({
 
 const createThemedStyles_styles = (nwcColors: NwcPalette) =>
   StyleSheet.create({
-    title: { fontSize: 16, lineHeight: 24 },
     row: {
       borderRadius: 0,
       borderWidth: 0,
       backgroundColor: nwcColors.background,
-      minHeight: 75,
+      minHeight: 68,
       flexDirection: "row",
-      alignItems: "center",
-      gap: 10,
+      alignItems: "flex-start",
+      gap: 9,
       borderBottomWidth: 1,
       borderBottomColor: nwcColors.border,
-      paddingVertical: 20,
+      paddingVertical: 14,
     },
-    routeMarks: { flexDirection: "row", alignItems: "center", gap: 4 },
+    routeMarks: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      paddingTop: 2,
+    },
     countryMark: {
       height: 28,
       minWidth: 28,
@@ -128,28 +128,40 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
     copy: { flex: 1, minWidth: 0, gap: 1 },
     route: {
+      minWidth: 0,
+      flexShrink: 1,
+      flexWrap: "wrap",
       color: nwcColors.foreground,
-      fontSize: 13,
-      lineHeight: 18,
+      fontSize: 12,
+      lineHeight: 17,
       fontFamily: "Poppins_600SemiBold",
     },
     reference: {
+      minWidth: 0,
+      flexShrink: 1,
+      flexWrap: "wrap",
       color: nwcColors.muted,
       fontSize: 10,
       lineHeight: 14,
       fontFamily: "Poppins_600SemiBold",
     },
     status: {
+      minWidth: 0,
+      maxWidth: 98,
       minHeight: 27,
-      maxWidth: 102,
-      borderRadius: 10,
+      flexShrink: 1,
+      alignSelf: "flex-start",
+      borderRadius: 9,
       paddingHorizontal: 7,
+      paddingVertical: 5,
       flexDirection: "row",
-      alignItems: "center",
+      alignItems: "flex-start",
       gap: 4,
     },
     statusText: {
+      minWidth: 0,
       flexShrink: 1,
+      flexWrap: "wrap",
       fontSize: 10,
       lineHeight: 14,
       fontFamily: "Poppins_600SemiBold",

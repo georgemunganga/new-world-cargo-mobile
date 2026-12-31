@@ -19,7 +19,9 @@ describe("customer receipt export", () => {
   it("creates an exportable proof record for a delivered shipment", () => {
     const shipment = { id: "nwc-23411", reference: "NWC-23411", service: "local" as const, status: "delivered" as const, title: "Document envelope", pickup: { city: "Lusaka", area: "Woodlands", detail: "Sender address" }, destination: { city: "Lusaka", area: "Rhodes Park", detail: "Receiver address" }, eta: "Delivered 18 Aug", dateLabel: "Delivered" };
     expect(proofOfDeliveryFilename(shipment)).toBe("new-worldcargo-proof-nwc-23411.html");
-    expect(buildProofOfDeliveryDocument(shipment)).toContain("Proof of delivery");
+    expect(buildProofOfDeliveryDocument(shipment)).toContain("Sample proof preview");
     expect(buildProofOfDeliveryDocument(shipment)).toContain("M. Banda");
+    expect(buildProofOfDeliveryDocument(shipment)).toContain("SAMPLE ONLY · NOT VERIFIED EVIDENCE");
+    expect(buildProofOfDeliveryDocument(shipment)).toContain("not proof of delivery");
   });
 });

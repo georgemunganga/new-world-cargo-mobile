@@ -77,7 +77,7 @@ export default function AddressSearchScreen() {
         .catch(() => {
           if (active)
             setLocationMessage(
-              "Live location search is temporarily unavailable. Try again or enter the address manually.",
+              "Live location search is temporarily unavailable. Try again or choose one of the suggested places.",
             );
         });
     }, 300);
@@ -215,9 +215,8 @@ export default function AddressSearchScreen() {
                 />
                 <Text style={styles.noResultsTitle}>No matching place yet</Text>
                 <Text style={styles.noResultsDetail}>
-                  Try a city, area, road, landmark, branch, or warehouse. You
-                  can also type the address manually on the booking route
-                  screen.
+                  Try a city, area, road, landmark, branch, or warehouse. If no
+                  result appears, choose a supported place on the booking route.
                 </Text>
               </Card>
             ) : null}

@@ -48,12 +48,16 @@ export default function PickupManagementScreen() {
     restorePickup,
     status,
     errorMessage,
+    actionErrorMessage,
+    clearActionError,
     refresh,
   } = usePickupManagement();
   const pickup = pickups.find((item) => item.shipmentId === shipmentId);
   const [mode, setMode] = useState<PickupMode>("overview");
   const [pendingApproval, setPendingApproval] =
     useState<CustomerApprovalKind | null>(null);
+  const [submittingAction, setSubmittingAction] = useState(false);
+  const [localActionError, setLocalActionError] = useState("");
   const [selectedSlotId, setSelectedSlotId] = useState("today-pm");
   useEffect(() => {
     if (pickup?.scheduledSlotId) setSelectedSlotId(pickup.scheduledSlotId);
@@ -76,15 +80,44 @@ export default function PickupManagementScreen() {
           : undefined,
       )
     : getCustomerApprovalPresentation("pickup-help");
+  const visibleActionError = actionErrorMessage || localActionError;
   const approveAction = async () => {
-    if (pendingApproval === "reschedule-pickup")
-      await reschedulePickup(pickup.shipmentId, selectedSlotId);
-    if (pendingApproval === "cancel-pickup")
-      await cancelPickup(pickup.shipmentId);
-    if (pendingApproval === "pickup-help")
-      await requestPickupHelp(pickup.shipmentId);
-    setPendingApproval(null);
-    setMode("overview");
+    if (!pendingApproval || submittingAction) return;
+    setLocalActionError("");
+    clearActionError();
+    setSubmittingAction(true);
+    try {
+      const updatedPickup =
+        pendingApproval === "reschedule-pickup"
+          ? await reschedulePickup(pickup.shipmentId, selectedSlotId)
+          : pendingApproval === "cancel-pickup"
+            ? await cancelPickup(pickup.shipmentId)
+            : await requestPickupHelp(pickup.shipmentId);
+      if (!updatedPickup) {
+        setLocalActionError("We couldn't update this pickup. Please try again.");
+        return;
+      }
+      setPendingApproval(null);
+      setMode("overview");
+    } finally {
+      setSubmittingAction(false);
+    }
+  };
+  const scheduleAgain = async () => {
+    if (submittingAction) return;
+    setLocalActionError("");
+    clearActionError();
+    setSubmittingAction(true);
+    try {
+      const restoredPickup = await restorePickup(pickup.shipmentId);
+      if (!restoredPickup) {
+        setLocalActionError("We couldn't update this pickup. Please try again.");
+        return;
+      }
+      setMode("reschedule");
+    } finally {
+      setSubmittingAction(false);
+    }
   };
   return (
     <Screen>
@@ -145,35 +178,49 @@ export default function PickupManagementScreen() {
               selectedSlotId={selectedSlotId}
               onSelect={setSelectedSlotId}
               onCancel={() => setMode("overview")}
-              onConfirm={() => setPendingApproval("reschedule-pickup")}
+              onConfirm={() => {
+                setLocalActionError("");
+                clearActionError();
+                setPendingApproval("reschedule-pickup");
+              }}
             />
           ) : null}
           {mode === "overview" ? (
             <View style={styles.actions}>
               {isClosed ? (
                 <PrimaryButton
-                  label="Schedule again"
+                  label={submittingAction ? "Updating pickup..." : "Schedule again"}
                   icon="calendar-clock-outline"
-                  onPress={() => {
-                    void restorePickup(pickup.shipmentId);
-                    setMode("reschedule");
-                  }}
+                  disabled={submittingAction}
+                  onPress={() => void scheduleAgain()}
                 />
               ) : (
                 <>
                   <PrimaryButton
                     label="Reschedule pickup"
                     icon="calendar-clock-outline"
-                    onPress={() => setMode("reschedule")}
+                    onPress={() => {
+                      setLocalActionError("");
+                      clearActionError();
+                      setMode("reschedule");
+                    }}
                   />
                   <SecondaryButton
                     label="I need pickup help"
-                    onPress={() => setPendingApproval("pickup-help")}
+                    onPress={() => {
+                      setLocalActionError("");
+                      clearActionError();
+                      setPendingApproval("pickup-help");
+                    }}
                   />
                   <TouchableOpacity
                     accessibilityRole="button"
                     accessibilityLabel="Cancel pickup"
-                    onPress={() => setPendingApproval("cancel-pickup")}
+                    onPress={() => {
+                      setLocalActionError("");
+                      clearActionError();
+                      setPendingApproval("cancel-pickup");
+                    }}
                     style={[styles.cancelLink, minimumTouchTarget]}
                   >
                     <Text style={styles.cancelLinkText}>Cancel pickup</Text>
@@ -181,6 +228,11 @@ export default function PickupManagementScreen() {
                 </>
               )}
             </View>
+          ) : null}
+          {visibleActionError ? (
+            <Text accessibilityRole="alert" style={styles.actionError}>
+              {visibleActionError}
+            </Text>
           ) : null}
           {pickup.status === "needs-support" ? (
             <Card style={styles.supportState}>
@@ -197,7 +249,14 @@ export default function PickupManagementScreen() {
         <CustomerConfirmationDialog
           visible={Boolean(pendingApproval)}
           {...approval}
-          onDismiss={() => setPendingApproval(null)}
+          actionError={visibleActionError || undefined}
+          submitting={submittingAction}
+          onDismiss={() => {
+            if (submittingAction) return;
+            setLocalActionError("");
+            clearActionError();
+            setPendingApproval(null);
+          }}
           onApprove={() => void approveAction()}
         />
       </View>
@@ -414,6 +473,12 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       fontSize: 12,
       lineHeight: 17,
       fontFamily: "Poppins_600SemiBold",
+    },
+    actionError: {
+      color: nwcColors.error,
+      fontSize: 12,
+      lineHeight: 18,
+      fontFamily: "Poppins_700Bold",
     },
     panel: { gap: 12, padding: 16 },
     panelTitle: {

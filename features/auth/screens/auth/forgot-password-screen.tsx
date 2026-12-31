@@ -2,7 +2,7 @@ import { minimumTouchTarget } from "@/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/ui/use-nwc-colors";
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity } from "react-native";
-import { router, type Href } from "expo-router";
+import { router, useLocalSearchParams, type Href } from "expo-router";
 
 import {
   AuthPasswordInput,
@@ -22,7 +22,8 @@ export default function ForgotPasswordScreen() {
   const nwcColors = useNwcColors();
   const styles = createThemedStyles_styles(nwcColors);
 
-  const [identifier, setIdentifier] = useState("");
+  const { email } = useLocalSearchParams<{ email?: string }>();
+  const [identifier, setIdentifier] = useState(email ?? "");
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [sent, setSent] = useState(false);

@@ -4,7 +4,7 @@ import { Modal, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppIcon } from "@/ui/app-icon";
-import { SecondaryButton } from "@/ui/nwc-ui";
+import { AppNotice, SecondaryButton } from "@/ui/nwc-ui";
 
 type CustomerConfirmationDialogProps = {
   visible: boolean;
@@ -12,6 +12,8 @@ type CustomerConfirmationDialogProps = {
   detail: string;
   approveLabel: string;
   tone?: "primary" | "danger";
+  actionError?: string;
+  submitting?: boolean;
   onApprove: () => void;
   onDismiss: () => void;
 };
@@ -22,6 +24,8 @@ export function CustomerConfirmationDialog({
   detail,
   approveLabel,
   tone = "primary",
+  actionError,
+  submitting = false,
   onApprove,
   onDismiss,
 }: CustomerConfirmationDialogProps) {
@@ -34,14 +38,15 @@ export function CustomerConfirmationDialog({
       transparent
       visible={visible}
       animationType="fade"
-      onRequestClose={onDismiss}
+      onRequestClose={submitting ? () => {} : onDismiss}
       statusBarTranslucent
     >
       <View style={styles.backdrop}>
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel={`Dismiss ${title}`}
-          onPress={onDismiss}
+          disabled={submitting}
+          onPress={submitting ? () => {} : onDismiss}
           style={[styles.dismiss, minimumTouchTarget]}
         />
         <View
@@ -57,29 +62,33 @@ export function CustomerConfirmationDialog({
           </View>
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.detail}>{detail}</Text>
+          {actionError ? <AppNotice tone="error" message={actionError} /> : null}
           <View style={styles.actions}>
             <SecondaryButton
               label="Cancel"
               onPress={onDismiss}
+              disabled={submitting}
               style={styles.action}
             />
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel={approveLabel}
+              accessibilityLabel={submitting ? "Please wait" : approveLabel}
+              accessibilityState={{ disabled: submitting, busy: submitting }}
+              disabled={submitting}
               activeOpacity={0.78}
               onPress={onApprove}
               style={[
-                [styles.approve, tone === "danger" && styles.approveDanger],
+                [styles.approve, tone === "danger" && styles.approveDanger, submitting && styles.approveDisabled],
                 minimumTouchTarget,
               ]}
             >
-              <Text
+                <Text
                 style={[
                   styles.approveText,
                   tone === "danger" && styles.approveTextDanger,
                 ]}
               >
-                {approveLabel}
+                  {submitting ? "Please wait…" : approveLabel}
               </Text>
             </TouchableOpacity>
           </View>
@@ -141,6 +150,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       backgroundColor: nwcColors.primary,
     },
     approveDanger: { backgroundColor: nwcColors.error },
+    approveDisabled: { opacity: 0.62 },
     approveText: {
       color: nwcColors.primaryInk,
       fontSize: 13,

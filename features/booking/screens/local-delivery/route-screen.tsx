@@ -1,7 +1,14 @@
 import { minimumTouchTarget } from "@/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/ui/use-nwc-colors";
 import { LocalLocationPicker } from "@/ui/maps/local-location-picker";
-import { isInLocalCity, type LocalCity } from "@/lib/maps/local-city";
+import { type LocalCity } from "@/lib/maps/local-city";
+import {
+  fallbackLocalDeliveryCity,
+  isWithinLocalDeliveryCity,
+  routeAddressRestrictionMessage,
+  savedPlaceAddressForLocalDelivery,
+  typedLocalAddress,
+} from "@/lib/booking-route-address";
 import { locationService } from "@/lib/services/device/location-service";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -32,7 +39,6 @@ import {
   type LocalDeliveryRouteTarget,
 } from "@/lib/local-delivery-route-sheet";
 import { useBookingDrawerSnap } from "@/lib/use-cases/use-booking-drawer-snap";
-import { savedPlaceToAddress } from "@/lib/account-directory-booking";
 
 import { routeSuggestionToAddress } from "@/lib/route-autocomplete";
 import { useBookingDraft } from "@/stores/booking-draft";
@@ -60,7 +66,9 @@ export default function LocalDeliveryRouteScreen() {
   const [quoteError, setQuoteError] = useState("");
   const [quoteLoading, setQuoteLoading] = useState(false);
   const [quoteRequestVersion, setQuoteRequestVersion] = useState(0);
-  const [localCity, setLocalCity] = useState<LocalCity>();
+  const [localCity, setLocalCity] = useState<LocalCity>(
+    fallbackLocalDeliveryCity,
+  );
   const [locationVersion, setLocationVersion] = useState(0);
   const [locating, setLocating] = useState(true);
   const [locationError, setLocationError] = useState("");
@@ -71,6 +79,7 @@ export default function LocalDeliveryRouteScreen() {
     const timeout = setTimeout(() => {
       active = false;
       setLocating(false);
+      setLocalCity(fallbackLocalDeliveryCity);
       setLocationError("Location is taking too long. Check GPS and try again.");
     }, 20000);
     void locationService
@@ -86,14 +95,17 @@ export default function LocalDeliveryRouteScreen() {
         const { localDraft: draft, updateLocalDraft: update } =
           currentDraft.current;
         if (!draft.pickup) update({ pickup: address, quote: undefined });
+        setLocationError("");
       })
       .catch((error) => {
-        if (active)
+        if (active) {
+          setLocalCity(fallbackLocalDeliveryCity);
           setLocationError(
             error instanceof Error
               ? error.message
               : "Unable to find your location. Please try again.",
           );
+        }
       })
       .finally(() => {
         clearTimeout(timeout);
@@ -105,11 +117,9 @@ export default function LocalDeliveryRouteScreen() {
     };
   }, [locationVersion]);
   const routeReady =
-    !locating &&
-    !locationError &&
     isRouteReady(localDraft) &&
     [localDraft.pickup, localDraft.destination].every((point) =>
-      isInLocalCity(point, localCity),
+      isWithinLocalDeliveryCity(point, localCity),
     );
   const vehicle = localDraft.vehicle ?? "scooter";
   const quote = localDraft.quote ?? null;
@@ -189,12 +199,13 @@ export default function LocalDeliveryRouteScreen() {
     place: (typeof savedPlaces)[number],
     key: "pickup" | "destination",
   ) => {
-    const address = savedPlaceToAddress(place);
-    if (!isInLocalCity(address, localCity)) {
+    const address = savedPlaceAddressForLocalDelivery(
+      place,
+      localCity ?? fallbackLocalDeliveryCity,
+    );
+    if (!address) {
       toast.error(
-        localCity
-          ? `Choose a saved place within ${localCity.city}.`
-          : "Enable location to identify your city first.",
+        `This saved place must identify an address within ${localCity?.city ?? fallbackLocalDeliveryCity.city}.`,
       );
       return;
     }
@@ -214,10 +225,6 @@ export default function LocalDeliveryRouteScreen() {
   const openPinAdjustment = (target: "pickup" | "destination") => {
     setActiveTarget(null);
 
-    if (!localCity) {
-      toast.error("Enable location to identify your city first.");
-      return;
-    }
     setAdjustingTarget(target);
     setExpanded(false);
   };
@@ -228,11 +235,14 @@ export default function LocalDeliveryRouteScreen() {
       ? `Adjust ${adjustingTarget} pin`
       : "Set your route";
   const sheetDetail =
-    locationError ||
-    (locating ? "Finding your location..." : "") ||
+    (locationError
+      ? `Location unavailable. Enter a typed address in ${localCity?.city ?? fallbackLocalDeliveryCity.city}, or use the map.`
+      : locating
+        ? "Finding your location… You can still enter a typed address."
+        : "") ||
     (localCity &&
     [localDraft.pickup, localDraft.destination].some(
-      (point) => point && !isInLocalCity(point, localCity),
+      (point) => point && !isWithinLocalDeliveryCity(point, localCity),
     )
       ? `Select map locations within ${localCity.city} for pickup and delivery.`
       : "") ||
@@ -242,21 +252,44 @@ export default function LocalDeliveryRouteScreen() {
       : adjustingTarget
         ? "Use the controls to nudge the map pin, then confirm its position."
         : localCity
-          ? `Pickup and delivery within ${localCity.city}.`
-          : "Enable location to start your local delivery.");
+          ? `Pickup and delivery within ${localCity.city}. GPS is optional; you can type an address.`
+          : `Enter a typed address in ${fallbackLocalDeliveryCity.city} to start.`);
 
   return (
     <Screen>
-      {adjustingTarget && localCity ? (
+      {adjustingTarget ? (
         <LocalLocationPicker
-          city={localCity}
+          city={localCity ?? fallbackLocalDeliveryCity}
           startAtCurrentLocation
           target={adjustingTarget}
           initial={localDraft[adjustingTarget]}
           onClose={() => setAdjustingTarget(null)}
           onConfirm={(address) => {
+            const restriction = routeAddressRestrictionMessage(
+              "local",
+              adjustingTarget === "pickup" ? "from" : "to",
+              address,
+              localCity,
+            );
+            if (restriction) {
+              toast.error(restriction);
+              return;
+            }
             updateLocalDraft({ [adjustingTarget]: address, quote: undefined });
             setAdjustingTarget(null);
+          }}
+          onTypedAddress={(value) => {
+            const city = localCity ?? fallbackLocalDeliveryCity;
+            const address = typedLocalAddress(value, city);
+            if (!address || !isWithinLocalDeliveryCity(address, city)) {
+              toast.error(
+                `Enter an address in ${city.city}; use City-to-City for another city.`,
+              );
+              return false;
+            }
+            updateLocalDraft({ [adjustingTarget]: address, quote: undefined });
+            setAdjustingTarget(null);
+            return true;
           }}
         />
       ) : null}
@@ -331,8 +364,28 @@ export default function LocalDeliveryRouteScreen() {
                     updateLocalDraft({
                       [target === "from" ? "pickup" : "destination"]:
                         routeSuggestionToAddress(suggestion),
+                      quote: undefined,
                     })
                   }
+                  onTypedAddressSelect={(target, value) => {
+                    const city = localCity ?? fallbackLocalDeliveryCity;
+                    const address = typedLocalAddress(value, city);
+                    if (!address) {
+                      toast.error(
+                        `Enter an address within ${city.city}. Use City-to-City for another city.`,
+                      );
+                      return false;
+                    }
+                    if (!isWithinLocalDeliveryCity(address, city)) {
+                      toast.error(`Enter a typed address within ${city.city}.`);
+                      return false;
+                    }
+                    updateLocalDraft({
+                      [target === "from" ? "pickup" : "destination"]: address,
+                      quote: undefined,
+                    });
+                    return true;
+                  }}
                   onActiveTargetChange={(target) => {
                     setActiveTarget(target);
                     setExpanded(Boolean(target));

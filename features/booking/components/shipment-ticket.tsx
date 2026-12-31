@@ -269,7 +269,9 @@ export function ShipmentCharges({
           accessibilityRole={error ? "alert" : undefined}
           style={styles.note}
         >
-          {"Price will be available after booking is confirmed."}
+          {error
+            ? "A current price is required before you can confirm. Retry the price update, or try again when your connection is available."
+            : "No current price is available. Refresh to request a price before confirming."}
         </Text>
       )}
     </View>

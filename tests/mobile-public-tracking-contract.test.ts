@@ -58,6 +58,7 @@ describe("guest shipment event lookup", () => {
     expect(history[5]).toMatchObject({
       state: "current",
       time: "May 15, 2026 10:20 AM",
+      source: "recorded",
     });
     expect(result.events).toHaveLength(6);
   });

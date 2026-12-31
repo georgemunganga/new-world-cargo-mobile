@@ -25,6 +25,11 @@ import {
   formatMockKwacha,
   paymentMethodLabel,
 } from "@/lib/mock-billing";
+import {
+  invoiceStatusPresentation,
+  isInvoiceOverdue,
+  isInvoicePayable,
+} from "@/lib/domain/billing";
 
 import { useCustomerBillingAccount } from "@/stores/customer-billing-account";
 
@@ -83,6 +88,28 @@ export default function PaymentScreen() {
         </View>
       </Screen>
     );
+  if (!isInvoicePayable(invoice.status))
+    return (
+      <Screen>
+        <View style={{ padding: 20, gap: 16 }}>
+          <IconButton
+            label="Go back"
+            icon="arrow-left"
+            onPress={() => router.back()}
+          />
+          <Text>{invoice.reference}</Text>
+          <StatusBadge
+            label={invoiceStatusPresentation(invoice.status).label}
+            tone={invoiceStatusPresentation(invoice.status).tone}
+          />
+          <Text>{invoiceStatusPresentation(invoice.status).contextDetail}</Text>
+          <PrimaryButton
+            label="View invoice"
+            onPress={() => router.replace(`/bills/${invoice.id}` as Href)}
+          />
+        </View>
+      </Screen>
+    );
   const walletAvailable = canPayWithMockWallet(walletBalance, invoice);
   return (
     <Screen>
@@ -107,7 +134,10 @@ export default function PaymentScreen() {
           <Card style={styles.invoice}>
             <View style={styles.invoiceTop}>
               <Text style={styles.invoiceReference}>{invoice.reference}</Text>
-              <StatusBadge label="Due" tone="warning" />
+              <StatusBadge
+                label={isInvoiceOverdue(invoice.status) ? "Overdue" : "Unpaid"}
+                tone="warning"
+              />
             </View>
             <Text
               style={styles.shipment}

@@ -11,7 +11,10 @@ import {
   type ImageSourcePropType,
 } from "react-native";
 import { AppIcon, type AppIconName } from "@/ui/app-icon";
-import { statusPresentation } from "@/lib/shipment-status-presentation";
+import {
+  shipmentStatusColors,
+  statusPresentation,
+} from "@/lib/shipment-status-presentation";
 
 import type { ServiceType, Shipment } from "@/types/cargo";
 
@@ -121,6 +124,7 @@ export function ShipmentCard({
   const styles = createThemedStyles_styles(nwcColors);
 
   const presentation = statusPresentation[shipment.status];
+  const statusColors = shipmentStatusColors(presentation.tone, nwcColors);
   const service = serviceInfo[shipment.service];
   const isImport = shipment.service === "import";
   const isDark = !isImport;
@@ -162,18 +166,18 @@ export function ShipmentCard({
           <View
             style={[
               styles.statusChip,
-              isDark ? styles.statusChipDark : styles.statusChipLight,
+              { backgroundColor: statusColors.backgroundColor },
             ]}
           >
             <AppIcon
               name={presentation.icon as AppIconName}
               size={13}
-              color={isDark ? nwcColors.primaryInk : nwcColors.white}
+              color={statusColors.color}
             />
             <Text
               style={[
                 styles.statusText,
-                { color: isDark ? nwcColors.primaryInk : nwcColors.white },
+                { color: statusColors.color },
               ]}
             >
               {presentation.label}

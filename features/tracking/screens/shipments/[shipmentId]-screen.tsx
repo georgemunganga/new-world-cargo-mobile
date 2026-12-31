@@ -18,7 +18,10 @@ import {
 } from "@/features/tracking/components/tracking-cards";
 import { IconButton, PrimaryButton, Screen } from "@/ui/nwc-ui";
 import { toUiShipment } from "@/lib/mappers/shipment-ui-mapper";
-import { statusPresentation } from "@/lib/shipment-status-presentation";
+import {
+  shipmentStatusColors,
+  statusPresentation,
+} from "@/lib/shipment-status-presentation";
 import { isActiveShipment } from "@/lib/shipment-navigation";
 import { exportProofOfDelivery } from "@/lib/customer-document-export";
 
@@ -47,6 +50,7 @@ export default function ShipmentDetailScreen() {
       />
     );
   const status = statusPresentation[shipment.status];
+  const statusColors = shipmentStatusColors(status.tone, nwcColors);
   const timeline = getLiveTrackingHistory(shipment);
   const latest =
     [...timeline].reverse().find((event) => event.state !== "upcoming") ??
@@ -107,19 +111,18 @@ export default function ShipmentDetailScreen() {
                 style={[
                   styles.statusChip,
                   isImport ? styles.statusChipImport : styles.statusChipNavy,
+                  { backgroundColor: statusColors.backgroundColor },
                 ]}
               >
                 <AppIcon
                   name={status.icon as any}
                   size={14}
-                  color={isImport ? nwcColors.white : nwcColors.primaryInk}
+                  color={statusColors.color}
                 />
                 <Text
                   style={[
                     styles.statusText,
-                    {
-                      color: isImport ? nwcColors.white : nwcColors.primaryInk,
-                    },
+                    { color: statusColors.color },
                   ]}
                 >
                   {status.label}
@@ -275,7 +278,9 @@ export default function ShipmentDetailScreen() {
                 <AppIcon name="check" size={17} color={nwcColors.white} />
               </View>
               <View style={styles.updateCopy}>
-                <Text style={styles.updateEyebrow}>Latest update</Text>
+                <Text style={styles.updateEyebrow}>
+                  {latest.source === "sample" ? "Sample update · not recorded" : "Latest recorded update"}
+                </Text>
                 <Text style={styles.updateTitle}>{latest.label}</Text>
                 <Text style={styles.updateTime}>{latest.time}</Text>
               </View>
@@ -304,6 +309,11 @@ export default function ShipmentDetailScreen() {
           </TouchableOpacity>
           {historyOpen ? (
             <View style={styles.timeline}>
+              {timeline.some((event) => event.source === "sample") ? (
+                <Text accessibilityRole="text" style={styles.sampleTimelineNotice}>
+                  Sample timeline · not recorded shipment evidence.
+                </Text>
+              ) : null}
               {timeline.map((event, index) => (
                 <View key={event.id} style={styles.timelineItem}>
                   <View style={styles.timelineRail}>
@@ -586,6 +596,13 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       fontFamily: "Poppins_600SemiBold",
     },
     timeline: { gap: 0, paddingHorizontal: 4 },
+    sampleTimelineNotice: {
+      marginBottom: 12,
+      color: nwcColors.warning,
+      fontSize: 11,
+      lineHeight: 16,
+      fontFamily: "Poppins_600SemiBold",
+    },
     timelineItem: { flexDirection: "row", gap: 11, minHeight: 72 },
     timelineRail: { width: 15, alignItems: "center" },
     timelineDot: {

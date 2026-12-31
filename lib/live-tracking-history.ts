@@ -6,11 +6,12 @@ export type LiveTrackingHistoryEvent = {
   detail: string;
   time: string;
   state: "complete" | "current" | "upcoming";
+  source: "recorded" | "sample";
 };
 
 export function getLiveTrackingHistory(shipment: Shipment): LiveTrackingHistoryEvent[] {
   if (shipment.trackingEvents?.length) {
-    return shipment.trackingEvents.map((event) => ({ id: event.id, label: event.label, detail: event.detail, time: event.displayTime, state: event.state }));
+    return shipment.trackingEvents.map((event) => ({ id: event.id, label: event.label, detail: event.detail, time: event.displayTime, state: event.state, source: "recorded" }));
   }
   const stages = shipment.trackingProgress?.stages ?? ["Booking confirmed", "Collection", "In transit", "Destination arrival"];
   const fraction = shipment.trackingProgress?.fraction ?? 0.25;
@@ -30,5 +31,6 @@ export function getLiveTrackingHistory(shipment: Shipment): LiveTrackingHistoryE
     detail: details[index],
     time: times[index],
     state: index < currentIndex ? "complete" : index === currentIndex ? "current" : "upcoming",
+    source: "sample",
   }));
 }

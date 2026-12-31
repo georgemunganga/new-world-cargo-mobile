@@ -2,7 +2,7 @@ import { minimumTouchTarget } from "@/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/ui/use-nwc-colors";
 import { ListSkeleton } from "@/ui/skeleton";
 import { useMobileInputStyles } from "@/ui/mobile-input";
-import { isInLocalCity, type LocalCity } from "@/lib/maps/local-city";
+import { type LocalCity } from "@/lib/maps/local-city";
 import { useEffect, useState } from "react";
 import {
   Keyboard,
@@ -13,6 +13,7 @@ import {
   View,
 } from "react-native";
 import { AppIcon, type AppIconName } from "@/ui/app-icon";
+import { routeAddressRestrictionMessage } from "@/lib/booking-route-address";
 import {
   loadRouteReferenceData,
   resolveRouteSuggestion,
@@ -32,6 +33,7 @@ export function RouteEntryCard({
   scope,
   localCity,
   onSuggestionSelect,
+  onTypedAddressSelect,
   onManualEntryPress,
   onActiveTargetChange,
   accessibilityHint,
@@ -48,6 +50,7 @@ export function RouteEntryCard({
     target: RouteTarget,
     suggestion: RouteSuggestion,
   ) => void;
+  onTypedAddressSelect?: (target: RouteTarget, value: string) => boolean | void;
   onManualEntryPress?: (target: RouteTarget) => void;
   onActiveTargetChange?: (target: RouteTarget | null) => void;
   accessibilityHint?: string;
@@ -143,25 +146,13 @@ export function RouteEntryCard({
     setSearchError("");
     try {
       const resolved = await resolveRouteSuggestion(suggestion);
-      if (scope === "local" && !isInLocalCity(resolved, localCity))
-        throw new Error(
-          localCity
-            ? `Choose a location within ${localCity.city}. Use City-to-City for another city.`
-            : "Enable location to identify your city first.",
-        );
-      if (
-        scope === "intercity" &&
-        resolved.countryCode !== "ZM" &&
-        resolved.country !== "Zambia"
-      )
-        throw new Error("Choose an address within Zambia.");
-      if (
-        scope === "import" &&
-        active === "to" &&
-        resolved.countryCode !== "ZM" &&
-        resolved.country !== "Zambia"
-      )
-        throw new Error("Choose a receiving address within Zambia.");
+      const restriction = routeAddressRestrictionMessage(
+        scope,
+        active,
+        resolved,
+        localCity,
+      );
+      if (restriction) throw new Error(restriction);
       const next = active === "from" ? "to" : null;
       onSuggestionSelect(active, resolved);
       setQuery("");
@@ -184,6 +175,15 @@ export function RouteEntryCard({
     onActiveTargetChange?.(null);
     onManualEntryPress?.(target);
   };
+  const selectTypedAddress = (target: RouteTarget, value: string) => {
+    const normalized = value.trim();
+    if (!normalized || !onTypedAddressSelect) return;
+    if (onTypedAddressSelect(target, normalized) === false) return;
+    const next = target === "from" ? "to" : null;
+    setQuery("");
+    setActive(next);
+    onActiveTargetChange?.(next);
+  };
   return (
     <View accessibilityLabel={accessibilityHint} style={styles.card}>
       <RouteField
@@ -200,6 +200,9 @@ export function RouteEntryCard({
         onOpen={() => open("from")}
         onChangeText={setQuery}
         onSelect={select}
+        onTypedAddressSelect={
+          onTypedAddressSelect ? selectTypedAddress : undefined
+        }
         onManualEntryPress={
           onManualEntryPress ? () => openManualEntry("from") : undefined
         }
@@ -219,6 +222,9 @@ export function RouteEntryCard({
         onOpen={() => open("to")}
         onChangeText={setQuery}
         onSelect={select}
+        onTypedAddressSelect={
+          onTypedAddressSelect ? selectTypedAddress : undefined
+        }
         onManualEntryPress={
           onManualEntryPress ? () => openManualEntry("to") : undefined
         }
@@ -241,6 +247,7 @@ function RouteField({
   onOpen,
   onChangeText,
   onSelect,
+  onTypedAddressSelect,
   onManualEntryPress,
 }: {
   manualEntryLabel: string;
@@ -256,6 +263,7 @@ function RouteField({
   onOpen: () => void;
   onChangeText: (value: string) => void;
   onSelect: (suggestion: RouteSuggestion) => void;
+  onTypedAddressSelect?: (target: RouteTarget, value: string) => boolean | void;
   onManualEntryPress?: () => void;
 }) {
   const mobileInputStyles = useMobileInputStyles();
@@ -404,6 +412,19 @@ function RouteField({
                 color={nwcColors.info}
               />
               <Text style={styles.manualText}>{manualEntryLabel}</Text>
+            </TouchableOpacity>
+          ) : null}
+          {onTypedAddressSelect && query.trim().length >= 3 && !searching ? (
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={`Use typed address for ${target === "from" ? "pickup" : "delivery"}`}
+              onPress={() => onTypedAddressSelect(target, query)}
+              style={[styles.manualRow, minimumTouchTarget]}
+            >
+              <AppIcon name="pencil-outline" size={17} color={nwcColors.info} />
+              <Text style={styles.manualText}>
+                Use typed address: {query.trim()}
+              </Text>
             </TouchableOpacity>
           ) : null}
         </View>

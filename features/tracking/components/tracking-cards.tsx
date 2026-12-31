@@ -11,7 +11,10 @@ import {
 } from "react-native";
 import { AppIcon, type AppIconName } from "@/ui/app-icon";
 
-import { statusPresentation } from "@/lib/shipment-status-presentation";
+import {
+  shipmentStatusColors,
+  statusPresentation,
+} from "@/lib/shipment-status-presentation";
 import type { LiveTrackingHistoryEvent } from "@/lib/live-tracking-history";
 import {
   copyTrackingNumber,
@@ -24,6 +27,7 @@ export function LiveShipmentContextCard({ shipment }: { shipment: Shipment }) {
   const styles = createThemedStyles_styles(nwcColors);
 
   const status = statusPresentation[shipment.status];
+  const statusColors = shipmentStatusColors(status.tone, nwcColors);
   return (
     <View style={styles.contextCard}>
       <View style={styles.contextTop}>
@@ -33,13 +37,13 @@ export function LiveShipmentContextCard({ shipment }: { shipment: Shipment }) {
             {shipment.title}
           </Text>
         </View>
-        <View style={styles.contextStatus}>
+        <View style={[styles.contextStatus, { backgroundColor: statusColors.backgroundColor }]}>
           <AppIcon
             name={status.icon as AppIconName}
             size={14}
-            color={nwcColors.primaryInk}
+            color={statusColors.color}
           />
-          <Text style={styles.contextStatusText}>
+          <Text style={[styles.contextStatusText, { color: statusColors.color }]}>
             {shipment.statusLabel || status.label}
           </Text>
         </View>
@@ -114,6 +118,11 @@ export function TrackingHistoryPanel({
       </TouchableOpacity>
       {open ? (
         <View style={styles.historyList}>
+          {events.some((event) => event.source === "sample") ? (
+            <Text accessibilityRole="text" style={styles.sampleNotice}>
+              Sample timeline · not recorded shipment evidence.
+            </Text>
+          ) : null}
           {events.map((event, index) => (
             <View key={event.id} style={styles.historyItem}>
               {index < events.length - 1 ? (
@@ -285,8 +294,9 @@ export function DeliveryProgressCard({ shipment }: { shipment: Shipment }) {
     arrivalTime: shipment.eta,
     stages: [],
   };
-  const status =
-    shipment.statusLabel || statusPresentation[shipment.status].label;
+  const statusPresentationForShipment = statusPresentation[shipment.status];
+  const status = shipment.statusLabel || statusPresentationForShipment.label;
+  const statusColors = shipmentStatusColors(statusPresentationForShipment.tone, nwcColors);
   return (
     <View style={styles.progressCard}>
       <View style={styles.progressHeader}>
@@ -299,17 +309,13 @@ export function DeliveryProgressCard({ shipment }: { shipment: Shipment }) {
             {shipment.destination.area}, {shipment.destination.city}
           </Text>
         </View>
-        <View style={styles.statusPill}>
+        <View style={[styles.statusPill, { backgroundColor: statusColors.backgroundColor }]}>
           <AppIcon
-            name={
-              shipment.status === "out_for_delivery"
-                ? "truck-delivery-outline"
-                : "truck-fast-outline"
-            }
+            name={statusPresentationForShipment.icon as AppIconName}
             size={14}
-            color={nwcColors.primaryInk}
+            color={statusColors.color}
           />
-          <Text style={styles.statusPillText}>{status}</Text>
+          <Text style={[styles.statusPillText, { color: statusColors.color }]}>{status}</Text>
         </View>
       </View>
       <View style={styles.distance}>
@@ -451,9 +457,12 @@ export function DeliveryInstructionsCard({
           />
         </View>
         <View style={styles.instructionsCopy}>
-          <Text style={styles.instructionsTitle}>Delivery instructions</Text>
+          <Text style={styles.instructionsTitle}>
+            Delivery instructions · local draft
+          </Text>
           <Text style={styles.instructionsDetail}>
-            Share a gate, landmark, or safe drop-off note.
+            Draft a gate, landmark, or safe drop-off note. Saving here keeps it
+            on this screen only; it is not sent to the shipment.
           </Text>
         </View>
       </View>
@@ -486,7 +495,7 @@ export function DeliveryInstructionsCard({
           color={nwcColors.primaryInk}
         />
         <Text style={styles.instructionsButtonText}>
-          {saved ? "Instructions saved" : "Save instructions"}
+          {saved ? "Draft saved on this screen" : "Save local draft"}
         </Text>
       </TouchableOpacity>
     </View>
@@ -512,22 +521,22 @@ export function ProofOfDeliveryCard({
           <AppIcon name="check-decagram" size={22} color={nwcColors.white} />
         </View>
         <View style={styles.proofCopy}>
-          <Text style={styles.proofEyebrow}>Proof of delivery</Text>
-          <Text style={styles.proofTitle}>Delivered and confirmed</Text>
+          <Text style={styles.proofEyebrow}>Sample proof preview</Text>
+          <Text style={styles.proofTitle}>Shipment status: delivered</Text>
         </View>
       </View>
       <View style={styles.proofEvidence}>
         <View style={styles.proofPhoto}>
           <AppIcon name="image-outline" size={25} color={nwcColors.info} />
-          <Text style={styles.proofPhotoText}>Drop-off photo</Text>
+          <Text style={styles.proofPhotoText}>Sample photo placeholder</Text>
         </View>
         <View style={styles.signature}>
           <Text style={styles.signatureName}>{recipient}</Text>
-          <Text style={styles.signatureCaption}>Recipient signature</Text>
+          <Text style={styles.signatureCaption}>Sample recipient placeholder</Text>
         </View>
       </View>
       <Text style={styles.proofTime}>
-        Confirmed at the destination · 28 Aug, 15:46
+        Example timestamp · not recorded evidence
       </Text>
       {onDownload ? (
         <TouchableOpacity
@@ -876,6 +885,13 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       fontSize: 11,
       lineHeight: 16,
       fontFamily: "Poppins_500Medium",
+    },
+    sampleNotice: {
+      marginBottom: 14,
+      color: nwcColors.warning,
+      fontSize: 11,
+      lineHeight: 16,
+      fontFamily: "Poppins_600SemiBold",
     },
     historyToggleIcon: {
       width: 36,

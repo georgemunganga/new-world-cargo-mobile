@@ -134,4 +134,50 @@ describe("mobile API errors", () => {
 
     expect(fetchMock).toHaveBeenCalledWith("https://api.example.test/api/v1/files/file-id/content", expect.objectContaining({ body }));
   });
+
+  it("logs only safe route categories and error metadata, never sensitive request or server text", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const sensitiveValues = [
+      "customer@example.com",
+      "+1 (415) 555-0132",
+      "742 Evergreen Terrace",
+      "query-secret-123",
+      "path-secret-456",
+      "bearer-secret-789",
+      "csrf-secret-012",
+      "body-secret-345",
+      "server-secret-678",
+      "request-id-secret-901",
+    ];
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
+      error: {
+        code: "SERVER_ERROR",
+        message: "Internal error for customer@example.com at 742 Evergreen Terrace; call +1 (415) 555-0132. server-secret-678",
+      },
+      requestId: "request-id-secret-901",
+    }), {
+      status: 500,
+      headers: { "content-type": "application/json", "x-request-id": "request-id-secret-901" },
+    })));
+
+    await expect(createApiClient({
+      baseUrl: "https://api.example.test",
+      mobileClient: true,
+      getAuthToken: async () => "bearer-secret-789",
+      getCsrfToken: async () => "csrf-secret-012",
+    }).post("/api/v1/shipments/path-secret-456?email=customer%40example.com&token=query-secret-123", {
+      email: "customer@example.com",
+      address: "742 Evergreen Terrace",
+      password: "body-secret-345",
+    }, {
+      headers: { Authorization: "Bearer bearer-secret-789", "X-CSRF-Token": "csrf-secret-012" },
+    })).rejects.toMatchObject({ code: "SERVER_ERROR" });
+
+    const messages = [...log.mock.calls, ...warn.mock.calls].flat().join(" ");
+    for (const sensitiveValue of sensitiveValues) expect(messages).not.toContain(sensitiveValue);
+    expect(log).toHaveBeenCalledWith("[NWC API] → POST /api/v1/shipments/:param");
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("[NWC API] × POST /api/v1/shipments/:param status=500 code=SERVER_ERROR"));
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
 });

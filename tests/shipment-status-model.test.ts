@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isCancellableStatus, isTerminalStatus, statusPresentation } from "../lib/shipment-status-presentation";
+import { isCancellableStatus, isTerminalStatus, shipmentStatusColors, statusPresentation } from "../lib/shipment-status-presentation";
 import { isActiveShipment } from "../lib/shipment-navigation";
 import type { ShipmentStatus } from "../lib/domain/shipment";
 
@@ -44,5 +44,23 @@ describe("shipment status model", () => {
       .map((status) => statusPresentation[status].label);
     expect(new Set(labels).size).toBe(labels.length);
     expect(labels).not.toContain("Pending");
+  });
+
+  it("uses shared semantic colors for every shipment status tone", () => {
+    const colors = {
+      surfaceRaised: "surface",
+      info: "info",
+      success: "success",
+      warning: "warning",
+      muted: "muted",
+      error: "error",
+    };
+    expect(shipmentStatusColors(statusPresentation.failed.tone, colors)).toEqual({
+      backgroundColor: "surface",
+      color: "error",
+    });
+    expect(shipmentStatusColors(statusPresentation.delivered.tone, colors).color).toBe("success");
+    expect(shipmentStatusColors(statusPresentation.delayed.tone, colors).color).toBe("warning");
+    expect(shipmentStatusColors(statusPresentation.cancelled.tone, colors).color).toBe("muted");
   });
 });
