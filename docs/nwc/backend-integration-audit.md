@@ -2,11 +2,41 @@
 
 31 December 2026 · Android QA / staging only · [Handbook](README.md) · [Phase 12](phase-12.md)
 
-**Release decision: HOLD.** The mobile service tests pass, but the checked GitHub backend branch does not contain all required contracts or payment controls. The deployed Laravel revision, authenticated API behavior, physical-device installation and screen bindings remain unverified. No mobile or backend code, configuration, database or UI was changed during this audit.
+**Release decision: HOLD.** Latest mobile service tests pass. Newer backend source contains the required Phase 12 contracts and payment controls, but full authenticated acceptance and physical-device verification remain open. No mobile or backend code, configuration, database or UI was changed by this audit.
 
 ## Follow-up on staging source
 
 The later GitHub head [fa24ec7](https://github.com/Newworldcargo/Cargo-Mangr/tree/fa24ec77a201a1b040c0fb7452d3e7841102a6bf) on `feature/mobile-onboarding` includes [the exact confirmation change](https://github.com/Newworldcargo/Cargo-Mangr/commit/e28c8206aee219d104a5225c04ebb6bd1fe2eae6). The earlier branch findings below refer to the recorded baseline. Check the running Laravel revision and authentication separately before release. The Android device QA profile now uses `com.nwcargo.app.preview.qa`. Verify the actual runtime and signing certificate before installation.
+
+
+## Current result — subsequent branch reconciliation and regression rerun
+
+This section supersedes the initial source-baseline conclusions below. The release is still on **HOLD for authenticated integration and device acceptance**, not because the currently intended backend source lacks the Phase 12 endpoints.
+
+- The backend's actual mobile development branch is [`feature/mobile-onboarding` at fa24ec7](https://github.com/Newworldcargo/Cargo-Mangr/tree/fa24ec77a201a1b040c0fb7452d3e7841102a6bf), confirmed by a fresh GitHub ref lookup. It is eight commits ahead of the earlier candidate `66680ab`. The separately named `feature/mobile-staging-api` backend branch still points at the old `c811cfb`; **do not deploy that legacy ref**.
+- [Backend release-readiness record](https://github.com/Newworldcargo/Cargo-Mangr/blob/fa24ec77a201a1b040c0fb7452d3e7841102a6bf/docs/mobile-release-readiness.md) reports the staging checkout at [89192c7](https://github.com/Newworldcargo/Cargo-Mangr/tree/89192c7aa3b9cc871489f457a2ca113fb7667ff4), 148 matched scoped files, 80 auth check PASS lines, 215 registered migrations and zero pending, plus 18 additional negative access checks. It explicitly reports no authenticated sessions or delivery/payment exercise. These are the backend team's recorded results, not a fresh independent server-shell or authenticated verification by this audit.
+- Verified directly in GitHub source at both `89192c7` and `fa24ec7`: the exact Customer confirmation GET is registered, Workboard projects incident review status, and Customer wallet deposits return `WALLET_READ_ONLY`. The original source omissions described below are addressed in these newer revisions. The older-branch missing financial protection finding remains relevant only if that old ref is ever deployed.
+- The current Workboard projection returns incidentReview id, claimed, overdue and reviewBy; the latest Agent/Driver adapters validate those fields, retain only the non-identifying status fields, and fail closed on missing/malformed values. The current Customer recovery API also allows the screen to bind its current account; the operator recovery service validates the supplied account against token identity and cancels on sign-out. No new backend route is required for these additions. Same-account grant reissue and local secure storage still need real-device testing.
+
+### Latest app source and repeatable regression evidence
+
+The other developer pushed during the audit. Re-read the changed recovery/access/dispatch services and applicable tests, then reran the selected offline suites against these immutable revisions, preserving the other developer's UI and release changes.
+
+| App | Updated tested source | Offline tests passed |
+| --- | --- | ---: |
+| Customer | [c43ddd2](https://github.com/georgemunganga/new-world-cargo-mobile/tree/c43ddd29b30207b78899cebf8e277ecf80dcdd82) | 173/173 (35 files; focused TypeScript passed) |
+| Agent | [98dcf0f](https://github.com/Greenwebb/ncw-agents/tree/98dcf0f54b628bae27a4c2e99a1e0519b6ca5b99) | 204/204 |
+| Driver | [c350784](https://github.com/Greenwebb/nwc-driver/tree/c35078447d62018ec9bd2c7ba29852f1bbae42cd) | 168/168 |
+| Total | Latest source above | **545/545** |
+
+The candidate's earlier 533 tests below remain historical. The newer backend's compatibility registry pins the three initial app heads and the backend team recorded Laravel fixture replay for that baseline. Its current checker reports REVIEW for all three newer app heads, as expected after non-doc changes; the Python checker unit test passes. Backend owner must replay the latest adapters and record the updated source hashes/revisions before sign-off. Do not update the registry to a tested status without that replay.
+
+**Remaining release gates:** confirm the current running Laravel revision and migration state (a prior staging record is not a current runtime attestation); authorize isolated synthetic Customer/Agent/Driver sessions; confirm account/role/grant denial and execute the full LD-01 booking, approved test payment, custody, incident, conversation and exact-confirmation sequence. The backend record warns that staging collections are live: no payment should be initiated without separate approval and a dedicated test collection setup. Verify the compatible QA binaries and actual loaded updates. The Customer device QA native package was changed by the other developer to the saved QA identifier; verify its fingerprint/signing and publication separately. No UI changes were made by this audit. The earlier OTA notes are historical, not certification of the latest app commits.
+
+
+---
+
+# Initial audit baseline (historical)
 
 ## Immutable source baseline
 
