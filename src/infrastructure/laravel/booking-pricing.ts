@@ -85,13 +85,14 @@ const localVehicleAdjustments: Record<LocalDeliveryVehicle, number> = {
 };
 
 function numeric(value: unknown) {
+  if (typeof value !== "number" && (typeof value !== "string" || !value.trim())) return undefined;
   const parsed = typeof value === "number" ? value : Number(value);
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
 function formatKwacha(amount: number, currency = "ZMW") {
   return currency === "ZMW"
-    ? `K ${amount.toFixed(0)}`
+    ? `K ${amount.toFixed(2)}`
     : `${currency} ${amount.toFixed(2)}`;
 }
 
@@ -250,6 +251,10 @@ export function bookingQuoteRequestFromDraft(
   };
 }
 
+function acceptedCurrency(service: BookingService, currency: string, pending = false) {
+  return currency === "USD" || (currency === "ZMW" && (service === "local" || pending));
+}
+
 function normalizeQuote(
   raw: LaravelQuoteResponse["data"],
   request: BookingQuoteRequest,
@@ -273,10 +278,12 @@ function normalizeQuote(
       raw?.calc_payload?.currency ??
       "",
   ).toUpperCase();
-  if (currency !== "USD")
+  const pending = raw?.breakdown?.pricingStatus === "pending_operations_pricing";
+  if (pending && total !== 0) throw new MobileApiError("QUOTE_REQUIRED", "The pending price is invalid. Please refresh.");
+  if (!acceptedCurrency(request.service, currency, pending))
     throw new MobileApiError(
       "PRICING_NOT_CONFIGURED",
-      "USD pricing is not available for this route yet. Please contact support.",
+      "Supported pricing is not available for this route yet. Please contact support.",
     );
   const distanceKm =
     numeric(
@@ -293,14 +300,18 @@ function normalizeQuote(
   );
   const quotePayload =
     raw?.quotePayload ?? raw?.quote_payload ?? raw?.calc_payload;
+  if (raw?.source !== "fallback" && (!quotePayload ||
+      numeric(quotePayload.total) !== total ||
+      String(quotePayload.currency ?? "").toUpperCase() !== currency)) {
+    throw new MobileApiError("QUOTE_REQUIRED", "The server price could not be verified. Please refresh.");
+  }
   return {
     source: raw?.source === "fallback" ? "fallback" : "server",
     currency,
     total,
-    formattedTotal:
-      raw?.formattedTotal ??
-      raw?.formatted_total ??
-      formatKwacha(total, currency),
+    formattedTotal: pending
+      ? "Price to be confirmed by our team"
+      : formatKwacha(total, currency),
     distanceKm,
     estimatedDurationMinutes,
     expiresAt:
@@ -321,12 +332,16 @@ export function requireReviewedQuote(
   draft: unknown,
 ): BookingQuote {
   const quote = (draft as { quote?: BookingQuote } | null)?.quote;
+  const pending = quote?.breakdown?.pricingStatus === "pending_operations_pricing";
   if (
     !quote ||
     quote.source !== "server" ||
     !quote.quotePayload ||
     !quote.quoteSignature ||
-    quote.currency !== "USD" ||
+    !acceptedCurrency(service, quote.currency, pending) ||
+    numeric(quote.quotePayload.total) !== quote.total ||
+    String(quote.quotePayload.currency ?? "").toUpperCase() !== quote.currency ||
+    (pending && quote.total !== 0) ||
     !Number.isFinite(quote.total) ||
     quote.total < 0 ||
     !quote.expiresAt ||
@@ -337,7 +352,7 @@ export function requireReviewedQuote(
   ) {
     throw new MobileApiError(
       "QUOTE_REQUIRED",
-      "Refresh and review the current USD price before confirming your booking.",
+      "Refresh and review the current price before confirming your booking.",
     );
   }
   return quote;

@@ -23,6 +23,7 @@ import type { PortalShipment } from "./portal-shipment-contract";
 type LaravelDraftResponse = {
   id: string | number;
   status?: string;
+  customerId?: string | number;
   payload?: {
     service?: BookingDraftSummary["service"];
     title?: string;
@@ -52,6 +53,8 @@ function mapDraft(raw: LaravelDraftResponse): BookingDraftSummary {
       (raw.status === "quoted" ? "Quote ready" : "Draft in progress"),
     updatedAt: raw.updatedAt ?? raw.createdAt ?? "Recently",
     payload: raw.payload,
+    ownerClientId: raw.customerId == null ? undefined : String(raw.customerId),
+    ...(Number.isSafeInteger(raw.revision) && Number(raw.revision) > 0 ? {revision: raw.revision} : {}),
   };
 }
 
@@ -245,6 +248,13 @@ export const laravelBookingRepository: BookingRepository = {
     const response = await apiClient.get<{ data: LaravelDraftResponse[] }>(
       "/api/v1/shipment-drafts",
     );
+    // Laravel scopes this list to the authenticated cargo client, not the login user ID.
+    const owner = response.data?.[0]?.customerId;
+    if (!Array.isArray(response.data) || response.data.some(row => !row ||
+      !String(row.customerId ?? "").trim() || String(row.customerId) !== String(owner) ||
+      !["draft", "quoted"].includes(row.status ?? ""))) {
+      throw new Error("Could not verify the saved draft account.");
+    }
     return response.data.map(mapDraft);
   },
   async saveDraft(input) {
@@ -255,8 +265,20 @@ export const laravelBookingRepository: BookingRepository = {
     );
     return mapDraft(response.data);
   },
-  async deleteDraft(id) {
-    await apiClient.delete(`/api/v1/shipment-drafts/${encodeURIComponent(id)}`);
+  async getDraft(id, ownerClientId) {
+    const response = await apiClient.get<{ data: LaravelDraftResponse }>(
+      `/api/v1/shipment-drafts/${encodeURIComponent(id)}`,
+    );
+    if (String(response.data?.id) !== id || String(response.data?.customerId ?? "") !== ownerClientId ||
+        !["draft","quoted"].includes(response.data?.status ?? "")) {
+      throw new Error("This draft is no longer available. Refresh your bookings.");
+    }
+    return mapDraft(response.data);
+  },
+  async deleteDraft(id, revision) {
+    if (!Number.isSafeInteger(revision) || Number(revision) < 1) throw new Error("Refresh the draft before deleting it.");
+    await apiClient.delete(`/api/v1/shipment-drafts/${encodeURIComponent(id)}`,
+      {headers: {"If-Match": String(revision)}});
   },
   async submitBooking(input) {
     // Custom requests remain manually priced. Paid services must use the price reviewed by the customer.

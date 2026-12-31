@@ -6,6 +6,7 @@ import pkg from "../package.json";
 
 async function storeConfig() {
   vi.stubEnv("EAS_BUILD_PROFILE", "production");
+  for (const [key, value] of Object.entries(eas.build.production.env)) vi.stubEnv(key, value);
   vi.stubEnv("EXPO_PUBLIC_EXPO_PROJECT_ID", "test-store-id");
   vi.stubEnv("EXPO_PUBLIC_GOOGLE_MAPS_API_KEY", "test-maps-config");
   vi.resetModules();

@@ -1,6 +1,9 @@
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import { useFocusEffect } from "@react-navigation/native";
+import { useAppToast } from "@/src/shared/ui/app-toast";
+import { customerSafeMessageFor } from "@/src/infrastructure/api/errors";
 import {
   ScrollView,
   StyleSheet,
@@ -31,15 +34,32 @@ export default function BookingDraftsScreen() {
   const nwcColors = useNwcColors();
   const styles = createThemedStyles_styles(nwcColors);
 
-  const { savedDrafts, resumeSavedDraft, deleteSavedDraft } = useBookingDraft();
+  const { savedDrafts, draftStatus, draftError, refreshSavedDrafts, resumeSavedDraft, deleteSavedDraft } = useBookingDraft();
+  const toast = useAppToast();
+  const [busy, setBusy] = useState(false);
+  const focused = useRef(false);
+  useFocusEffect(useCallback(() => {
+    focused.current = true;
+    void refreshSavedDrafts();
+    return () => { focused.current = false; };
+  }, [refreshSavedDrafts]));
   const [removing, setRemoving] = useState<MockBookingDraftRecord | null>(null);
   const removal = getCustomerApprovalPresentation(
     "remove-directory-item",
     removing?.title,
   );
-  const resume = (draft: MockBookingDraftRecord) => {
-    const href = resumeSavedDraft(draft.id);
-    if (href) router.push(href as Href);
+  const resume = async (draft: MockBookingDraftRecord) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const result = await resumeSavedDraft(draft.id);
+      if (result && focused.current) {
+        if (result.reattach) toast.warning("Reattach any files saved on the old device before submitting.");
+        router.push(result.href as Href);
+      }
+    } catch (error) {
+      if (focused.current) toast.error(customerSafeMessageFor(error));
+    } finally { setBusy(false); }
   };
   return (
     <Screen>
@@ -64,6 +84,15 @@ export default function BookingDraftsScreen() {
               delete them.
             </Text>
           </View>
+          {draftStatus === "loading" || draftStatus === "idle" ? (
+            <Text style={styles.detail} accessibilityRole="progressbar">Checking saved drafts…</Text>
+          ) : null}
+          {draftStatus === "error" ? (
+            <View style={styles.list}>
+              <Text accessibilityRole="alert" style={styles.detail}>{draftError}</Text>
+              <PrimaryButton label="Retry" onPress={() => void refreshSavedDrafts()} />
+            </View>
+          ) : null}
           {savedDrafts.length ? (
             <View style={styles.list}>
               {savedDrafts.map((draft) => (
@@ -112,6 +141,7 @@ export default function BookingDraftsScreen() {
                       <TouchableOpacity
                         accessibilityRole="button"
                         accessibilityLabel={`Delete ${draft.title} draft`}
+                        disabled={busy || draftStatus !== "success"}
                         onPress={() => setRemoving(draft)}
                         style={[styles.delete, minimumTouchTarget]}
                       >
@@ -120,7 +150,8 @@ export default function BookingDraftsScreen() {
                       <TouchableOpacity
                         accessibilityRole="button"
                         accessibilityLabel={`Resume ${draft.title} draft`}
-                        onPress={() => resume(draft)}
+                        disabled={busy || draftStatus !== "success"}
+                        onPress={() => void resume(draft)}
                         style={[styles.resume, minimumTouchTarget]}
                       >
                         <Text style={styles.resumeText}>Resume</Text>
@@ -135,7 +166,7 @@ export default function BookingDraftsScreen() {
                 </Card>
               ))}
             </View>
-          ) : (
+          ) : draftStatus === "empty" ? (
             <Card style={styles.empty}>
               <View style={styles.emptyIcon}>
                 <AppIcon
@@ -150,7 +181,7 @@ export default function BookingDraftsScreen() {
                 before confirming.
               </Text>
             </Card>
-          )}
+          ) : null}
           <PrimaryButton
             label="Start a new booking"
             icon="plus"
@@ -162,9 +193,17 @@ export default function BookingDraftsScreen() {
           {...removal}
           approveLabel="Delete draft"
           onDismiss={() => setRemoving(null)}
-          onApprove={() => {
-            if (removing) deleteSavedDraft(removing.id);
-            setRemoving(null);
+          onApprove={async () => {
+            if (!removing || busy) return;
+            setBusy(true);
+            try {
+              if (await deleteSavedDraft(removing.id) && focused.current) toast.success("Draft deleted.");
+            } catch (error) {
+              if (focused.current) toast.error(customerSafeMessageFor(error));
+            } finally {
+              setBusy(false);
+              setRemoving(null);
+            }
           }}
         />
       </View>

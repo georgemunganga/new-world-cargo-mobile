@@ -107,7 +107,8 @@ export type BookingRepository = {
   listDrafts(): Promise<BookingDraftSummary[]>;
   /** Persists an unfinished booking so it survives leaving the flow. */
   saveDraft(input: BookingSubmissionInput): Promise<BookingDraftSummary>;
-  deleteDraft?(id: string): Promise<void>;
+  getDraft?(id: string, ownerClientId: string): Promise<BookingDraftSummary>;
+  deleteDraft?(id: string, revision?: number): Promise<void>;
   submitBooking(
     input: BookingSubmissionInput,
   ): Promise<BookingSubmissionResult>;

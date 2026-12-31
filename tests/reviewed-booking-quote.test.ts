@@ -119,13 +119,37 @@ describe("reviewed server quotes", () => {
     },
   );
 
-  it("rejects non-USD backend quotes instead of relabelling their amount", async () => {
-    vi.mocked(apiClient.post).mockResolvedValue({
-      data: { ...quote(), currency: "ZMW" },
-    });
-    await expect(estimateBookingQuote("local", draft)).rejects.toMatchObject({
-      code: "PRICING_NOT_CONFIGURED",
-    });
+  it("accepts an exact signed local ZMW quote without rounding away ngwee", async () => {
+    const server = {...quote(), total:125.45, currency:"ZMW",
+      formattedTotal:"K 125", quotePayload:{...quote().quotePayload,total:125.45,currency:"ZMW"}};
+    vi.mocked(apiClient.post).mockResolvedValue({data:server});
+    const reviewed = await estimateBookingQuote("local",draft);
+    expect(reviewed).toMatchObject({currency:"ZMW",total:125.45,formattedTotal:"K 125.45"});
+    expect(requireReviewedQuote("local",{...draft,quote:reviewed})).toBe(reviewed);
+    vi.mocked(apiClient.post).mockReset()
+      .mockResolvedValueOnce({data:{id:"draft-2"}})
+      .mockResolvedValueOnce({data:{id:"2",trackingNumber:"NWC00002"}});
+    await laravelBookingRepository.submitBooking({service:"local",draft:{...draft,quote:reviewed}});
+    expect(apiClient.post).toHaveBeenNthCalledWith(1,"/api/v1/shipment-drafts",expect.objectContaining({
+      payload:expect.objectContaining({pricing:expect.objectContaining({quotePayload:server.quotePayload,quoteSignature:"signed"})})}));
+  });
+  it.each(["local","intercity","import","custom"] as const)("keeps %s manual quotation separate from a payable price", async service => {
+    const input = service === "local" || service === "custom" ? draft : {originCity:"A",destinationCity:"B"};
+    vi.mocked(apiClient.post).mockResolvedValue({data:{...quote(),currency:"ZMW",total:0,
+      quotePayload:{total:0,currency:"ZMW"},breakdown:{pricingStatus:"pending_operations_pricing"}}});
+    const reviewed = await estimateBookingQuote(service,input);
+    expect(reviewed).toMatchObject({currency:"ZMW",total:0,formattedTotal:"Price to be confirmed by our team"});
+    expect(requireReviewedQuote(service,{...input,quote:reviewed})).toBe(reviewed);
+    vi.mocked(apiClient.post).mockResolvedValue({data:{...quote(),breakdown:{pricingStatus:"pending_operations_pricing"}}});
+    await expect(estimateBookingQuote(service,input)).rejects.toMatchObject({code:"QUOTE_REQUIRED"});
+  });
+  it("rejects disagreement between display and signed price",async()=>{
+    vi.mocked(apiClient.post).mockResolvedValue({data:{...quote(),currency:"ZMW"}});
+    await expect(estimateBookingQuote("local",draft)).rejects.toMatchObject({code:"QUOTE_REQUIRED"});
+  });
+  it.each(["intercity","import"] as const)("keeps nonlocal %s USD contract",async service=>{
+    vi.mocked(apiClient.post).mockResolvedValue({data:{...quote(),currency:"ZMW",quotePayload:{total:12.5,currency:"ZMW"}}});
+    await expect(estimateBookingQuote(service,{originCity:"A",destinationCity:"B"})).rejects.toMatchObject({code:"PRICING_NOT_CONFIGURED"});
   });
 
   it("invalidates the reviewed quote when the scheduled pickup changes", () => {

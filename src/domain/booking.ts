@@ -7,6 +7,8 @@ export type BookingDraftSummary = {
   progressLabel: string;
   updatedAt: string;
   payload?: unknown;
+  revision?: number;
+  ownerClientId?: string;
 };
 
 export type BookingSubmissionInput = {
