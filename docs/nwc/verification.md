@@ -29,7 +29,7 @@ Capture a redacted event sequence with expected and actual result, server time, 
 
 | App | Android package from release work | QA update channel |
 | --- | --- | --- |
-| Customer | `com.nwcargo.app` | `customer-staging-qa` |
+| Customer | `com.nwcargo.app.preview.qa` | `customer-staging-qa` |
 | Agent | `com.newworldcargo.agent` | `agent-staging-qa` |
 | Driver | `com.newworldcargo.driver` | `driver-staging-qa` |
 
@@ -50,3 +50,9 @@ For `feature/mobile-staging-api` pushes verify workflow result, Expo project, ta
 - Use consistent reusable popups for brief feedback, inline correction for field errors and confirmation dialogs for irreversible actions. Remove demo labels and technical environment wording from customer-facing copy.
 - Check server migrations, role guards, throttling, redacted logging, provider configuration and operational support. Monitor failed submissions, duplicate references, stuck handovers, aging proof requests and unsettled payouts.
 - Roll out by approved cohort. On regression pause affected writes, retain evidence, restore a known compatible client and reconcile outstanding actions before reopening. Never roll back custody or financial history by deleting receipts.
+
+### Android release checks
+
+Run `node test-device.cjs --check` from the app root before publishing. The staging workflow verifies the published update ID against Expo for the exact Android channel and fingerprint. It reports whether that fingerprint matches the archived Phase 12 QA binary. A mismatch requires a compatible internal build. Never override a fingerprint.
+
+For a fresh APK use `npx eas-cli@28.5.0 build --profile device-qa --platform android` with the approved Android signing identity and a Maps key restricted to the QA package and signing certificate. Check the resulting APK and loaded update on the intended device before accepting the release.

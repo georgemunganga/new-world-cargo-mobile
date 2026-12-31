@@ -35,7 +35,7 @@ const env = {
     process.env.EXPO_PUBLIC_ANDROID_VERSION_CODE ?? "1",
   ),
   iosBundleId: bundleId,
-  androidPackage: bundleId,
+  androidPackage: deviceTest ? "com.nwcargo.app.preview.qa" : bundleId,
   expoProjectId: isPreview ? previewId : process.env.EXPO_PUBLIC_EXPO_PROJECT_ID,
 };
 

@@ -55,4 +55,6 @@ jobs:
             exit 1
           fi
           npx --yes eas-cli@28.5.0 update --platform android --environment preview \
-            --channel customer-staging-qa --message "NWC customer QA $GITHUB_SHA" --non-interactive
+            --channel customer-staging-qa --message "NWC customer QA $GITHUB_SHA" --non-interactive --json > "$RUNNER_TEMP/android-qa.json"
+      - name: Verify published Android manifest and compare saved APK runtime
+        run: node scripts/verify-qa-update.cjs "$RUNNER_TEMP/android-qa.json"
