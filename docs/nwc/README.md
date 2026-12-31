@@ -2,6 +2,8 @@
 
 Edition 13 · 31 December 2026 · Product, Engineering, Operations, Finance and QA
 
+See the [31 December backend integration audit](backend-integration-audit.md) for the latest verified source, regression evidence, backend gaps and release decision.
+
 See [Phase 12 batch recovery and interrupted incidents](phase-12.md) for the current read-only recovery interface and release gates.
 
 See [Phase 11 interrupted delivery recovery](phase-11.md) for device restart checks, secure storage and the screen handoff.
