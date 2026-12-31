@@ -1,3 +1,7 @@
+import { useCallback } from "react";
+import { AppState } from "react-native";
+import { useFocusEffect } from "@react-navigation/native";
+import { featureFlags } from "@/src/infrastructure/config/feature-flags";
 import { router, type Href } from "expo-router";
 import { AppStateScreen } from "@/src/shared/ui/system/app-state-screen";
 import { mockPaymentPresentation } from "@/src/infrastructure/demo/fixtures/mock-billing";
@@ -10,6 +14,20 @@ export default function PaymentStatusScreen() {
     setPaymentState,
     confirmSelectedInvoicePayment,
   } = useCustomerBillingAccount();
+  useFocusEffect(
+    useCallback(() => {
+      if (
+        !featureFlags.useLaravelBillingActions ||
+        (paymentState !== "pending" && paymentState !== "delayed")
+      )
+        return;
+      const subscription = AppState.addEventListener("change", (next) => {
+        // Returning from a provider prompt must never create a collection.
+        if (next === "active") confirmSelectedInvoicePayment(true);
+      });
+      return () => subscription.remove();
+    }, [paymentState, confirmSelectedInvoicePayment]),
+  );
   const presentation = mockPaymentPresentation(paymentState);
   const state = {
     ...presentation,
@@ -17,7 +35,7 @@ export default function PaymentStatusScreen() {
       paymentState === "failed" && actionError
         ? actionError
         : paymentState === "delayed"
-          ? "Confirmation is outstanding. Check again or contact your branch before paying again."
+          ? "Payment is unconfirmed. Do not pay again. Check the status or contact your branch."
           : presentation.detail,
   };
   const goToBill = () => router.replace("/bills" as Href);

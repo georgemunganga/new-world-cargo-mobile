@@ -224,6 +224,18 @@ export default function PaymentScreen() {
             </Text>
           ) : null}
           <View style={styles.actions}>
+            {live &&
+            method === "mobile" &&
+            !checking &&
+            !resume &&
+            !unavailable &&
+            !lookup?.unavailable ? (
+              <Text style={styles.detail}>
+                Approving the prompt on {mobileMoney.phone} can debit{" "}
+                {invoice.amount} from your mobile money account. Check the
+                amount and recipient before approving.
+              </Text>
+            ) : null}
             <PrimaryButton
               label={
                 checking

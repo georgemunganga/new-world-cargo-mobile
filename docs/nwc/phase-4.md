@@ -19,6 +19,22 @@ Use a new local booking, a customer, an approved branch agent and a separately a
 | 7. Delivery | Driver presents. Only the owning customer confirms awaiting_customer. Verify delivered and matching receipt. | Replay a lost confirmation with the same assignment, revision and body. Check exactly one ledger posting per applicable fee and commission. |
 | 8. Reconciliation | In Performance compare role-specific references, holds, pending commission and server balances. Review adjustments with Finance. | Check page boundaries, cross-device holds and reversals. Approval alone is insufficient evidence of transfer. |
 
+## Payment recovery · 31 December 2026
+
+[Backend d9c9be3](https://github.com/Newworldcargo/Cargo-Mangr/blob/d9c9be325ba8f2d30877caf517ba0ba9b543e281/docs/mobile-phase-4.md) supports real collections on staging. The checkout and wallet payloads do not identify which provider mode is active. Treat every mobile money prompt as a potential debit. Use simulated responses for free rehearsals. Never authorize a real prompt during QA.
+
+- Customer displays the amount and mobile number before submission. Returning to an open pending or delayed status screen checks the existing invoice only. Confirm the receipt only after the matching paid invoice is available.
+- Agent and Driver refresh their wallets on return. When a pending purchase disappears after a callback, check its original ID before starting another purchase. An unresolved check keeps the purchase blocked. Secure storage holds opaque references, never the payer number.
+- Verify that a hold still prevents purchases, an offline check cannot create a charge, and a final response clears the matching stored reference. Device verification remains open after Android system startup timeouts.
+
+From the parent of trusted checkouts named `customer`, `agent` and `driver`, run this isolated component rehearsal with Node 22. It uses simulated native events, storage and transport. No device or payment provider is contacted.
+
+```sh
+deps=$(mktemp -d)
+npm install --prefix "$deps" --no-audit --no-fund react@18.3.1 react-test-renderer@18.3.1 esbuild@0.21.5
+node customer/scripts/payment-resume.cjs "$deps"
+```
+
 ## Release evidence
 
 Automated mobile tests exercise mocked invoice checks, the role restrictions on each handover step, repeat confirmation bodies, statement pagination and review holds. They cannot establish actual provider settlement or device delivery. Record the deployed backend revision, three mobile runtimes, redacted assignment and ledger references, receipt count and any exception owner. Keep credentials and personal data out of Git.
