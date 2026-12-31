@@ -24,6 +24,7 @@
 | 8 · POD-01 and COM-02 | Mobile + Operations | [Owner evidence checks and persistent activity reads](phase-8.md) implemented in mobile services. | Verify deployed migration, device export, cross-device replay and grant isolation. |
 | 9 · MSG-02 and CASE-03 | Mobile + Dispatch | [Shared conversation services and explicit support requests](phase-9.md) implemented. | Verify deployment, account isolation, interrupted sends and overdue dispatch handoff on devices. |
 | 10 · MSG-01 | Mobile + QA | [Foreground conversation sync](phase-10.md) implemented. Screen binding and device acceptance pending. | Verify background pause, reconnect, grant loss and cross-device read state. |
+| 11 · REC-01 | Mobile + Operations | [Interrupted delivery recovery services](phase-11.md) implemented. Screen integration pending. | Interrupt before and after commit, reopen and reconcile without duplicate custody or ledger writes. |
 
 ## Edition 2 additions
 

@@ -18,10 +18,11 @@ const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 export async function deliveryEvidence(
   shipmentId: string,
   expectedReceipt?: string,
+  client = apiClient,
 ): Promise<Evidence> {
   if (typeof shipmentId !== "string" || !/^[1-9]\d{0,18}$/.test(shipmentId))
     throw Error("Invalid shipment reference");
-  const { data } = await apiClient.get<{ data: RawProof | null }>(
+  const { data } = await client.get<{ data: RawProof | null }>(
     `/api/v1/shipments/${shipmentId}/proof-of-delivery`,
   );
   if (data === null) return { kind: "pending" };

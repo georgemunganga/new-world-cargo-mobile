@@ -87,7 +87,7 @@ export function pendingReceipts(value: unknown) {
 
 const confirming = new Set<number>();
 
-export async function confirmReceipt(item: DeliveryProof) {
+export async function confirmReceipt(item: DeliveryProof, client = apiClient) {
   if (
     !pendingReceipts({ awaitingConfirmation: [item] }).length ||
     item.revision > 2147483647
@@ -97,14 +97,14 @@ export async function confirmReceipt(item: DeliveryProof) {
   const proof = { ...item };
   confirming.add(proof.id);
   try {
-    return await sendConfirmation(proof);
+    return await sendConfirmation(proof, client);
   } finally {
     confirming.delete(proof.id);
   }
 }
 
-async function sendConfirmation(item: DeliveryProof) {
-  const response = await apiClient.post<{
+async function sendConfirmation(item: DeliveryProof, client: typeof apiClient) {
+  const response = await client.post<{
     data: {
       assignmentId: number;
       actor: string;

@@ -1,6 +1,8 @@
 # New World Cargo system handbook
 
-Edition 11 · 31 December 2026 · Product, Engineering, Operations, Finance and QA
+Edition 12 · 31 December 2026 · Product, Engineering, Operations, Finance and QA
+
+See [Phase 11 interrupted delivery recovery](phase-11.md) for device restart checks, secure storage and the screen handoff.
 
 See [Phase 10 foreground conversation sync](phase-10.md) for refresh, reconnect, read-state recovery and screen integration.
 
