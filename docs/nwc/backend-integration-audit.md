@@ -4,6 +4,10 @@
 
 **Release decision: HOLD.** The mobile service tests pass, but the checked GitHub backend branch does not contain all required contracts or payment controls. The deployed Laravel revision, authenticated API behavior, physical-device installation and screen bindings remain unverified. No mobile or backend code, configuration, database or UI was changed during this audit.
 
+## Follow-up on staging source
+
+The later GitHub head [fa24ec7](https://github.com/Newworldcargo/Cargo-Mangr/tree/fa24ec77a201a1b040c0fb7452d3e7841102a6bf) on `feature/mobile-onboarding` includes [the exact confirmation change](https://github.com/Newworldcargo/Cargo-Mangr/commit/e28c8206aee219d104a5225c04ebb6bd1fe2eae6). The earlier branch findings below refer to the recorded baseline. Check the running Laravel revision and authentication separately before release. The Android device QA profile now uses `com.nwcargo.app.preview.qa`. Verify the actual runtime and signing certificate before installation.
+
 ## Immutable source baseline
 
 | Component | Revision reviewed |
