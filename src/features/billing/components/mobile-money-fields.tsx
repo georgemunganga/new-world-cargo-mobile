@@ -6,7 +6,7 @@ import type { MobileMoneyDetails } from "@/src/domain/billing";
 
 import {
   accountMobile,
-  isValidInternationalMobile,
+  isValidMobileMoneyPhone,
 } from "@/src/domain/auth/auth-flow";
 export function MobileMoneyFields({
   value,
@@ -70,8 +70,8 @@ export function MobileMoneyFields({
         value={value.phone}
         onChangeText={(phone) => onChange({ ...value, phone })}
         blurError={
-          !isValidInternationalMobile(accountMobile(value.phone))
-            ? "Enter 10 local digits starting with 0 or + and 12 digits."
+          !isValidMobileMoneyPhone(accountMobile(value.phone))
+            ? "Enter a Zambian mobile money number starting with 07 or 09."
             : undefined
         }
       />

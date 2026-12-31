@@ -12,7 +12,7 @@ import {
   SecondaryButton,
 } from "@/src/shared/ui/nwc-ui";
 import { repositories } from "@/src/infrastructure/repositories";
-import { isValidInternationalMobile } from "@/src/domain/auth/auth-flow";
+import { isValidMobileMoneyPhone } from "@/src/domain/auth/auth-flow";
 import { formatMoney } from "@/src/domain/money";
 
 import type { MobileMoneyDetails } from "@/src/domain/billing";
@@ -60,7 +60,7 @@ export default function WalletDepositScreen() {
     if (
       inFlight.current ||
       !validAmount ||
-      (!depositId && !isValidInternationalMobile(details.phone))
+      (!depositId && !isValidMobileMoneyPhone(details.phone))
     )
       return;
     inFlight.current = true;
@@ -208,7 +208,7 @@ export default function WalletDepositScreen() {
             disabled={
               busy ||
               !validAmount ||
-              (!depositId && !isValidInternationalMobile(details.phone))
+              (!depositId && !isValidMobileMoneyPhone(details.phone))
             }
             onPress={submit}
           />

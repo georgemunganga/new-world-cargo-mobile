@@ -271,7 +271,7 @@ export function CustomerAuthProvider({ children }: PropsWithChildren) {
         if (!isValidInternationalMobile(phone)) {
           setRegistrationErrors({
             phone:
-              "Enter + followed by exactly 12 digits, including country code.",
+              "Enter a valid phone number with its country code.",
           });
           return false;
         }

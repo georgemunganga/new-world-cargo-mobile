@@ -107,7 +107,7 @@ export default function ForgotPasswordScreen() {
       detail={
         sent
           ? "Check the email linked to your account. The code expires in 10 minutes."
-          : "Enter your email or 10-digit phone number. We’ll send the code by email."
+          : "Enter your email or phone number. We’ll send the code by email."
       }
       primaryLabel={sent ? "Save new password" : "Send verification code"}
       onPrimary={sent ? submitNewPassword : requestReset}

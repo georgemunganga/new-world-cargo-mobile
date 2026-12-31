@@ -1,25 +1,44 @@
+export function canonicalAccountPhone(value: string) {
+  const input = value.trim();
+  if (!/^(?:\+|00)?[0-9().\s-]+$/.test(input)) return null;
+  const digits = input.replace(/\D/g, "");
+  let international;
+  if (/^0[679]\d{8}$/.test(digits) && !input.startsWith("+")) international = "260" + digits.slice(1);
+  else if (/^260[679]\d{8}$/.test(digits)) international = digits;
+  else if (input.startsWith("+")) international = digits;
+  else if (input.startsWith("00")) international = digits.slice(2);
+  else return null;
+  if (!/^[1-9]\d{7,14}$/.test(international)) return null;
+  if (international.startsWith("260") && !/^260[679]\d{8}$/.test(international)) return null;
+  return "+" + international;
+}
+
 export function normaliseZambianPhone(value: string) {
-  const digits = value.replace(/\D/g, "");
-  if (digits.startsWith("260")) return `+${digits}`;
-  if (digits.startsWith("0")) return `+260${digits.slice(1)}`;
-  return `+260${digits}`;
+  const phone = canonicalAccountPhone(value);
+  if (!phone?.startsWith("+260")) throw new Error("Enter a valid Zambian phone number.");
+  return phone;
 }
 
 export function isValidPhoneInput(value: string) {
-  return /^(?:0|\+?260)(?!0{9}$)\d{9}$/.test(value.replace(/\s/g, ""));
+  return Boolean(canonicalAccountPhone(value)?.startsWith("+260"));
 }
 
 export function accountMobile(value: string) {
-  return /^0\d{9}$/.test(value) ? normaliseZambianPhone(value) : value;
+  return canonicalAccountPhone(value) ?? value.trim();
 }
 
 export function validSupplierPhone(value: string) {
-  return !value.trim() || /^\+[1-9]\d{6,14}$/.test(value.replace(/\s/g, ""));
+  return !value.trim() || ((value.trim().startsWith("+") || value.trim().startsWith("00")) && Boolean(canonicalAccountPhone(value)));
 }
 
-/** Registration requires an explicit country code and exactly twelve digits. */
+/** Registration: canonical international phone, not restricted by the payment provider. */
 export function isValidInternationalMobile(value: string) {
-  return /^\+[1-9]\d{11}$/.test(value);
+  return Boolean(value.startsWith("+") && canonicalAccountPhone(value) === value);
+}
+
+/** Lipila mobile-money collection requires a Zambian 7/9-prefix subscriber number. */
+export function isValidMobileMoneyPhone(value: string) {
+  return /^\+260[79]\d{8}$/.test(value);
 }
 
 export function isValidEmailInput(value: string) {
@@ -42,15 +61,8 @@ export function isValidEmailInput(value: string) {
 export function identifierError(value: string) {
   const input = value.trim();
   if (!input) return "Enter your email or phone number.";
-  if (/^[0-9]+$/.test(input)) {
-    return input.length === 10 ? "" : "Enter exactly 10 digits.";
-  }
-  if (!input.includes("@") && /^[+()0-9 .-]+$/.test(input)) {
-    return "Use 10 digits without spaces, punctuation or a country code.";
-  }
-  return isValidEmailInput(input)
-    ? ""
-    : "Enter a valid email address or a 10-digit phone number.";
+  return isValidEmailInput(input) || canonicalAccountPhone(input)
+    ? "" : "Enter a valid email or phone number (e.g. 0971234567 or +260971234567).";
 }
 
 export function isValidAuthIdentifier(value: string) {
@@ -58,9 +70,10 @@ export function isValidAuthIdentifier(value: string) {
 }
 
 export function normaliseAuthIdentifier(value: string) {
-  return isValidEmailInput(value)
-    ? value.trim().toLowerCase()
-    : normaliseZambianPhone(value);
+  if (isValidEmailInput(value)) return value.trim().toLowerCase();
+  const phone = canonicalAccountPhone(value);
+  if (!phone) throw new Error(identifierError(value));
+  return phone;
 }
 
 export function isValidFrontendOtp(value: string) {

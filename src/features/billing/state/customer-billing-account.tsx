@@ -4,7 +4,7 @@ import {
   MobileApiError,
   customerSafeMessageFor,
 } from "@/src/infrastructure/api/errors";
-import { isValidInternationalMobile } from "@/src/domain/auth/auth-flow";
+import { isValidMobileMoneyPhone } from "@/src/domain/auth/auth-flow";
 import type { MobileMoneyDetails } from "@/src/domain/billing";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCustomerAuth } from "@/src/features/auth/state/customer-auth";
@@ -244,7 +244,7 @@ export function CustomerBillingAccountProvider({
     if (
       method === "card" ||
       !details ||
-      !isValidInternationalMobile(details.phone)
+      !isValidMobileMoneyPhone(details.phone)
     ) {
       setActionError("Enter a valid mobile money number.");
       return false;
@@ -300,7 +300,7 @@ export function CustomerBillingAccountProvider({
       selectedPaymentMethod === "mobile" &&
       !checkOnly &&
       !useLiveBillingActions &&
-      !isValidInternationalMobile(mobileMoney.phone)
+      !isValidMobileMoneyPhone(mobileMoney.phone)
     ) {
       setActionError("Enter your mobile money number first.");
       setPaymentState("failed");

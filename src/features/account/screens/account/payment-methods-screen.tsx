@@ -14,7 +14,7 @@ import {
   SecondaryButton,
 } from "@/src/shared/ui/nwc-ui";
 import { useCustomerBillingAccount } from "@/src/features/billing/state/customer-billing-account";
-import { isValidInternationalMobile } from "@/src/domain/auth/auth-flow";
+import { isValidMobileMoneyPhone } from "@/src/domain/auth/auth-flow";
 import type { MobileMoneyDetails } from "@/src/domain/billing";
 
 export default function PaymentMethodsScreen() {
@@ -29,7 +29,7 @@ export default function PaymentMethodsScreen() {
     provider: "MTN",
   });
   const save = async () => {
-    if (saving || !isValidInternationalMobile(details.phone)) return;
+    if (saving || !isValidMobileMoneyPhone(details.phone)) return;
     setSaving(true);
     try {
       if (await billing.addPaymentMethod("mobile", details)) {
@@ -171,7 +171,7 @@ export default function PaymentMethodsScreen() {
             <PrimaryButton
               label="Save payment method"
               loading={saving}
-              disabled={saving || !isValidInternationalMobile(details.phone)}
+              disabled={saving || !isValidMobileMoneyPhone(details.phone)}
               onPress={save}
             />
           }

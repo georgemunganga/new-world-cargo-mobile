@@ -1,12 +1,12 @@
 import type { MobileMoneyDetails, SavedPaymentMethod } from "./billing";
-import { isValidInternationalMobile } from "./auth/auth-flow";
+import { isValidMobileMoneyPhone } from "./auth/auth-flow";
 
 export function savedPayer(method?: SavedPaymentMethod): MobileMoneyDetails {
   const { phone, provider } = method ?? {};
   if (
     method?.method === "mobile" &&
     typeof phone === "string" &&
-    isValidInternationalMobile(phone) &&
+    isValidMobileMoneyPhone(phone) &&
     (provider === "MTN" || provider === "Airtel" || provider === "Zamtel")
   ) {
     return { phone, provider };

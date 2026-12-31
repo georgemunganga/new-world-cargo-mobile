@@ -3,7 +3,7 @@ import { mobileEnv } from "@/src/infrastructure/config/env";
 import { invoicePaymentStore } from "@/src/infrastructure/storage/invoice-payment-store";
 import { createInvoicePaymentRecovery } from "./invoice-payment-recovery";
 export { paymentStateFromProvider } from "./invoice-payment-recovery";
-import { isValidInternationalMobile } from "@/src/domain/auth/auth-flow";
+import { isValidMobileMoneyPhone } from "@/src/domain/auth/auth-flow";
 import type {
   CustomerInvoice,
   PaymentMethod,
@@ -88,7 +88,7 @@ export const laravelBillingActionsRepository: BillingActionsRepository = {
   async savePaymentMethod(method: Exclude<PaymentMethod, "wallet">, details) {
     if (method === "card")
       throw new Error("Bank cards are disabled in the mobile app.");
-    if (!details || !isValidInternationalMobile(details.phone))
+    if (!details || !isValidMobileMoneyPhone(details.phone))
       throw new Error("Enter a mobile money number with country code.");
     const response = await apiClient.post<{
       data: LaravelPaymentMethodResponse;

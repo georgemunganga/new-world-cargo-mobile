@@ -7,6 +7,7 @@ import {
   normaliseAuthIdentifier,
   isValidFrontendOtp,
   isValidInternationalMobile,
+  isValidMobileMoneyPhone,
   isValidPhoneInput,
   normaliseZambianPhone,
 } from "../src/domain/auth/auth-flow";
@@ -20,6 +21,10 @@ describe("Newworld Cargo frontend authentication", () => {
     for (const input of [
       "0971234567",
       " 0971234567 ",
+      "0971 234 567",
+      "+260971234567",
+      "00260971234567",
+      "+8612312345678",
       "12345678901+qa@example.co.zm",
       "1234567890@example.com",
     ])
@@ -29,8 +34,9 @@ describe("Newworld Cargo frontend authentication", () => {
       "   ",
       "123456789",
       "12345678901",
-      "0971 234 567",
-      "+260971234567",
+      "0000000000",
+      "+260000000000",
+      "097+1234567",
       "a0971234567",
       "123@",
       "a..b@example.com",
@@ -44,8 +50,12 @@ describe("Newworld Cargo frontend authentication", () => {
     expect(isValidAuthIdentifier("qa@")).toBe(false);
   });
 
-  it("requires an explicit plus and exactly twelve digits for registration", () => {
+  it("requires canonical country-code numbers for registration, with distinct mobile money rules", () => {
     expect(isValidInternationalMobile("+260971234567")).toBe(true);
+    expect(isValidInternationalMobile("+8612312345678")).toBe(true);
+    expect(isValidMobileMoneyPhone("+260671234567")).toBe(false);
+    expect(isValidMobileMoneyPhone("+8612312345678")).toBe(false);
+    expect(isValidMobileMoneyPhone("+260971234567")).toBe(true);
     for (const phone of [
       "260971234567",
       "0971234567",
@@ -61,6 +71,9 @@ describe("Newworld Cargo frontend authentication", () => {
   it("normalises standard Zambian mobile number formats", () => {
     expect(normaliseZambianPhone("0971 234 567")).toBe("+260971234567");
     expect(normaliseZambianPhone("260971234567")).toBe("+260971234567");
+    expect(normaliseAuthIdentifier(" +260 (971) 234-567 ")).toBe("+260971234567");
+    expect(normaliseAuthIdentifier("00260971234567")).toBe("+260971234567");
+    expect(() => normaliseAuthIdentifier("0000000000")).toThrow();
   });
 
   it("accepts an eleven-digit local mobile entry after normalisation", () => {

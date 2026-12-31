@@ -4,7 +4,7 @@ import { featureFlags } from "@/src/infrastructure/config/feature-flags";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { MobileMoneyFields } from "@/src/features/billing/components/mobile-money-fields";
-import { isValidInternationalMobile } from "@/src/domain/auth/auth-flow";
+import { isValidMobileMoneyPhone } from "@/src/domain/auth/auth-flow";
 import { InvoiceSkeleton } from "@/src/shared/ui/skeleton";
 import {
   ScrollView,
@@ -100,7 +100,7 @@ export default function PaymentScreen() {
     if (
       unavailable ||
       method === "card" ||
-      (method === "mobile" && !isValidInternationalMobile(mobileMoney.phone))
+      (method === "mobile" && !isValidMobileMoneyPhone(mobileMoney.phone))
     )
       return;
     setPaymentState("pending");
@@ -253,7 +253,7 @@ export default function PaymentScreen() {
                   !resume &&
                   (unavailable ||
                     (method === "mobile" &&
-                      !isValidInternationalMobile(mobileMoney.phone)) ||
+                      !isValidMobileMoneyPhone(mobileMoney.phone)) ||
                     (method === "wallet" && !walletAvailable)))
               }
               onPress={beginPayment}

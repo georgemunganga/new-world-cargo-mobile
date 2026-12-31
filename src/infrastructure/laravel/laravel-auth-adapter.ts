@@ -1,3 +1,4 @@
+import { normaliseAuthIdentifier } from "@/src/domain/auth/auth-flow";
 import { apiClient } from "@/src/infrastructure/api/client";
 import { getSessionToken } from "@/src/infrastructure/core/auth";
 import { MobileApiError } from "@/src/infrastructure/api/errors";
@@ -35,7 +36,7 @@ export const laravelAuthRepository: AuthRepository = {
   async signIn(input) {
     const response = await apiClient.post<PortalEnvelope<PortalAuthUser>>(
       "/api/v1/auth/login",
-      { identifier: input.identifier, password: input.password },
+      { identifier: normaliseAuthIdentifier(input.identifier), password: input.password },
       { auth: false },
     );
     return mapPortalLoginSession(response);
@@ -59,11 +60,11 @@ export const laravelAuthRepository: AuthRepository = {
   async requestPasswordReset(input) {
     await apiClient.post<PortalEnvelope<null>>(
       "/api/v1/auth/password/forgot",
-      { identifier: input.identifier.trim().toLowerCase() },
+      { identifier: normaliseAuthIdentifier(input.identifier) },
       { auth: false },
     );
     return {
-      id: input.identifier.trim().toLowerCase(),
+      id: normaliseAuthIdentifier(input.identifier),
       destination: input.identifier.trim().toLowerCase(),
       channel: "email",
       purpose: "password-reset",

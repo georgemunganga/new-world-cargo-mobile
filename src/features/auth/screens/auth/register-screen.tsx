@@ -153,7 +153,7 @@ export default function RegisterScreen() {
         error={registrationErrors.phone}
         blurError={
           !isValidInternationalMobile(accountMobile(phone))
-            ? "Enter 10 local digits starting with 0 or + and 12 digits."
+            ? "Enter a valid phone number with its country code."
             : undefined
         }
         autoComplete="tel"
