@@ -1,6 +1,8 @@
 # New World Cargo system handbook
 
-Edition 9 · 31 December 2026 · Product, Engineering, Operations, Finance and QA
+Edition 10 · 31 December 2026 · Product, Engineering, Operations, Finance and QA
+
+See [Phase 9 delivery conversations](phase-9.md) for shared assignment history, message retries and dispatch review.
 
 See [Phase 8 delivery evidence and persistent reads](phase-8.md) for confirmation checks, exports and operator acknowledgements.
 

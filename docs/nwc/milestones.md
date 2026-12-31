@@ -22,6 +22,7 @@
 | 5 · EXC-01 | Mobile + Dispatch | [Local exception services](phase-5.md) available. UI integration and server-side operator case handling remain open. Customer refunds excluded. | Verify cancellation conflicts, custody, case follow-up and lost responses on devices. |
 | 7 · COM-01 | Mobile + Support | [Operational inbox integration](phase-7.md) available. See Phase 8 for server acknowledgement support. | Verify role isolation, reconnect, read recovery and incident alerts on devices. |
 | 8 · POD-01 and COM-02 | Mobile + Operations | [Owner evidence checks and persistent activity reads](phase-8.md) implemented in mobile services. | Verify deployed migration, device export, cross-device replay and grant isolation. |
+| 9 · MSG-02 and CASE-03 | Mobile + Dispatch | [Shared conversation services and explicit support requests](phase-9.md) implemented. | Verify deployment, account isolation, interrupted sends and overdue dispatch handoff on devices. |
 
 ## Edition 2 additions
 

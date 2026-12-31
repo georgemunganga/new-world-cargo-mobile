@@ -71,7 +71,7 @@ function logApiActivity(
     message?: string;
   },
 ) {
-  if (!DEBUG_API) return;
+  if (!DEBUG_API || details.url.includes("/mobile/customer/conversations")) return;
   const prefix = event === "request" ? "→" : event === "response" ? "←" : "×";
   const summary = [
     `[NWC API] ${prefix}`,
