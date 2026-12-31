@@ -5,6 +5,7 @@ export type MobileApiErrorCode =
   | "CONTACT_UNVERIFIED"
   | "NOT_FOUND"
   | "CONFLICT"
+  | "BOOKING_UNCONFIRMED"
   | "VALIDATION_FAILED"
   | "CSRF_TOKEN_MISMATCH"
   | "OTP_INVALID"
@@ -57,6 +58,7 @@ export function apiCodeFromServer(code?: string): MobileApiErrorCode | null {
     "CONTACT_UNVERIFIED",
     "NOT_FOUND",
     "CONFLICT",
+    "BOOKING_UNCONFIRMED",
     "VALIDATION_FAILED",
     "CSRF_TOKEN_MISMATCH",
     "OTP_INVALID",

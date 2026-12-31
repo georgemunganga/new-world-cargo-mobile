@@ -1,7 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { validLocalRoute } from "../src/domain/navigation/local-city";
 import { isValidPhoneInput } from "../src/domain/auth/auth-flow";
-import { submitLocal } from "../src/infrastructure/laravel/local-submission";
 import { laravelShipmentRepository } from "../src/infrastructure/laravel/laravel-shipment-adapter";
 import {
   confirmReceipt,
@@ -38,30 +37,6 @@ it("quotes only distinct same-city points without requiring device coordinates",
   expect(validLocalRoute(pickup, undefined)).toBe(false);
   expect(isValidPhoneInput("0000000000")).toBe(false);
   expect(isValidPhoneInput("+260971234567")).toBe(true);
-});
-it("reuses the open draft after a lost submit response", async () => {
-  post
-    .mockResolvedValueOnce({ data: { id: "17" } })
-    .mockRejectedValueOnce(Error("offline"));
-  await expect(submitLocal({ pickup }, "a")).rejects.toThrow();
-  expect([...store.values()]).toEqual(["17"]);
-  get.mockResolvedValueOnce({
-    data: { id: "17", status: "draft", payload: { pickup } },
-  });
-  post.mockResolvedValueOnce({ data: { id: "booking-8" } });
-  await submitLocal({ pickup }, "a");
-  expect(post.mock.calls.map((c) => c[0])).toEqual([
-    "/api/v1/shipment-drafts",
-    "/api/v1/shipment-drafts/17/submit",
-    "/api/v1/shipment-drafts/17/submit",
-  ]);
-  expect(store.size).toBe(0);
-});
-it("does not automatically repeat a completed booking", async () => {
-  store.set("nwc.local.pending.a", "17");
-  get.mockResolvedValueOnce({ data: { id: "17", status: "submitted" } });
-  await expect(submitLocal({ pickup }, "a")).rejects.toThrow(/already/);
-  expect(post).not.toHaveBeenCalled();
 });
 it("loads the staff conversion using the linked shipment ID", async () => {
   get

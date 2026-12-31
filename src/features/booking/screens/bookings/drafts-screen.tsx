@@ -28,6 +28,7 @@ import {
   type MockBookingDraftRecord,
 } from "@/src/infrastructure/demo/fixtures/mock-booking-drafts";
 
+import { BookingRecoveryPanel } from "@/src/features/booking/components/booking-recovery-panel";
 import { useBookingDraft } from "@/src/features/booking/state/booking-draft";
 
 export default function BookingDraftsScreen() {
@@ -84,6 +85,7 @@ export default function BookingDraftsScreen() {
               delete them.
             </Text>
           </View>
+          <BookingRecoveryPanel />
           {draftStatus === "loading" || draftStatus === "idle" ? (
             <Text style={styles.detail} accessibilityRole="progressbar">Checking saved drafts…</Text>
           ) : null}

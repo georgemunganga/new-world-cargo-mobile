@@ -1,9 +1,12 @@
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 
+import type { BookingService } from "@/src/domain/booking";
+import { useCustomerAuth } from "@/src/features/auth/state/customer-auth";
+import { repositories } from "@/src/infrastructure/repositories";
 import { AppIcon, type AppIconName } from "@/src/shared/ui/app-icon";
 import { Card, PrimaryButton, Screen, SecondaryButton } from "@/src/shared/ui/nwc-ui";
 import {
@@ -13,6 +16,7 @@ import {
 
 type BookingConfirmationProps = {
   /** Service badge icon, e.g. "airplane-check" for imports. */
+  service: BookingService;
   icon: AppIconName;
   title: string;
   detail: string;
@@ -29,6 +33,7 @@ type BookingConfirmationProps = {
 };
 
 export function BookingConfirmation({
+  service,
   icon,
   title,
   detail,
@@ -49,9 +54,26 @@ export function BookingConfirmation({
   const [codeRevealed, setCodeRevealed] = useState(false);
   const [feedback, setFeedback] = useState<string>();
 
-  const leave = (href: Href) => {
-    onReset();
-    router.replace(href);
+  const {customer}=useCustomerAuth();
+  const accountId=customer?.id==null ? undefined:String(customer.id);
+  const current=useRef(accountId);current.current=accountId;
+  const mounted=useRef(false),leaving=useRef(false);
+  const [acknowledging,setAcknowledging]=useState(false);
+  useLayoutEffect(()=>{mounted.current=true;return ()=>{mounted.current=false;};},[]);
+  const isActive=()=>mounted.current && !!accountId && current.current===accountId;
+  const leave = async (href: Href) => {
+    if(leaving.current || !isActive()) return;
+    leaving.current=true;setAcknowledging(true);
+    try {
+      if(shipmentId && repositories.bookings.acknowledgeSubmission &&
+          !await repositories.bookings.acknowledgeSubmission({customerId:accountId!,service,isActive},shipmentId))
+        throw Error("Check the original booking before continuing.");
+      if(!isActive()) return;
+      onReset();
+      router.replace(href);
+    } catch {
+      if(isActive()) setFeedback("Your booking is safe. Open Saved drafts to check this request before booking again.");
+    } finally {leaving.current=false;if(isActive()) setAcknowledging(false);}
   };
   const copy = async () => {
     if (!reference) return;
@@ -162,10 +184,11 @@ export function BookingConfirmation({
 
         <View style={styles.actions}>
           <PrimaryButton
+            disabled={acknowledging}
             label={shipmentId?.startsWith("booking-") ? "Open booking" : shipmentId ? "Open shipment" : "View shipments"}
             icon="package-variant-closed"
             onPress={() =>
-              leave(
+              void leave(
                 (shipmentId
                   ? `/shipments/${shipmentId}`
                   : "/shipments") as Href,
@@ -173,8 +196,9 @@ export function BookingConfirmation({
             }
           />
           <SecondaryButton
+            disabled={acknowledging}
             label="Back to Home"
-            onPress={() => leave("/" as Href)}
+            onPress={() => void leave("/" as Href)}
           />
         </View>
       </View>

@@ -34,6 +34,7 @@ import {
 } from "@/src/features/tracking/shipment-navigation";
 
 import { useCustomerShipments } from "@/src/features/tracking/hooks/use-customer-shipments";
+import { useStartBooking } from "@/src/features/booking/hooks/use-start-booking";
 import { useCustomerAuth } from "@/src/features/auth/state/customer-auth";
 
 export default function HomeScreen() {
@@ -42,6 +43,7 @@ export default function HomeScreen() {
 
   const focused = useIsFocused();
   const { customer } = useCustomerAuth();
+  const startBooking=useStartBooking();
   const shipmentState = useCustomerShipments();
   const profile = useCustomerQuery(customerQueries.profile);
   const alerts = useCustomerQuery(customerQueries.notifications);
@@ -240,7 +242,7 @@ export default function HomeScreen() {
                 icon="ferry"
                 image={require("@/assets/images/services/cargo-parcel-transparent.png")}
                 variant="compact"
-                onPress={() => router.push("/import/route" as Href)}
+                onPress={() => void startBooking("import")}
               />
               <HomeServiceTile
                 title="City-to-City"
@@ -248,7 +250,7 @@ export default function HomeScreen() {
                 icon="truck-outline"
                 image={require("@/assets/images/services/new-world-truck.png")}
                 variant="compact"
-                onPress={() => router.push("/intercity/route" as Href)}
+                onPress={() => void startBooking("intercity")}
               />
               <HomeServiceTile
                 title="Local Delivery"
@@ -257,13 +259,13 @@ export default function HomeScreen() {
                 icon="moped-outline"
                 image={require("@/assets/images/services/new-world-scooter.png")}
                 variant="wide"
-                onPress={() => router.push("/local-delivery/route" as Href)}
+                onPress={() => void startBooking("local")}
               />
               <HomeServiceTile
                 title="Custom Request"
                 icon="arrow-top-right"
                 variant="custom"
-                onPress={() => router.push("/custom/route" as Href)}
+                onPress={() => void startBooking("custom")}
               />
             </View>
           </View>

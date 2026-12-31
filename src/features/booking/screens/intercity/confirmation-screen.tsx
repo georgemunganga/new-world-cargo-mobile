@@ -5,6 +5,7 @@ export default function IntercityConfirmationScreen() {
   const { resetIntercityDraft } = useBookingDraft();
   return (
     <BookingConfirmation
+      service="intercity"
       icon="truck-check-outline"
       title="Quote request received"
       detail="We will confirm the next available City-to-City movement and your shipment quote."

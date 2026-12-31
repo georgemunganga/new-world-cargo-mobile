@@ -1,7 +1,11 @@
 import { bookingIssues, objectValue } from "@/src/domain/booking/booking-validation";
 import { canonicalAccountPhone } from "@/src/domain/auth/auth-flow";
 import { MobileApiError } from "@/src/infrastructure/api/errors";
-import { submitLocal } from "./local-submission";
+import { legacyLocalSubmission } from "./local-submission";
+import { createBookingSubmissionRecovery } from "./booking-submission-recovery";
+import { bookingSubmissionStore } from "@/src/infrastructure/storage/booking-submission-store";
+import { mobileEnv } from "@/src/infrastructure/config/env";
+import { uuid } from "expo-modules-core";
 import { apiClient } from "@/src/infrastructure/api/client";
 import {
   bookingQuoteRequestFromDraft,
@@ -19,8 +23,7 @@ import type {
   PersonContact,
 } from "@/src/domain/cargo";
 import { laravelUploadRepository } from "./laravel-upload-adapter";
-import { mapPortalShipment } from "./portal-shipment-contract";
-import type { PortalShipment } from "./portal-shipment-contract";
+
 
 type LaravelDraftResponse = {
   id: string | number;
@@ -219,6 +222,8 @@ export function portalSubmissionPayload(service: string, draft: unknown) {
   };
 }
 
+const bookingRecovery=createBookingSubmissionRecovery(apiClient,bookingSubmissionStore,mobileEnv.apiBaseUrl,()=>uuid.v4(),legacyLocalSubmission);
+
 export const laravelBookingRepository: BookingRepository = {
   async listDrafts() {
     const response = await apiClient.get<{ data: LaravelDraftResponse[] }>(
@@ -235,10 +240,23 @@ export const laravelBookingRepository: BookingRepository = {
   },
   async saveDraft(input) {
     const payload = portalSubmissionPayload(input.service, input.draft);
-    const response = await apiClient.post<{ data: LaravelDraftResponse }>(
-      "/api/v1/shipment-drafts",
-      { payload },
-    );
+    const source=input.sourceDraft;
+    const headers=input.customerId ? {"X-NWC-Booking-Account":input.customerId}:undefined;
+    if(input.isActive?.()===false) throw Error("Sign in again before saving.");
+    if(input.customerId && (await bookingRecovery.pending(input.customerId,input.isActive)).includes(input.service)) {
+      if(!source) throw new MobileApiError("BOOKING_UNCONFIRMED","Check the previous request in Saved drafts before saving another.");
+      const state=await bookingRecovery.check({customerId:input.customerId,service:input.service,isActive:input.isActive});
+      if(state.state!=="draft" || state.draft.id!==source.id || state.draft.ownerClientId!==source.ownerClientId ||
+          state.draft.revision!==source.revision) throw new MobileApiError("BOOKING_UNCONFIRMED","Review the original saved draft before saving again.");
+    }
+    if(input.isActive?.()===false) throw Error("Sign in again before saving.");
+    const response = source
+      ? await apiClient.put<{data:LaravelDraftResponse}>("/api/v1/shipment-drafts/"+encodeURIComponent(source.id),{payload},
+          {headers:{...headers,"If-Match":String(source.revision)}})
+      : await apiClient.post<{data:LaravelDraftResponse}>("/api/v1/shipment-drafts",{payload},headers?{headers}:undefined);
+    if(input.isActive?.()===false) throw Error("Your account changed.");
+    if(source && (String(response.data?.id)!==source.id || String(response.data?.customerId)!==source.ownerClientId ||
+        response.data?.revision!==source.revision+1 || !["draft","quoted"].includes(response.data?.status??""))) throw Error("This draft changed. Refresh it.");
     return mapDraft(response.data);
   },
   async getDraft(id, ownerClientId) {
@@ -256,43 +274,39 @@ export const laravelBookingRepository: BookingRepository = {
     await apiClient.delete(`/api/v1/shipment-drafts/${encodeURIComponent(id)}`,
       {headers: {"If-Match": String(revision)}});
   },
+  pendingSubmissions:bookingRecovery.pending,
+  checkSubmission:bookingRecovery.check,
+  acknowledgeSubmission:bookingRecovery.acknowledge,
   async submitBooking(input) {
-    const issues = bookingIssues(input.service, input.draft);
-    if (issues.length) throw new MobileApiError("VALIDATION_FAILED", issues[0].message, {
-      fieldErrors: Object.fromEntries(issues.map(issue => [issue.field, [issue.message]])),
-    });
-    // Custom requests remain manually priced. Paid services must use the price reviewed by the customer.
-    const quote =
-      input.service === "custom"
-        ? await estimateBookingQuote(input.service, input.draft)
-        : requireReviewedQuote(input.service, input.draft);
-    const uploadedDraft = await uploadDraftAttachments(input.draft);
-    const quotedDraft =
-      quote && uploadedDraft && typeof uploadedDraft === "object"
-        ? { ...uploadedDraft, quote }
-        : uploadedDraft;
-    if (input.service !== "custom")
-      requireReviewedQuote(input.service, quotedDraft);
-    const payload = portalSubmissionPayload(input.service, quotedDraft);
-    const response = input.service === "local"
-      ? await submitLocal(payload,input.customerId)
-      : await submitOtherDraft(payload);
-    const shipment = mapPortalShipment(response.data);
-    return {
-      id: shipment.id,
-      reference: shipment.code,
-      ...(shipment.confirmationCode
-        ? { confirmationCode: shipment.confirmationCode }
-        : {}),
-      service: input.service,
-      status: "received",
-      message: "Your shipment request has been received by Newworld Cargo.",
+    // Recovery is checked before quote or upload: a committed booking can be
+    // recovered even when the old price expired or the app restarted.
+    const validate=()=>{
+      const issues=bookingIssues(input.service,input.draft);
+      if(issues.length) throw new MobileApiError("VALIDATION_FAILED",issues[0].message,{
+        fieldErrors:Object.fromEntries(issues.map(issue=>[issue.field,[issue.message]])),
+      });
+      if(input.service!=="custom") requireReviewedQuote(input.service,input.draft);
     };
+    try {
+      return await bookingRecovery.submit({
+        customerId:input.customerId??"",service:input.service,sourceDraft:input.sourceDraft,isActive:input.isActive,
+        validate,
+        prepare:async()=>{
+          const quote=input.service==="custom"
+            ? await estimateBookingQuote(input.service,input.draft)
+            : requireReviewedQuote(input.service,input.draft);
+          if(input.isActive?.()===false) throw Error("Your account changed.");
+          const uploadedDraft=await uploadDraftAttachments(input.draft);
+          if(input.isActive?.()===false) throw Error("Your account changed.");
+          const quotedDraft=quote && uploadedDraft && typeof uploadedDraft==="object"
+            ? {...uploadedDraft,quote}:uploadedDraft;
+          if(input.service!=="custom") requireReviewedQuote(input.service,quotedDraft);
+          return portalSubmissionPayload(input.service,quotedDraft);
+        },
+      });
+    } catch(error) {
+      if(error instanceof MobileApiError && !["TIMEOUT","NETWORK_UNAVAILABLE","SERVER_ERROR","UNKNOWN","DEPENDENCY_UNAVAILABLE"].includes(error.code)) throw error;
+      throw new MobileApiError("BOOKING_UNCONFIRMED","The request could not be confirmed. Check Saved drafts before retrying.");
+    }
   },
 };
-
-async function submitOtherDraft(payload: unknown) {
-  const draft = await apiClient.post<{ data: LaravelDraftResponse }>("/api/v1/shipment-drafts",{payload});
-  return apiClient.post<{ data: PortalShipment }>(
-    `/api/v1/shipment-drafts/${encodeURIComponent(String(draft.data.id))}/submit`,{});
-}

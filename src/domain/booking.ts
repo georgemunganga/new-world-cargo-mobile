@@ -11,7 +11,15 @@ export type BookingDraftSummary = {
   ownerClientId?: string;
 };
 
+export type BookingDraftIdentity = {id:string;ownerClientId:string;revision:number};
+export type BookingRecoveryStatus =
+  | {state:"none"|"legacy"|"unknown"|"deleted"}
+  | {state:"draft";draft:BookingDraftIdentity}
+  | {state:"received";result:BookingSubmissionResult};
+
 export type BookingSubmissionInput = {
+  sourceDraft?: BookingDraftIdentity;
+  isActive?: ()=>boolean;
   customerId?: string;
   service: BookingService;
   draft: unknown;

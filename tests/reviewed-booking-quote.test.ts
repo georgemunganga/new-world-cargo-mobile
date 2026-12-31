@@ -8,7 +8,14 @@ import {
 import { laravelBookingRepository } from "../src/infrastructure/laravel/laravel-booking-adapter";
 import type { BookingQuote } from "../src/domain/cargo";
 
-vi.mock("../src/infrastructure/api/client", () => ({ apiClient: { post: vi.fn() } }));
+const {markers}=vi.hoisted(()=>({markers:new Map<string,string>()}));
+vi.mock("../src/infrastructure/api/client", () => ({ apiClient: { post: vi.fn(), get:vi.fn(),put:vi.fn() } }));
+vi.mock("../src/infrastructure/storage/booking-submission-store",()=>({bookingSubmissionStore:{
+  getItemAsync:async(k:string)=>markers.get(k)??null,
+  setItemAsync:async(k:string,v:string)=>{markers.set(k,v)},
+  deleteItemAsync:async(k:string)=>{markers.delete(k)}
+}}));
+vi.mock("../src/infrastructure/laravel/local-submission",()=>({legacyLocalSubmission:{read:async()=>null,clear:async()=>{}}}));
 
 const draft = {
   service:"local",
@@ -44,16 +51,22 @@ function quote(): BookingQuote {
     requestKey: JSON.stringify(bookingQuoteRequestFromDraft("local", draft)),
   };
 }
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {vi.resetAllMocks();markers.clear();});
+function mockSubmission(){
+  vi.mocked(apiClient.get).mockResolvedValueOnce({data:null});
+  vi.mocked(apiClient.post)
+    .mockImplementationOnce(async (_path,body:any,options:any)=>({data:{
+      id:"17",customerId:"99",status:"draft",revision:1,service:"local",submissionKey:options.headers["Idempotency-Key"],payload:body.payload
+    }}))
+    .mockResolvedValueOnce({data:{id:"booking-33",bookingId:"33",draftId:"17",reference:"OBR0000033",customerId:"99",service:"local",status:"pending"}});
+}
 
 describe("reviewed server quotes", () => {
   it("submits the displayed signed quote without requesting a replacement price", async () => {
     const reviewed = quote();
-    vi.mocked(apiClient.post)
-      .mockResolvedValueOnce({ data: { id: "draft-1" } })
-      .mockResolvedValueOnce({ data: { id: "1", trackingNumber: "NWC00001" } });
+    mockSubmission();
     await laravelBookingRepository.submitBooking({
-      service: "local",
+      service: "local",customerId:"21",
       draft: { ...draft, quote: reviewed },
     });
     expect(apiClient.post).toHaveBeenCalledTimes(2);
@@ -67,12 +80,12 @@ describe("reviewed server quotes", () => {
             quoteSignature: "signed",
           }),
         }),
-      }),
+      }),expect.objectContaining({headers:expect.objectContaining({"Idempotency-Key":expect.any(String)})}),
     );
     expect(apiClient.post).toHaveBeenNthCalledWith(
       2,
-      "/api/v1/shipment-drafts/draft-1/submit",
-      {},
+      "/api/v1/shipment-drafts/17/submit",
+      {},{headers:{"If-Match":"1","X-NWC-Booking-Account":"21"}},
     );
   });
 
@@ -86,7 +99,7 @@ describe("reviewed server quotes", () => {
       if (kind === "currency") reviewed.currency = "ZMW";
       await expect(
         laravelBookingRepository.submitBooking({
-          service: "local",
+          service: "local",customerId:"21",
           draft: {
             ...draft,
             vehicle: kind === "changed" ? "cargo_van" : draft.vehicle,
@@ -130,12 +143,10 @@ describe("reviewed server quotes", () => {
     const reviewed = await estimateBookingQuote("local",draft);
     expect(reviewed).toMatchObject({currency:"ZMW",total:125.45,formattedTotal:"K 125.45"});
     expect(requireReviewedQuote("local",{...draft,quote:reviewed})).toBe(reviewed);
-    vi.mocked(apiClient.post).mockReset()
-      .mockResolvedValueOnce({data:{id:"draft-2"}})
-      .mockResolvedValueOnce({data:{id:"2",trackingNumber:"NWC00002"}});
-    await laravelBookingRepository.submitBooking({service:"local",draft:{...draft,quote:reviewed}});
+    vi.mocked(apiClient.post).mockReset();mockSubmission();
+    await laravelBookingRepository.submitBooking({customerId:"21",service:"local",draft:{...draft,quote:reviewed}});
     expect(apiClient.post).toHaveBeenNthCalledWith(1,"/api/v1/shipment-drafts",expect.objectContaining({
-      payload:expect.objectContaining({pricing:expect.objectContaining({quotePayload:server.quotePayload,quoteSignature:"signed"})})}));
+      payload:expect.objectContaining({pricing:expect.objectContaining({quotePayload:server.quotePayload,quoteSignature:"signed"})})}),expect.any(Object));
   });
   it.each(["local","intercity","import","custom"] as const)("keeps %s manual quotation separate from a payable price", async service => {
     const input = service === "local" || service === "custom" ? draft : {originCity:"A",destinationCity:"B"};

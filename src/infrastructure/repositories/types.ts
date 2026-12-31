@@ -20,6 +20,8 @@ import type {
 } from "@/src/domain/billing";
 import type {
   BookingDraftSummary,
+  BookingService,
+  BookingRecoveryStatus,
   BookingSubmissionInput,
   BookingSubmissionResult,
 } from "@/src/domain/booking";
@@ -109,6 +111,9 @@ export type BookingRepository = {
   saveDraft(input: BookingSubmissionInput): Promise<BookingDraftSummary>;
   getDraft?(id: string, ownerClientId: string): Promise<BookingDraftSummary>;
   deleteDraft?(id: string, revision?: number): Promise<void>;
+  pendingSubmissions?(customerId:string,isActive?:()=>boolean):Promise<BookingService[]>;
+  checkSubmission?(input:{customerId:string;service:BookingService;isActive?:()=>boolean}):Promise<BookingRecoveryStatus>;
+  acknowledgeSubmission?(input:{customerId:string;service:BookingService;isActive?:()=>boolean},receiptId:string):Promise<boolean>;
   submitBooking(
     input: BookingSubmissionInput,
   ): Promise<BookingSubmissionResult>;

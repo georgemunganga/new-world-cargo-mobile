@@ -7,6 +7,7 @@ import {bookingQuoteRequestFromDraft} from "../src/infrastructure/laravel/bookin
 import type {BookingService} from "../src/domain/booking";
 
 vi.mock("../src/infrastructure/api/client",()=>({apiClient:{post:vi.fn()}}));
+vi.mock("../src/infrastructure/laravel/local-submission",()=>({legacyLocalSubmission:{read:async()=>null,clear:async()=>{}}}));
 const pickup={city:"Lusaka",area:"Roma",detail:"Fixture pickup",latitude:-15.3665,longitude:28.3206};
 const destination={city:"Lusaka",area:"CBD",detail:"Fixture destination",latitude:-15.4162,longitude:28.3074};
 const contact={name:"Fixture contact",phone:"0971000000"};
@@ -50,7 +51,7 @@ describe("Milestone 2C — booking validation",()=>{
     vi.mocked(apiClient.post).mockReset();
     const partial={...local,cargoItems:[{...cargoItems[0],quantity:0}]};
     expect(portalSubmissionPayload("local",partial).cargoRows[0].quantity).toBe(0);
-    await expect(laravelBookingRepository.submitBooking({service:"local",draft:partial})).rejects.toMatchObject({code:"VALIDATION_FAILED"});
+    await expect(laravelBookingRepository.submitBooking({customerId:"21",service:"local",draft:partial})).rejects.toMatchObject({code:"VALIDATION_FAILED"});
     expect(apiClient.post).not.toHaveBeenCalled();
   });
   it("rejects invalid route, phone, supplier and scheduling values per service",()=>{

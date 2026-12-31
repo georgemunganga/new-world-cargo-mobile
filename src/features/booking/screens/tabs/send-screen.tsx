@@ -1,3 +1,4 @@
+import { useStartBooking } from "@/src/features/booking/hooks/use-start-booking";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import {
@@ -18,7 +19,8 @@ export default function SendScreen() {
   const styles = createThemedStyles_styles(nwcColors);
 
   const floatingNavigationClearance = useFloatingNavigationClearance();
-  const openLocalRoute = () => router.push("/local-delivery/route" as Href);
+  const startBooking=useStartBooking();
+  const openLocalRoute = () => void startBooking("local");
   return (
     <Screen>
       <View style={styles.page}>
@@ -55,12 +57,12 @@ export default function SendScreen() {
             <ServiceCard
               service="intercity"
               image={require("@/assets/images/services/new-world-truck.png")}
-              onPress={() => router.push("/intercity/route" as Href)}
+              onPress={() => void startBooking("intercity")}
             />
             <ServiceCard
               service="import"
               image={require("@/assets/images/services/cargo-parcel-transparent.png")}
-              onPress={() => router.push("/import/route" as Href)}
+              onPress={() => void startBooking("import")}
             />
           </View>
           <View style={styles.footerNote}>

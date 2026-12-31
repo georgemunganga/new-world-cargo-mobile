@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type PropsWithChildren } from "react";
 import type { BookingStep, CustomRequestDraft, ImportBookingDraft, IntercityBookingDraft, LocalDeliveryDraft } from "@/src/domain/cargo";
-import type { BookingDraftSummary } from "@/src/domain/booking";
+import type { BookingDraftSummary, BookingService, BookingDraftIdentity } from "@/src/domain/booking";
 import { isBookingService, restoreBookingDraft } from "@/src/domain/booking/draft-resume";
 import type { MockBookingDraftRecord } from "@/src/infrastructure/demo/fixtures/mock-booking-drafts";
 import { repositories } from "@/src/infrastructure/repositories";
@@ -41,11 +41,13 @@ type BookingDraftContextValue = {
   customDraft: CustomRequestDraft;
   updateCustomDraft: (patch: Partial<CustomRequestDraft>) => void;
   resetCustomDraft: () => void;
+  sourceFor:(service:BookingService)=>BookingDraftIdentity|undefined;
+  rememberSource:(service:BookingService,summary:BookingDraftSummary)=>void;
   savedDrafts: MockBookingDraftRecord[];
   draftStatus: DraftStatus;
   draftError: string;
   refreshSavedDrafts: () => Promise<void>;
-  resumeSavedDraft: (id: string) => Promise<{href: string; reattach: boolean} | undefined>;
+  resumeSavedDraft: (id: string, known?: BookingDraftIdentity & {service:BookingService}) => Promise<{href: string; reattach: boolean} | undefined>;
   deleteSavedDraft: (id: string) => Promise<boolean>;
 };
 const BookingDraftContext = createContext<BookingDraftContextValue | null>(null);
@@ -73,6 +75,12 @@ function BookingDraftSession({children,customerId}: PropsWithChildren<{customerI
   const [draftStatus,setDraftStatus] = useState<DraftStatus>("idle");
   const [draftError,setDraftError] = useState("");
   const active = useRef(false);
+  const sources=useRef<Partial<Record<BookingService,BookingDraftIdentity>>>({});
+  const sourceFor=useCallback((service:BookingService)=>sources.current[service],[]);
+  const rememberSource=useCallback((service:BookingService,summary:BookingDraftSummary)=>{
+    if(active.current && summary.ownerClientId && Number.isSafeInteger(summary.revision) && Number(summary.revision)>0)
+      sources.current[service]={id:summary.id,ownerClientId:summary.ownerClientId,revision:summary.revision!};
+  },[]);
   const listRequest = useRef(0);
   const operation = useRef(false);
   useLayoutEffect(() => {
@@ -97,9 +105,9 @@ function BookingDraftSession({children,customerId}: PropsWithChildren<{customerI
       // Never read a cached summary from an unscoped legacy key or imply an empty list.
     }
   }, [authorized,customerId]);
-  const resumeSavedDraft = useCallback(async (id: string) => {
+  const resumeSavedDraft = useCallback(async (id: string, known?: BookingDraftIdentity & {service:BookingService}) => {
     if (!customerId || !active.current || operation.current) return undefined;
-    const listed = savedDrafts.find(row => row.id === id);
+    const listed = known?.id === id ? known : savedDrafts.find(row => row.id === id);
     if (!listed || !repositories.bookings.getDraft) return undefined;
     if (!listed.ownerClientId) throw new Error("Refresh the draft before resuming it.");
     operation.current = true;
@@ -109,6 +117,7 @@ function BookingDraftSession({children,customerId}: PropsWithChildren<{customerI
       if (latest.id !== id || latest.service !== listed.service) throw new Error("The draft changed. Refresh your bookings.");
       const restored = restoreBookingDraft(latest);
       if (!restored) throw new Error("This saved draft cannot be safely restored. Start a new booking or contact support.");
+      rememberSource(restored.draft.service,latest);
       switch (restored.draft.service) {
         case "local": setLocalDraft(restored.draft); break;
         case "import": setImportDraft(restored.draft); break;
@@ -120,7 +129,7 @@ function BookingDraftSession({children,customerId}: PropsWithChildren<{customerI
       if (!active.current) return undefined;
       throw error;
     } finally {operation.current = false;}
-  }, [customerId,savedDrafts]);
+  }, [customerId,savedDrafts,rememberSource]);
   const deleteSavedDraft = useCallback(async (id: string) => {
     if (!authorized || !active.current || operation.current) return false;
     const listed = savedDrafts.find(row => row.id === id);
@@ -146,15 +155,15 @@ function BookingDraftSession({children,customerId}: PropsWithChildren<{customerI
   const value = useMemo<BookingDraftContextValue>(() => ({
     localDraft, updateLocalDraft: patch => setLocalDraft(draft => ({...draft,...patch})),
     setBookingStep: step => setLocalDraft(draft => ({...draft,step})),
-    resetLocalDraft: () => setLocalDraft(freshDraft()),
+    resetLocalDraft: () => {delete sources.current.local;setLocalDraft(freshDraft());},
     importDraft, updateImportDraft: patch => setImportDraft(draft => ({...draft,...patch})),
-    resetImportDraft: () => setImportDraft(freshImportDraft()),
+    resetImportDraft: () => {delete sources.current.import;setImportDraft(freshImportDraft());},
     intercityDraft, updateIntercityDraft: patch => setIntercityDraft(draft => ({...draft,...patch})),
-    resetIntercityDraft: () => setIntercityDraft(freshIntercityDraft()),
+    resetIntercityDraft: () => {delete sources.current.intercity;setIntercityDraft(freshIntercityDraft());},
     customDraft, updateCustomDraft: patch => setCustomDraft(draft => ({...draft,...patch})),
-    resetCustomDraft: () => setCustomDraft(freshCustomDraft()),
-    savedDrafts,draftStatus,draftError,refreshSavedDrafts,resumeSavedDraft,deleteSavedDraft,
-  }),[localDraft,importDraft,intercityDraft,customDraft,savedDrafts,draftStatus,draftError,refreshSavedDrafts,resumeSavedDraft,deleteSavedDraft]);
+    resetCustomDraft: () => {delete sources.current.custom;setCustomDraft(freshCustomDraft());},
+    sourceFor,rememberSource,savedDrafts,draftStatus,draftError,refreshSavedDrafts,resumeSavedDraft,deleteSavedDraft,
+  }),[localDraft,importDraft,intercityDraft,customDraft,savedDrafts,draftStatus,draftError,refreshSavedDrafts,resumeSavedDraft,deleteSavedDraft,sourceFor,rememberSource]);
   return <BookingDraftContext.Provider value={value}>{children}</BookingDraftContext.Provider>;
 }
 export function useBookingDraft() {

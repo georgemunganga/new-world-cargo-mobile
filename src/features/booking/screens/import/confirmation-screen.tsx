@@ -5,6 +5,7 @@ export default function ImportConfirmationScreen() {
   const { resetImportDraft } = useBookingDraft();
   return (
     <BookingConfirmation
+      service="import"
       icon="airplane-check"
       title="Import request received"
       detail="We will review your Air or Sea Freight request and share the next step in your shipment."

@@ -51,6 +51,14 @@ describe("authoritative draft restoration",()=>{
     expect(result?.reattach).toBe(true);
     expect(result?.draft && "cargoPhotos" in result.draft ? result.draft.cargoPhotos : undefined).toEqual([{id:"uploaded-abc",fileId:"abc",name:"uploaded",kind:"photo"}]);
   });
+  it("restores Laravel-normalized blank fields as incomplete, never guessed",()=>{
+    const result=restoreBookingDraft(summary("custom",{service:"custom",requestDetail:null,
+      pickup:{city:"Lusaka",area:null,detail:null},contact:{name:null,phone:null},
+      cargoItems:[{id:"1",name:null,quantity:0,weight:null}]}));
+    expect(result?.href).toBe("/custom/route");
+    expect(result?.draft).toMatchObject({pickup:{city:"Lusaka",area:"",detail:""},contact:{name:"",phone:""},
+      cargoItems:[{id:"1",name:"",quantity:0}]});
+  });
   it("rejects malformed contacts and cargo instead of leaving them to crash screens",()=>{
     expect(restoreBookingDraft(summary("local",{service:"local",sender:{name:7,phone:"x"}}))).toBeNull();
     expect(restoreBookingDraft(summary("custom",{service:"custom",cargoItems:[{id:"1",name:"x",quantity:1.5}]}))).toBeNull();

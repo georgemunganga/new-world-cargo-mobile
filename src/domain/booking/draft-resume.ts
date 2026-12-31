@@ -91,11 +91,22 @@ export function restoreBookingDraft(summary: BookingDraftSummary): {draft: Draft
   const next: Record<string, unknown> = {service: summary.service};
   let reattach = false;
   for (const [key, validate] of Object.entries(fields)) {
-    if (raw[key] === undefined) continue;
-    if (!validate(raw[key])) return null;
+    if (raw[key] === undefined || raw[key] === null) continue;
+    // Laravel's TrimStrings/ConvertEmptyStringsToNull middleware turns an
+    // explicitly blank form field into null. Restore it as blank, not invented data.
+    let value=raw[key];
+    if (records(value) && ["pickup","destination","originAddress","destinationAddress","sender","receiver","consignee","contact","supplier"].includes(key)) {
+      value=Object.fromEntries(Object.entries(value).filter(([,v])=>v!==null));
+      const record=value as Record<string,unknown>;
+      const required=["pickup","destination","originAddress","destinationAddress"].includes(key) ? ["city","area","detail"] : ["name","phone"];
+      for(const name of required) if((raw[key] as Record<string,unknown>)[name]===null) record[name]="";
+    }
+    if(key==="cargoItems" && Array.isArray(value)) value=value.map(row=>records(row)
+      ? {...Object.fromEntries(Object.entries(row).filter(([,v])=>v!==null)),...(row.name===null?{name:""}:{})}:row);
+    if (!validate(value)) return null;
     // Local file URIs are device-specific and must never be used from a remote payload.
     if (key === "cargoPhotos" || key === "supportingDocument") {
-      const files = (key === "cargoPhotos" ? raw[key] : [raw[key]]) as Record<string, unknown>[];
+      const files = (key === "cargoPhotos" ? value : [value]) as Record<string, unknown>[];
       const safe = files.filter(file => filled(file.fileId) && String(file.id).startsWith("uploaded-"))
         .map(file => ({id:file.id, name:file.name, kind:file.kind, fileId:file.fileId,
           ...(file.type === undefined ? {} : {type:file.type}),
@@ -105,7 +116,7 @@ export function restoreBookingDraft(summary: BookingDraftSummary): {draft: Draft
       else if (safe.length) next[key] = safe[0];
       continue;
     }
-    next[key] = raw[key];
+    next[key] = value;
   }
   // Quote must be re-fetched and reviewed after restoring; never trust a cached price.
   const href = bookingResumeRoute(summary.service, next);

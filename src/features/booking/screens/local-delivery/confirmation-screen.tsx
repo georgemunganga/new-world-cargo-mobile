@@ -21,6 +21,7 @@ export default function LocalDeliveryConfirmationScreen() {
 
   return (
     <BookingConfirmation
+      service="local"
       icon="check"
       title="Your Local Delivery request was received."
       detail="Newworld Cargo will confirm availability, price, and the next step before collection."
