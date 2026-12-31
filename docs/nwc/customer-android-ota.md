@@ -46,3 +46,20 @@ curl --fail --silent --show-error --max-time 30 \
 ## Backend handoff
 
 [Backend af760e3](https://github.com/Newworldcargo/Cargo-Mangr/blob/af760e32a1f24c2c8a422e396f573b386d88ed14/docs/mobile-phase-3.md) adds mobile checkout guards, blocks direct customer deposits and extends operator statements and settlement controls. Verify deployment separately. Follow-up work includes matching the returned invoice ID, handling stale checkout responses, and testing cross-device review holds and statement pagination in Agent and Driver.
+
+## Phase 12 rollout — 31 December 2026
+
+[Phase 12 cross-app rollout and release gates](phase-12.md).
+
+The source commit [d6eb37a](https://github.com/georgemunganga/new-world-cargo-mobile/commit/d6eb37ac7d1a6d2351f3048385fc264c941b2152) triggered [GitHub run 52978479959, job 164031502279](https://github.com/georgemunganga/new-world-cargo-mobile/actions/runs/52978479959/job/164031502279). GitHub's job annotation states: "The job was not started because your account is locked due to a billing issue." No workflow steps ran, and no Phase 12 EAS publication resulted from this run. No application-code failure is indicated.
+
+The focused Customer TypeScript check and 62 targeted regression tests passed again using the local native-module test harness. The full hosted release audit remains pending. The existing Phase 3 manifest ID above is historical and must not be presented as the Phase 12 release.
+
+### Recovery checklist
+
+- Repository owner resolves the billing lock on the GitHub account; rerun the original failed job in GitHub Actions.
+- Before claiming an OTA will reach the saved APK, match its project `ec25eeec-6f29-46f8-8cfd-b57f04505295`, channel `customer-staging-qa`, package `com.nwcargo.app.preview.qa` and runtime `c01cf5f2e291554f17a11ee890dcbf1e5fa40382`. The current source package is `com.nwcargo.app`. Do not force a runtime or change production identifiers. A new compatible QA build is required if native inputs cannot be matched.
+- Verify the full hosted preflight and release audit, Android update group/ID and exact resolved fingerprint. Run the manifest check above with the newly verified project/channel/runtime/update ID, then verify installation on a matching physical QA device.
+- Exercise Customer's existing authentication, delivery history, and Phase 12 owner-confirmation/recovery services against the approved staging backend with synthetic test records. Record device and backend acceptance independently of Expo publication.
+
+Status: blocked at GitHub account billing; no Phase 12 Customer OTA or device installation verified.

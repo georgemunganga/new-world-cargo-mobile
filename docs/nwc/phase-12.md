@@ -53,3 +53,34 @@ Targeted unit/regression suites ran with pinned source and simulated transports/
 5. Test actual SecureStore capacity/persistence, app interruption, grant changes, network loss, backend staging route and device UI integration. Reconcile server event, shipment and wallet records independently before release.
 
 Phase 12 is service-layer complete. The UI developer's bindings, approved backend staging rollout and physical-device acceptance remain open.
+
+## Android QA OTA rollout — 31 December 2026
+
+The Phase 12 service-layer source was pushed to `feature/mobile-staging-api`. Publication and installation are separate release gates.
+
+| App | Source commit | Workflow result | Android QA update |
+| --- | --- | --- | --- |
+| Customer | [d6eb37a](https://github.com/georgemunganga/new-world-cargo-mobile/commit/d6eb37ac7d1a6d2351f3048385fc264c941b2152) | [Run 52978479959](https://github.com/georgemunganga/new-world-cargo-mobile/actions/runs/52978479959) blocked before checkout or tests; GitHub job annotation: account locked due to a billing issue | Not published by this run |
+| Agent | [fb6eec1](https://github.com/Greenwebb/ncw-agents/commit/fb6eec122116d05fb1e96f18dc3fcc52c27a9478) | [Run 52978499500](https://github.com/Greenwebb/ncw-agents/actions/runs/52978499500) success; 215 hosted tests passed | [Group 2709c600-422c-4e13-9798-669b6c55d8cb](https://expo.dev/accounts/greenwebbdevs-team/projects/nwc-agent/updates/2709c600-422c-4e13-9798-669b6c55d8cb), update `01a2cc6d-0413-766d-9f50-47642f80cd6d` |
+| Driver | [0909b24](https://github.com/Greenwebb/nwc-driver/commit/0909b24e9188f5b0f74df3decdbce3cf495b76ec) | [Run 52978490459](https://github.com/Greenwebb/nwc-driver/actions/runs/52978490459) success; 165 hosted tests passed | [Group 96f65c6b-0183-4f9d-bf54-e3caf96d034c](https://expo.dev/accounts/greenwebbdevs-team/projects/nwc-driver/updates/96f65c6b-0183-4f9d-bf54-e3caf96d034c), update `01a2cc6d-0b11-7a4a-b81d-1d6aa0afad19` |
+
+All three targeted regression suites were rerun against the pinned source: Customer 62/62, Agent 87/87, Driver 87/87 (236/236). Customer focused TypeScript checking passed with a local native-module harness. Agent and Driver hosted QA checks and publish steps also passed. The full Customer hosted release audit has not run; no physical-device, live backend, or end-to-end acceptance is claimed.
+
+### Saved APK compatibility
+
+Inspection of the saved Android QA APK manifests and embedded Expo fingerprint assets found these values:
+
+| App | QA channel | Saved APK runtime | Published Phase 12 runtime |
+| --- | --- | --- | --- |
+| Customer | `customer-staging-qa` | `c01cf5f2e291554f17a11ee890dcbf1e5fa40382` | Not published |
+| Agent | `agent-staging-qa` | `5079c85b36e96583ae8944fe1603a86a2845e1f6` | `7e7f855a6d0b2f891e915d69edb56e04ac755782` |
+| Driver | `driver-staging-qa` | `417c625762e75080884ed9116b8fb3f5200b5866` | `3e761f61e06ab5baff582b133cf66ca2c4933c57` |
+
+Agent and Driver published successfully, but these saved APKs cannot receive the published runtime through OTA. The saved Customer package is `com.nwcargo.app.preview.qa`, while the current Customer source targets `com.nwcargo.app`; inspect the native configuration and resolve the fingerprint before publication. Do not override runtime identifiers to make an incompatible update appear eligible.
+
+1. Customer repository owner: resolve the GitHub account billing lock, then rerun the failed original staging QA workflow. Check QA preflight, the full release audit, and the Android EAS publication result. This is an upstream account issue, not an observed application-code failure.
+2. For each app, compare the installed APK's project ID, channel and Android runtime with the published update. Use a fresh QA binary built from matching native inputs where needed; alternatively publish for an older runtime only after genuine native-input compatibility has been verified using the established release procedure.
+3. Verify the Expo manifest returns the intended Android update ID for the matching runtime. Launch/relaunch on a real QA device and verify the version, authentication, delivery/recovery flows, and scoped API behavior. Confirm the approved staging backend deployment before the cross-role rehearsal.
+4. Keep the production channels and identifiers untouched. These verification notes do not change source, native settings or UI. The documentation-only commit intentionally skips another automatic OTA run; rerun the original Customer release after its blocker is cleared.
+
+Release status: **two Android QA updates published; Customer blocked; installation on all three devices remains unverified**.
