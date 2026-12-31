@@ -1,6 +1,5 @@
 ﻿import React, { useEffect, useRef, useState } from "react";
 import {
-  Alert,
   AppState,
   KeyboardAvoidingView,
   Modal,
@@ -50,6 +49,7 @@ export function DeliveryMessages({
     [open],
   );
   function invalidate() {
+    send(null);
     chat.current?.dispose();
     chat.current = null;
     display(null);
@@ -61,6 +61,7 @@ export function DeliveryMessages({
   }
   function failure(error: Failure) {
     if ([401, 403, 419].includes(error.status || 0)) return invalidate();
+    send(null);
     if (error.status === 404) {
       chat.current?.dispose();
       chat.current = null;
@@ -124,6 +125,7 @@ export function DeliveryMessages({
   }, [visible, id, attempt, open]);
   function navigate(next: number | null, showing = true) {
     if (locked.current) return;
+    send(null);
     watcher.current?.stop();
     epoch.current++;
     edit("");
@@ -193,28 +195,15 @@ export function DeliveryMessages({
       working(false);
     }
   }
-  function send(action: "message" | "escalate" | "retry") {
-    const current = epoch.current;
-    const label =
-      action === "escalate"
-        ? "Request dispatch review"
-        : action === "retry"
-          ? "Retry original send"
-          : "Send message";
-    Alert.alert(
-      label + "?",
-      "Shared with Customer, Agent, Driver and Dispatch.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: label,
-          onPress: () => {
-            if (current === epoch.current) void perform(action);
-          },
-        },
-      ],
-    );
-  }
+  const [confirmation, send] = useState<
+    "message" | "escalate" | "retry" | null
+  >(null);
+  const confirmationLabel =
+    confirmation === "escalate"
+      ? "Request dispatch review"
+      : confirmation === "retry"
+        ? "Retry original send"
+        : "Send message";
   const text = { color: ink, fontSize: 16, lineHeight: 23 };
   const small = { color: muted, fontSize: 13, lineHeight: 19 };
   const button = (label: string, press: () => void, disabled = false) => (
@@ -274,138 +263,174 @@ export function DeliveryMessages({
                     if (Date.now() >= cooldown) reload((n) => n + 1);
                   })}
               </View>
-              <ScrollView
-                keyboardShouldPersistTaps="handled"
-                contentContainerStyle={{ padding: 16, gap: 14 }}
-              >
-                {notice ? (
-                  <Text accessibilityLiveRegion="polite" style={text}>
-                    {notice}
+              {confirmation ? (
+                <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
+                  <Text
+                    accessibilityRole="header"
+                    style={{ ...text, fontWeight: "700" }}
+                  >
+                    {confirmationLabel}?
                   </Text>
-                ) : null}
-                {!notice && (!inbox || (id && !history)) ? (
-                  <Text style={small}>Loading messages…</Text>
-                ) : null}
-                {!id && inbox && (
-                  <>
-                    {!rows.length && (
-                      <Text style={text}>No delivery conversations yet.</Text>
-                    )}
-                    {rows.map((row) => (
-                      <View key={row.assignmentId}>
-                        {button(
-                          "Shipment #" +
-                            row.shipmentId +
-                            " · Job #" +
-                            row.assignmentId +
-                            (row.unreadCount
-                              ? " · " + row.unreadCount + " unread"
-                              : ""),
-                          () => navigate(row.assignmentId),
-                        )}
-                      </View>
-                    ))}
-                    {(older || inbox).hasMore &&
-                      button("Older deliveries", () => void perform("older"))}
-                  </>
-                )}
-                {id && history && (
-                  <>
-                    <Text style={small}>
-                      Shared with Customer, Agent, Driver and Dispatch. Keep
-                      payment details, locations and private codes out of
-                      messages.
+                  <Text style={small}>
+                    Shared with Customer, Agent, Driver and Dispatch.
+                  </Text>
+                  {confirmation !== "retry" && (
+                    <Text style={text}>{body.trim()}</Text>
+                  )}
+                  {button(
+                    confirmationLabel,
+                    () => {
+                      send(null);
+                      void perform(confirmation);
+                    },
+                    confirmation === "retry"
+                      ? !history?.canRetry
+                      : !history?.assignment?.canSend ||
+                          history.hasMore ||
+                          (confirmation === "escalate" &&
+                            !!support &&
+                            support.status !== "resolved"),
+                  )}
+                  {button("Cancel", () => send(null))}
+                </ScrollView>
+              ) : (
+                <ScrollView
+                  keyboardShouldPersistTaps="handled"
+                  contentContainerStyle={{ padding: 16, gap: 14 }}
+                >
+                  {notice ? (
+                    <Text accessibilityLiveRegion="polite" style={text}>
+                      {notice}
                     </Text>
-                    {support && (
-                      <Text style={text}>
-                        Dispatch review · {support.status} ·{" "}
-                        {support.status === "resolved"
-                          ? support.closureReceipt
-                          : support.overdue
-                            ? "Overdue"
-                            : new Date(support.reviewBy).toLocaleString()}
-                      </Text>
-                    )}
-                    {!history.messages.length && (
-                      <Text style={small}>No messages yet.</Text>
-                    )}
-                    {history.messages.map((message) => (
-                      <View
-                        key={message.id}
-                        style={{
-                          gap: 5,
-                          padding: 12,
-                          borderRadius: 16,
-                          borderWidth: 1,
-                          borderColor: border,
-                          maxWidth: "92%",
-                          alignSelf:
-                            message.actor === role ? "flex-end" : "flex-start",
-                        }}
-                      >
-                        <Text style={small}>
-                          {message.actor} ·{" "}
-                          {new Date(message.occurredAt).toLocaleString()}
-                        </Text>
-                        <Text style={text}>
-                          {message.unavailable
-                            ? "Message unavailable"
-                            : message.body || message.action}
-                        </Text>
-                        {message.unread &&
-                          !message.unavailable &&
-                          message.body &&
-                          message.actor !== role &&
-                          button(
-                            "Mark read",
-                            () => void perform("read", message.receipt),
+                  ) : null}
+                  {!notice && (!inbox || (id && !history)) ? (
+                    <Text style={small}>Loading messages…</Text>
+                  ) : null}
+                  {!id && inbox && (
+                    <>
+                      {!rows.length && (
+                        <Text style={text}>No delivery conversations yet.</Text>
+                      )}
+                      {rows.map((row) => (
+                        <View key={row.assignmentId}>
+                          {button(
+                            "Shipment #" +
+                              row.shipmentId +
+                              " · Job #" +
+                              row.assignmentId +
+                              (row.unreadCount
+                                ? " · " + row.unreadCount + " unread"
+                                : ""),
+                            () => navigate(row.assignmentId),
                           )}
-                      </View>
-                    ))}
-                    {history.hasMore ? (
-                      <Text style={small}>Loading more messages…</Text>
-                    ) : history.canRetry ? (
-                      <>
+                        </View>
+                      ))}
+                      {(older || inbox).hasMore &&
+                        button("Older deliveries", () => void perform("older"))}
+                    </>
+                  )}
+                  {id && history && (
+                    <>
+                      <Text style={small}>
+                        Shared with Customer, Agent, Driver and Dispatch. Keep
+                        payment details, locations and private codes out of
+                        messages.
+                      </Text>
+                      {support && (
                         <Text style={text}>
-                          Send unverified. Check the history before retrying the
-                          original message.
+                          Dispatch review · {support.status} ·{" "}
+                          {support.status === "resolved"
+                            ? support.closureReceipt
+                            : support.overdue
+                              ? "Overdue"
+                              : new Date(support.reviewBy).toLocaleString()}
                         </Text>
-                        {button("Retry original send", () => send("retry"))}
-                      </>
-                    ) : history.assignment?.canSend ? (
-                      <>
-                        <TextInput
-                          accessibilityLabel="Delivery message"
-                          placeholder="Write a delivery update"
-                          placeholderTextColor={muted}
-                          multiline
-                          maxLength={500}
-                          value={body}
-                          onChangeText={edit}
-                          editable={!busy}
+                      )}
+                      {!history.messages.length && (
+                        <Text style={small}>No messages yet.</Text>
+                      )}
+                      {history.messages.map((message) => (
+                        <View
+                          key={message.id}
                           style={{
-                            ...text,
+                            gap: 5,
+                            padding: 12,
+                            borderRadius: 16,
                             borderWidth: 1,
                             borderColor: border,
-                            borderRadius: 14,
-                            minHeight: 54,
-                            padding: 12,
+                            maxWidth: "92%",
+                            alignSelf:
+                              message.actor === role
+                                ? "flex-end"
+                                : "flex-start",
                           }}
-                        />
-                        {button("Send", () => send("message"), !body.trim())}
-                        {(!support || support.status === "resolved") &&
-                          button(
-                            "Request dispatch review",
-                            () => send("escalate"),
-                            !body.trim(),
-                          )}
-                      </>
-                    ) : (
-                      <Text style={small}>This conversation is read-only.</Text>
-                    )}
-                  </>
-                )}
-              </ScrollView>
+                        >
+                          <Text style={small}>
+                            {message.actor} ·{" "}
+                            {new Date(message.occurredAt).toLocaleString()}
+                          </Text>
+                          <Text style={text}>
+                            {message.unavailable
+                              ? "Message unavailable"
+                              : message.body || message.action}
+                          </Text>
+                          {message.unread &&
+                            !message.unavailable &&
+                            message.body &&
+                            message.actor !== role &&
+                            button(
+                              "Mark read",
+                              () => void perform("read", message.receipt),
+                            )}
+                        </View>
+                      ))}
+                      {history.hasMore ? (
+                        <Text style={small}>Loading more messages…</Text>
+                      ) : history.canRetry ? (
+                        <>
+                          <Text style={text}>
+                            Send unverified. Check the history before retrying
+                            the original message.
+                          </Text>
+                          {button("Retry original send", () => send("retry"))}
+                        </>
+                      ) : history.assignment?.canSend ? (
+                        <>
+                          <TextInput
+                            accessibilityLabel="Delivery message"
+                            placeholder="Write a delivery update"
+                            placeholderTextColor={muted}
+                            multiline
+                            maxLength={500}
+                            value={body}
+                            onChangeText={edit}
+                            editable={!busy}
+                            style={{
+                              ...text,
+                              borderWidth: 1,
+                              borderColor: border,
+                              borderRadius: 14,
+                              minHeight: 54,
+                              padding: 12,
+                            }}
+                          />
+                          {button("Send", () => send("message"), !body.trim())}
+                          {(!support || support.status === "resolved") &&
+                            button(
+                              "Request dispatch review",
+                              () => send("escalate"),
+                              !body.trim(),
+                            )}
+                        </>
+                      ) : (
+                        <Text style={small}>
+                          This conversation is read-only.
+                        </Text>
+                      )}
+                    </>
+                  )}
+                </ScrollView>
+              )}
             </KeyboardAvoidingView>
           </SafeAreaView>
         </Modal>
