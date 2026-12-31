@@ -61,7 +61,11 @@ export const laravelReturnRequestRepository: ReturnRequestRepository = {
       handover: input.handover === "courier-pickup" ? "pickup" : "drop_off",
     });
     const raw = response.data;
-    if (!raw?.id || String(raw.shipmentId) !== input.shipment.id ||
+    if (!raw?.id || !/^[1-9]\d*$/.test(String(raw.id)) ||
+        !Number.isSafeInteger(Number(raw.id)) || String(raw.shipmentId) !== input.shipment.id ||
+        raw.reason !== input.reason ||
+        !["pickup", "drop_off", "courier-pickup", "collection-point"].includes(raw.handover ?? "") ||
+        mapHandover(raw.handover) !== input.handover ||
         !["requested", "approved", "in_transit"].includes(raw.status ?? ""))
       throw Error("Refresh your returns before continuing.");
     return mapReturnRequest(raw);

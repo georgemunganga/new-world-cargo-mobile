@@ -279,3 +279,19 @@ it("does not recover a denied report by listing cases", async () => {
   await expect(flow.report(report)).rejects.toThrow("denied");
   expect(get).toHaveBeenCalledTimes(1);
 });
+
+it("never reports a different active return as the submitted return", async () => {
+  const input = {
+    shipment: { id: "8", reference: "NWC8", status: "delivered" as const },
+    reason: "damaged" as const,
+    handover: "collection-point" as const,
+  };
+  const data = { ...selected, status: "requested", handover: "drop_off", reason: "damaged" };
+  for (const patch of [{ reason: "other" }, { handover: "pickup" }, { handover: "unknown" },
+    { id: "invalid" }, { id: "0" }, { id: "9007199254740992" }, { shipmentId: "9" }, { status: "cancelled" }]) {
+    post.mockResolvedValueOnce({ data: { ...data, ...patch } });
+    await expect(returns.submitReturn(input)).rejects.toThrow(/Refresh your returns/);
+  }
+  post.mockResolvedValueOnce({ data });
+  expect(await returns.submitReturn(input)).toMatchObject({ id: "5", reason: "damaged", handover: "collection-point" });
+});
