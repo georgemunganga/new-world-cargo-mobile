@@ -52,7 +52,8 @@
         "EXPO_PUBLIC_MAPS_PROVIDER": "native",
         "EXPO_PUBLIC_PAYMENTS_PROVIDER": "laravel",
         "EXPO_PUBLIC_ADMIN_API_BASE_URL": "https://admin.newworldcargo.com/api/v1/",
-        "EXPO_PUBLIC_APP_NAME": "Newworld Cargo"
+        "EXPO_PUBLIC_APP_NAME": "Newworld Cargo",
+        "EXPO_PUBLIC_NWC_DEVICE_TEST": "0"
       }
     },
     "device-qa": {

@@ -17,6 +17,14 @@ const bundleId = "com.nwcargo.app";
 const googleMapsApiKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ?? "";
 // Reject incomplete store builds before they can reach users.
 if (process.env.EAS_BUILD_PROFILE === "production" || process.env.EXPO_PUBLIC_APP_ENV === "production") {
+  if (process.env.EXPO_PUBLIC_APP_ENV !== "production" ||
+      process.env.EXPO_PUBLIC_NWC_DEVICE_TEST === "1" ||
+      process.env.EXPO_PUBLIC_EXPO_PROJECT_ID === previewId ||
+      process.env.EXPO_PUBLIC_API_BASE_URL?.replace(/\/+$/, "") !== "https://api.newworldcargo.com/api/v1" ||
+      process.env.EXPO_PUBLIC_PUBLIC_TRACKING_BASE_URL?.replace(/\/+$/, "") !== "https://api.newworldcargo.com/api/v1" ||
+      process.env.EXPO_PUBLIC_ADMIN_API_BASE_URL?.replace(/\/+$/, "") !== "https://admin.newworldcargo.com/api/v1") {
+    throw new Error("Production requires the approved NWC API hosts and a non-QA Expo project.");
+  }
   const missing = [
     !googleMapsApiKey.trim() && "EXPO_PUBLIC_GOOGLE_MAPS_API_KEY",
     !process.env.EXPO_PUBLIC_EXPO_PROJECT_ID?.trim() && "EXPO_PUBLIC_EXPO_PROJECT_ID",
