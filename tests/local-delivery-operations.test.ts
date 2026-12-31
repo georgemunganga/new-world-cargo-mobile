@@ -83,6 +83,8 @@ it("uses the owner assignment revision and verifies the delivered receipt", asyn
   post.mockResolvedValueOnce({
     data: {
       assignmentId: 9,
+      actor: "customer",
+      revision: 8,
       state: "delivered",
       action: "confirm",
       receipt: "done",
@@ -108,6 +110,8 @@ it("replays a lost confirmation with exactly the same assignment and revision", 
   const proof = { id: 9, revision: 7, shipmentId: 21, code: "L-7" };
   const receipt = {
     assignmentId: 9,
+    actor: "customer",
+    revision: 8,
     state: "delivered",
     action: "confirm",
     receipt: "confirmed-9",
@@ -122,4 +126,30 @@ it("replays a lost confirmation with exactly the same assignment and revision", 
     "/api/v1/mobile/customer/assignments/9/confirm",
     { received: true, revision: 7 },
   ]);
+});
+it("requires owner confirmation on the exact next revision and prevents overlapping submissions", async () => {
+  const proof = { id: 9, revision: 7, shipmentId: 21, code: "L-7" };
+  const event = {
+    assignmentId: 9,
+    actor: "customer",
+    revision: 8,
+    state: "delivered",
+    action: "confirm",
+    receipt: "R9",
+  };
+  await expect(confirmReceipt({ ...proof, revision: 0 })).rejects.toThrow();
+  expect(post).not.toHaveBeenCalled();
+  for (const patch of [
+    { actor: "driver" },
+    { revision: 7 },
+    { receipt: "  " },
+  ]) {
+    post.mockResolvedValueOnce({ data: { ...event, ...patch } });
+    await expect(confirmReceipt(proof)).rejects.toThrow();
+  }
+  post.mockResolvedValueOnce({ data: event });
+  const first = confirmReceipt(proof);
+  await expect(confirmReceipt(proof)).rejects.toThrow(/progress/);
+  await expect(first).resolves.toEqual(event);
+  expect(post).toHaveBeenCalledTimes(4);
 });

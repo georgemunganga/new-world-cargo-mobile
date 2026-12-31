@@ -1,3 +1,4 @@
+import { MobileApiError } from "../src/infrastructure/api/errors";
 import { beforeEach, expect, it, vi } from "vitest";
 import { localExceptions as flow } from "../src/infrastructure/laravel/local-exceptions";
 import { laravelShipmentRepository as shipments } from "../src/infrastructure/laravel/laravel-shipment-adapter";
@@ -172,4 +173,61 @@ it("accepts a previously approved return without creating a second request", asy
     reason: "damaged",
     handover: "drop_off",
   });
+});
+it("reads back a lost shipment cancellation once and blocks duplicate taps", async () => {
+  get
+    .mockResolvedValueOnce({ data: shipment })
+    .mockResolvedValueOnce({ data: shipment })
+    .mockResolvedValueOnce({
+      data: { ...shipment, status: "cancelled", revision: 5 },
+    });
+  post.mockRejectedValueOnce(new MobileApiError("TIMEOUT", "timeout"));
+  const results = await Promise.allSettled([
+    shipments.performAction("8", "cancel", 4),
+    shipments.performAction("8", "cancel", 4),
+  ]);
+  expect(results[0]).toMatchObject({
+    status: "fulfilled",
+    value: { status: "cancelled" },
+  });
+  expect(results[1].status).toBe("rejected");
+  expect(post).toHaveBeenCalledTimes(1);
+  expect(get).toHaveBeenCalledTimes(3);
+});
+it("never accepts a replacement shipment or later revision on readback", async () => {
+  for (const patch of [{ id: "9" }, { revision: 6 }, { status: "pending" }]) {
+    get
+      .mockResolvedValueOnce({ data: shipment })
+      .mockResolvedValueOnce({
+        data: { ...shipment, status: "cancelled", revision: 5, ...patch },
+      });
+    post.mockRejectedValueOnce(
+      new MobileApiError("SERVER_ERROR", "lost", { status: 502 }),
+    );
+    await expect(shipments.performAction("8", "cancel", 4)).rejects.toThrow(
+      /unconfirmed/,
+    );
+  }
+  expect(post).toHaveBeenCalledTimes(3);
+});
+it("recovers a lost return cancellation using the same return ID", async () => {
+  get
+    .mockResolvedValueOnce({ data: { ...selected, status: "requested" } })
+    .mockResolvedValueOnce({ data: cancelled });
+  post.mockRejectedValueOnce(
+    new MobileApiError("NETWORK_UNAVAILABLE", "offline"),
+  );
+  expect((await flow.cancelReturn(selected)).status).toBe("cancelled");
+  expect(get.mock.calls.map((c) => c[0])).toEqual([
+    "/api/v1/returns/5",
+    "/api/v1/returns/5",
+  ]);
+  expect(post).toHaveBeenCalledTimes(1);
+});
+it("does not treat a vanished pickup as a cancellation", async () => {
+  get.mockResolvedValueOnce({ data: { ...selected, status: "scheduled" } });
+  post.mockRejectedValueOnce(new MobileApiError("TIMEOUT", "offline"));
+  await expect(flow.cancelPickup(selected)).rejects.toThrow(/unconfirmed/);
+  expect(get).toHaveBeenCalledTimes(1);
+  expect(post).toHaveBeenCalledTimes(1);
 });

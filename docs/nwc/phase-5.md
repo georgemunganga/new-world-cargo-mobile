@@ -41,3 +41,18 @@ const check = await dispatch(token, { kind: "reconcile", item, action, after: 0,
 3. Finance must define and authorize any commission corrections, with signed ledger entries and reconciliation. Existing administrator reporting grants no mobile adjustment authority.
 4. QA should test a stale revision, denied access, a dropped write response, an offline lookup, a replacement assignment, a damaged parcel, and a contested handoff. A stale, mismatched or missing receipt must leave custody unconfirmed. On 401 or 403 end the affected session or refresh permissions. On 409 reload without automatic resubmission.
 5. Run Customer Vitest local-exceptions and local-delivery-operations, both operator Node delivery-exceptions and dispatch suites and the Phase 4 rehearsal. Backend maintainers should review the new app heads and dispatch adapter hashes in tests/mobile/clients.json. Device acceptance and staff sign-off remain outstanding. Record only redacted IDs, revisions, expected and observed states and the responsible reviewer.
+
+## Phase 5B · Lost responses and concurrent actions
+
+The existing action handlers perform these checks without a new screen. Only an explicit user action can initiate a write. An overlapping write for the same assignment, confirmation or cancellation resource is blocked while its request is pending. These guards are in memory. Server revision and ownership checks remain necessary across devices and restarts.
+
+| Interrupted operation | Recovery | Evidence required |
+| --- | --- | --- |
+| Customer cancels a shipment or physical return | After a network error, timeout or HTTP 5xx, GET the original resource once. | Same record, cancelled status and exactly the next revision. Returns must also match the shipment ID. |
+| Customer cancels a pickup | Refer the customer to the branch when the response is lost. | The current pickup list cannot prove cancellation. Never substitute another pickup. |
+| Customer confirms delivery | Keep confirmation explicit. Allow a deliberate retry with the same proof after the prior request ends. | Customer actor, original assignment, confirm action, delivered state, next revision and nonblank receipt. |
+| Agent or Driver accepts, declines or records custody | After a transport error or HTTP 5xx, check up to five activity pages for the original action. Never resend the POST during recovery. | Match assignment, role, next revision, action, resulting state and nonblank receipt. A missing job or replacement assignment proves nothing. |
+
+Operator callers can supply a session cancellation callback and a known activity cursor from before the action. The default cursor is zero. If the automatic search ends without a match, inspect the error's recovery field. Continue a more result with the returned after cursor and the explicit reconcile command. On changed or unconfirmed, refresh and consult dispatch before another physical action. Authorization failures, conflicts and throttling never trigger an automatic replay.
+
+Run the local delivery operations and exceptions tests in Customer and the dispatch and delivery exceptions tests in both operator apps. Verify with simulated responses first. Device testing must include backgrounding during a request, loss of network immediately after submission, and a revoked operator grant. Review the Customer dashboard and both dispatch file hashes with the backend team before refreshing compatibility pins. No customer refund operation is included.

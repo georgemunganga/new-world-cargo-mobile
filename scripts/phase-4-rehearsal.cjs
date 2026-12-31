@@ -66,7 +66,14 @@ const apiClient = {
     }
     assert.equal(state, "delivered");
     return {
-      data: { assignmentId: 9, action: "confirm", state, receipt: "R9" },
+      data: {
+        assignmentId: 9,
+        actor: "customer",
+        revision: revision + 1,
+        action: "confirm",
+        state,
+        receipt: "R9",
+      },
     };
   },
 };
@@ -147,6 +154,7 @@ const apiClient = {
         json: {
           data: {
             assignmentId: 9,
+            actor: role,
             revision: revision + 1,
             state: next,
             receipt: "R" + revision,

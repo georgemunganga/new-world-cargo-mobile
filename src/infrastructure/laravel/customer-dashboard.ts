@@ -85,10 +85,30 @@ export function pendingReceipts(value: unknown) {
     }));
 }
 
+const confirming = new Set<number>();
+
 export async function confirmReceipt(item: DeliveryProof) {
+  if (
+    !pendingReceipts({ awaitingConfirmation: [item] }).length ||
+    item.revision > 2147483647
+  )
+    throw Error("Refresh the delivery before confirming.");
+  if (confirming.has(item.id)) throw Error("Confirmation already in progress.");
+  const proof = { ...item };
+  confirming.add(proof.id);
+  try {
+    return await sendConfirmation(proof);
+  } finally {
+    confirming.delete(proof.id);
+  }
+}
+
+async function sendConfirmation(item: DeliveryProof) {
   const response = await apiClient.post<{
     data: {
       assignmentId: number;
+      actor: string;
+      revision: number;
       receipt: string;
       state: string;
       action: string;
@@ -102,7 +122,10 @@ export async function confirmReceipt(item: DeliveryProof) {
     event?.assignmentId !== item.id ||
     event.state !== "delivered" ||
     event.action !== "confirm" ||
-    !event.receipt
+    event.actor !== "customer" ||
+    event.revision !== item.revision + 1 ||
+    typeof event.receipt !== "string" ||
+    !event.receipt.trim()
   )
     throw Error("Check the delivery status before trying again.");
   return event;

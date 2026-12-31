@@ -1,3 +1,4 @@
+import { cancelOnce } from "./cancellation-recovery";
 import { apiClient } from "@/src/infrastructure/api/client";
 import { mapReturnRequest } from "./laravel-return-request-adapter";
 import { mapSupportCase } from "./laravel-support-adapter";
@@ -46,12 +47,19 @@ function assertSelection(selection: Selection) {
 
 async function cancel(kind: "pickups" | "returns", selection: Selection) {
   assertSelection(selection);
-  const { data } = await apiClient.post<{
-    data: Selection & { status: "cancelled" };
-  }>(
-    "/api/v1/" + kind + "/" + selection.id + "/cancel",
-    {},
-    { headers: { "If-Match": String(selection.revision) } },
+  const path = "/api/v1/" + kind + "/" + selection.id;
+  type Response = { data: Selection & { status: string } };
+  const { data } = await cancelOnce(
+    path,
+    () =>
+      apiClient.post<Response>(
+        path + "/cancel",
+        {},
+        {
+          headers: { "If-Match": String(selection.revision) },
+        },
+      ),
+    kind === "returns" ? () => apiClient.get<Response>(path) : undefined,
   );
   if (
     data?.id !== selection.id ||
@@ -60,7 +68,7 @@ async function cancel(kind: "pickups" | "returns", selection: Selection) {
     data.revision !== selection.revision + 1
   )
     throw Error("Cancellation unconfirmed. Refresh before continuing.");
-  return data;
+  return { ...data, status: "cancelled" as const };
 }
 
 const reporting = new Set<string>();
