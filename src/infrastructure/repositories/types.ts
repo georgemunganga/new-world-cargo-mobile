@@ -67,7 +67,7 @@ export type ShipmentRepository = {
   listShipments(): Promise<CustomerShipment[]>;
   getShipment(id: string): Promise<CustomerShipment | null>;
   /** Server validates against allowedActions and 409s if not permitted. */
-  performAction(id: string, action: ShipmentAction): Promise<CustomerShipment>;
+  performAction(id: string, action: ShipmentAction, expectedRevision?: number): Promise<CustomerShipment>;
 };
 
 export type TrackingRepository = {

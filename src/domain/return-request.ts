@@ -23,6 +23,7 @@ export const returnStatusPresentation: Record<ReturnRequestStatus, { label: stri
 };
 
 export type ReturnRequest = {
+  revision?: number;
   id: string;
   shipmentId: string;
   shipmentReference: string;

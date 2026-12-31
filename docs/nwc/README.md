@@ -1,8 +1,10 @@
 # New World Cargo system handbook
 
-Edition 6 · 30 December 2026 · Product, Engineering, Operations, Finance and QA
+Edition 7 · 31 December 2026 · Product, Engineering, Operations, Finance and QA
 
 See the [Customer Android OTA release record](customer-android-ota.md) for the installed APK runtime, delivery check and GitHub Actions status.
+
+See [Phase 5 local delivery exceptions](phase-5.md) for cancellation, return, incident and custody recovery contracts.
 
 See [Phase 4 paid local delivery](phase-4.md) for staff dispatch, role handover and the three-device rehearsal.
 

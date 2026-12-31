@@ -32,11 +32,11 @@ type LaravelSupportCaseResponse = {
 
 function normalizeStatus(status?: string): SupportCaseStatus {
   if (status === "resolved" || status === "closed") return "resolved";
-  if (status === "waiting" || status === "pending") return "waiting";
+  if (status === "in_review" || status === "waiting" || status === "pending") return "waiting";
   return "open";
 }
 
-function mapSupportCase(raw: LaravelSupportCaseResponse): SupportCase {
+export function mapSupportCase(raw: LaravelSupportCaseResponse): SupportCase {
   const events = raw.events ?? raw.timeline ?? [];
   return {
     id: String(raw.id ?? raw.title ?? raw.topic ?? ""),

@@ -8,11 +8,24 @@ export const laravelShipmentRepository: ShipmentRepository = {
     const response = await apiClient.get<{ data: PortalShipment[] }>("/api/v1/shipments");
     return response.data.map(mapPortalShipment);
   },
-  async performAction(id, action) {
+  async performAction(id, action, expectedRevision) {
+    if (!/^[1-9]\d*$/.test(id)) throw Error("Select a confirmed shipment.");
+    const path = "/api/v1/shipments/" + id;
+    const { data } = await apiClient.get<{ data: PortalShipment }>(path);
+    const revision = Number(data?.revision);
+    if (String(data?.id) !== id || !Number.isSafeInteger(revision) || revision < 1 ||
+        (expectedRevision !== undefined && expectedRevision !== revision) ||
+        !Array.isArray(data.allowedActions) || !data.allowedActions.includes(action) ||
+        (action === "cancel" && data.status !== "pending"))
+      throw Error("Shipment changed. Refresh before continuing.");
     const response = await apiClient.post<{ data: PortalShipment }>(
       `/api/v1/shipments/${encodeURIComponent(id)}/actions`,
       { action },
+      { headers: { "If-Match": String(revision) } },
     );
+    if (String(response.data?.id) !== id || (action === "cancel" &&
+        (response.data.status !== "cancelled" || Number(response.data.revision) !== revision + 1)))
+      throw Error("Cancellation or action unconfirmed. Refresh your shipment.");
     return mapPortalShipment(response.data);
   },
   async getShipment(id) {

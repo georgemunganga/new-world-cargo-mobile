@@ -4,6 +4,7 @@ import type { ReturnRequestRepository } from "@/src/infrastructure/repositories/
 
 type LaravelReturnRequestResponse = {
   id?: string | number;
+  revision?: number;
   shipmentId?: string;
   shipment_id?: string | number;
   shipmentReference?: string;
@@ -30,9 +31,10 @@ function mapStatus(value?: LaravelReturnRequestResponse["status"]): ReturnReques
   return returnStatuses.includes(candidate) ? candidate : "requested";
 }
 
-function mapReturnRequest(raw: LaravelReturnRequestResponse): ReturnRequest {
+export function mapReturnRequest(raw: LaravelReturnRequestResponse): ReturnRequest {
   return {
     id: String(raw.id ?? raw.shipment_id ?? raw.shipmentId ?? ""),
+    revision: raw.revision,
     shipmentId: String(raw.shipmentId ?? raw.shipment_id ?? ""),
     shipmentReference: raw.shipmentReference ?? raw.shipment_reference ?? raw.trackingNumber ?? "Shipment",
     reason: raw.reason ?? "other",
@@ -48,11 +50,20 @@ export const laravelReturnRequestRepository: ReturnRequestRepository = {
     return response.data.map(mapReturnRequest);
   },
   async submitReturn(input) {
+    if (input.shipment.status !== "delivered" || !/^[1-9]\d*$/.test(input.shipment.id) ||
+        !Number.isSafeInteger(Number(input.shipment.id)) ||
+        !["courier-pickup", "collection-point"].includes(input.handover) ||
+        !["damaged", "incorrect", "changed-mind", "other"].includes(input.reason))
+      throw Error("Select an eligible delivered shipment and return details.");
     const response = await apiClient.post<{ data: LaravelReturnRequestResponse }>("/api/v1/returns", {
       shipmentId: Number(input.shipment.id),
       reason: input.reason,
       handover: input.handover === "courier-pickup" ? "pickup" : "drop_off",
     });
-    return mapReturnRequest(response.data);
+    const raw = response.data;
+    if (!raw?.id || String(raw.shipmentId) !== input.shipment.id ||
+        !["requested", "approved", "in_transit"].includes(raw.status ?? ""))
+      throw Error("Refresh your returns before continuing.");
+    return mapReturnRequest(raw);
   },
 };

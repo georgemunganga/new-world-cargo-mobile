@@ -19,6 +19,7 @@
 | Expansion · EXT-01 to EXT-08 | Product + Cargo | Prioritize [additional services](roadmap.md) separately. | Each service passes its own custody, access and exception criteria. |
 | 4 · LD-04 | Dispatch + Mobile | [Paid local delivery integrated](phase-4.md). Verify deployed contracts and rehearse with three accounts. | One allocation and receipt, correct custody and reconciled role ledgers. |
 | 4 · REL-01 | QA + Release | Gate each enabled service on production controls. | Signed builds, device evidence, monitoring and rollback rehearsal. |
+| 5 · EXC-01 | Mobile + Dispatch | [Local exception services](phase-5.md) available. UI integration and server-side operator case handling remain open. Customer refunds excluded. | Verify cancellation conflicts, custody, case follow-up and lost responses on devices. |
 
 ## Edition 2 additions
 

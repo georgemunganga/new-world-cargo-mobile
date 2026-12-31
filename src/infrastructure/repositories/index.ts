@@ -13,8 +13,10 @@ import { laravelShipmentRepository } from "@/src/infrastructure/laravel/laravel-
 import { laravelSupportRepository } from "@/src/infrastructure/laravel/laravel-support-adapter";
 import { laravelTrackingRepository } from "@/src/infrastructure/laravel/laravel-tracking-adapter";
 import { laravelUploadRepository } from "@/src/infrastructure/laravel/laravel-upload-adapter";
+import { localExceptions } from "@/src/infrastructure/laravel/local-exceptions";
 
 export const repositories = {
+  localExceptions,
   auth: laravelAuthRepository,
   customer: laravelCustomerRepository,
   shipments: laravelShipmentRepository,
