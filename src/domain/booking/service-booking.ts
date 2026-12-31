@@ -1,3 +1,4 @@
+import { bookingIssues, completeBookingAddress } from "./booking-validation";
 import type {
   Address,
   ImportBookingDraft,
@@ -12,16 +13,7 @@ export const importSteps = [
 ];
 
 export function isImportReady(draft: ImportBookingDraft) {
-  return Boolean(
-    draft.method &&
-    draft.originCountry &&
-    draft.originCity &&
-    draft.originBranchId &&
-    draft.destinationCity &&
-    draft.cargoCategory &&
-    draft.consignee?.name &&
-    draft.consignee.phone,
-  );
+  return bookingIssues("import",draft).length === 0;
 }
 
 export const intercitySteps = [
@@ -33,28 +25,9 @@ export const intercitySteps = [
 ];
 
 export function isIntercityReady(draft: IntercityBookingDraft) {
-  // Addresses throughout Zambia are supported; a branch is optional.
-  const branchesReady = Boolean(draft.originCity && draft.destinationCity);
-  return Boolean(
-    draft.originCity &&
-    draft.destinationCity &&
-    branchesReady &&
-    draft.cargoCategory &&
-    draft.sender?.name &&
-    draft.sender.phone &&
-    draft.receiver?.name &&
-    draft.receiver.phone &&
-    draft.fulfilment,
-  );
+  return bookingIssues("intercity",draft).length === 0;
 }
 
 export function isRouteComplete(pickup?: Address, destination?: Address) {
-  return Boolean(
-    pickup?.city &&
-    pickup.area &&
-    pickup.detail &&
-    destination?.city &&
-    destination.area &&
-    destination.detail,
-  );
+  return completeBookingAddress(pickup) && completeBookingAddress(destination);
 }

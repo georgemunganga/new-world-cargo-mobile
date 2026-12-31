@@ -1,3 +1,4 @@
+import { validBookingContact, validOptionalSupplier, optionalSupplierEmail } from "@/src/domain/booking/booking-validation";
 import {
   isValidPhoneInput,
   validSupplierPhone,
@@ -41,9 +42,7 @@ export default function ImportConsigneeScreen() {
       detail="Use the person or business responsible for collection or delivery."
       continueLabel="Review import"
       continueDisabled={
-        !consignee.name.trim() ||
-        !isValidPhoneInput(consignee.phone) ||
-        !validSupplierPhone(supplier.phone)
+        !validBookingContact(consignee) || !validOptionalSupplier(supplier)
       }
       onContinue={() => router.push("/import/review" as never)}
     >
@@ -132,6 +131,7 @@ export default function ImportConsigneeScreen() {
           keyboardType="email-address"
           autoCapitalize="none"
           value={supplier.email ?? ""}
+          blurError={!optionalSupplierEmail(supplier.email) ? "Enter a valid supplier email address." : undefined}
           onChangeText={(value) => updateSupplier("email", value)}
         />
         <FormField

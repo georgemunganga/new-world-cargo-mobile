@@ -1,3 +1,4 @@
+import { bookingIssues } from "@/src/domain/booking/booking-validation";
 import { useNwcColors } from "@/src/shared/ui/use-nwc-colors";
 import { useReviewedBookingQuote } from "@/src/features/booking/hooks/use-reviewed-booking-quote";
 import {
@@ -13,7 +14,7 @@ import { BookingQuickEditDrawer } from "@/src/features/booking/components/bookin
 import { SummaryRow } from "@/src/features/booking/components/booking-ui";
 
 import { importMethodEditChoices } from "@/src/features/booking/booking-review-edits";
-import { importSteps, isImportReady } from "@/src/domain/booking/service-booking";
+import { importSteps } from "@/src/domain/booking/service-booking";
 import { useSubmitBooking } from "@/src/features/booking/hooks/use-submit-booking";
 import { useBookingDraft } from "@/src/features/booking/state/booking-draft";
 
@@ -22,14 +23,17 @@ export default function ImportReviewScreen() {
 
   const { importDraft, updateImportDraft } = useBookingDraft();
   const submission = useSubmitBooking();
+  const issues = bookingIssues("import", importDraft);
+  const detailsComplete = issues.length === 0;
   const pricing = useReviewedBookingQuote(
     "import",
     importDraft,
     updateImportDraft,
+    detailsComplete,
   );
   const [methodEditOpen, setMethodEditOpen] = useState(false);
   const submit = async () => {
-    if (!pricing.confirmable()) return;
+    if (!detailsComplete || !pricing.confirmable()) return;
     const result = await submission.submit(
       "import",
       importDraft,
@@ -64,12 +68,13 @@ export default function ImportReviewScreen() {
               : "Confirm import request"
       }
       continueDisabled={
-        !isImportReady(importDraft) ||
+        !detailsComplete ||
         pricing.loading ||
         submission.status === "submitting"
       }
       onContinue={submit}
     >
+      {!detailsComplete ? <Text accessibilityRole="alert" style={{ color: nwcColors.tintB42318 }}>{issues[0]?.message}</Text> : null}
       <ShipmentTicket
         draft={importDraft}
         onEditRoute={() => router.push("/import/route" as never)}
@@ -89,7 +94,7 @@ export default function ImportReviewScreen() {
         />
       ) : null}
       <ShipmentCharges
-        quote={importDraft.quote}
+        quote={detailsComplete ? importDraft.quote : undefined}
         loading={pricing.loading}
         error={pricing.error}
       />

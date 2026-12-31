@@ -1,3 +1,4 @@
+import { cargoIssues } from "@/src/domain/booking/booking-validation";
 import { apiClient } from "@/src/infrastructure/api/client";
 import { featureFlags } from "@/src/infrastructure/config/feature-flags";
 import { MobileApiError } from "@/src/infrastructure/api/errors";
@@ -147,11 +148,11 @@ function cargoFrom(
   items?: BookingCargoItem[],
   fragile = false,
 ): BookingQuoteRequest["cargo"] {
-  const rows = (items ?? [])
-    .filter((item) => item.name.trim())
+  // Route preview can run before cargo entry. Do not invent or coerce quantities.
+  const rows = (cargoIssues(items).length === 0 ? items ?? [] : [])
     .map((item) => ({
       name: item.name.trim(),
-      quantity: item.quantity || 1,
+      quantity: item.quantity,
       ...(item.weight ? { weight: item.weight } : {}),
       ...(item.amount ? { amount: item.amount } : {}),
     }));

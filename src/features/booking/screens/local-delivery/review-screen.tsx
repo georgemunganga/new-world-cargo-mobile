@@ -1,6 +1,5 @@
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { PickupScheduleControl } from "@/src/features/booking/components/pickup-schedule-control";
-import { isPickupTimeValid } from "@/src/domain/booking/pickup-schedule";
 import {
   ShipmentTicket,
   ShipmentCharges,
@@ -10,13 +9,11 @@ import { useReviewedBookingQuote } from "@/src/features/booking/hooks/use-review
 import { StyleSheet, Text, View } from "react-native";
 import { router, type Href } from "expo-router";
 
-import { hasCompleteCargoItems } from "@/src/domain/booking/booking-cargo";
 
-import { validLocalRoute } from "@/src/domain/navigation/local-city";
 import { useSubmitBooking } from "@/src/features/booking/hooks/use-submit-booking";
 import { useBookingDraft } from "@/src/features/booking/state/booking-draft";
 
-import { isValidPhoneInput } from "@/src/domain/auth/auth-flow";
+import { bookingIssues } from "@/src/domain/booking/booking-validation";
 
 export default function LocalDeliveryReviewScreen() {
   const nwcColors = useNwcColors();
@@ -24,27 +21,13 @@ export default function LocalDeliveryReviewScreen() {
 
   const { localDraft, updateLocalDraft, setBookingStep } = useBookingDraft();
   const submission = useSubmitBooking();
-  const detailsComplete = Boolean(
-    validLocalRoute(localDraft.pickup,localDraft.destination) &&
-    localDraft.pickup?.detail &&
-    localDraft.destination?.detail &&
-    [localDraft.pickup, localDraft.destination].every(
-      (point) =>
-        Number.isFinite(point?.latitude) && Number.isFinite(point?.longitude),
-    ) &&
-    localDraft.sender?.name.trim() &&
-    localDraft.receiver?.name.trim() &&
-    isValidPhoneInput(localDraft.sender?.phone ?? "") &&
-    isValidPhoneInput(localDraft.receiver?.phone ?? "") &&
-    hasCompleteCargoItems(localDraft.cargoItems ?? []) &&
-    (localDraft.schedule === "scheduled"
-      ? isPickupTimeValid(localDraft.scheduledAt)
-      : true),
-  );
+  const issues = bookingIssues("local", localDraft);
+  const detailsComplete = issues.length === 0;
   const pricing = useReviewedBookingQuote(
     "local",
     localDraft,
     updateLocalDraft,
+    detailsComplete,
   );
   const edit = (
     route:
@@ -98,8 +81,7 @@ export default function LocalDeliveryReviewScreen() {
     >
       {!detailsComplete ? (
         <Text accessibilityRole="alert" style={styles.errorText}>
-          Complete the route, cargo, contacts and pickup time using the edit
-          buttons below.
+          {issues[0]?.message}
         </Text>
       ) : null}
       <ShipmentTicket
@@ -126,7 +108,7 @@ export default function LocalDeliveryReviewScreen() {
         <Text style={styles.errorText}>{submission.errorMessage}</Text>
       ) : null}
       <ShipmentCharges
-        quote={localDraft.quote}
+        quote={detailsComplete ? localDraft.quote : undefined}
         loading={pricing.loading}
         error={pricing.error}
       />

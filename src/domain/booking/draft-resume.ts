@@ -1,3 +1,4 @@
+import { bookingIssues } from "./booking-validation";
 import type { BookingDraftSummary, BookingService } from "@/src/domain/booking";
 import type { LocalDeliveryDraft, ImportBookingDraft, IntercityBookingDraft, CustomRequestDraft } from "@/src/domain/cargo";
 
@@ -22,7 +23,7 @@ const contact = (v: unknown) => records(v) && text(v.name) && text(v.phone);
 const supplier = (v: unknown) => contact(v) && records(v) &&
   ["company","email","notes"].every(key => optional(v[key], text));
 const cargo = (v: unknown) => records(v) && filled(v.id) && text(v.name) &&
-  positiveInteger(v.quantity) && optional(v.weight, nonNegative) && optional(v.amount, nonNegative);
+  (positiveInteger(v.quantity) || v.quantity === 0) && optional(v.weight, nonNegative) && optional(v.amount, nonNegative);
 const attachment = (v: unknown) => records(v) && filled(v.id) && filled(v.name) &&
   oneOf("photo","supporting_document")(v.kind) && optional(v.type, text) &&
   optional(v.uri, text) && optional(v.size, nonNegative) && optional(v.fileId, filled);
@@ -33,7 +34,7 @@ const fields: Record<string, (value: unknown) => unknown> = {
   cargoItems: v => Array.isArray(v) && v.every(cargo),
   cargoPhotos: v => Array.isArray(v) && v.every(attachment),
   supportingDocument: attachment,
-  quantity: positiveInteger,
+  quantity: v => positiveInteger(v) || v === 0,
   handling: oneOf("standard","fragile"),
   vehicle: oneOf("scooter","small_van","cargo_van"),
   onwardVehicle: oneOf("scooter","small_van","cargo_van"),
@@ -53,41 +54,30 @@ for (const key of ["originLongitude","destinationLongitude","receivingHubLongitu
 export function isBookingService(value: unknown): value is BookingService {
   return value === "local" || value === "import" || value === "intercity" || value === "custom";
 }
-function addressReady(v: unknown) {
-  return records(v) && ["city","area","detail"].every(key => filled(v[key]));
-}
-function contactReady(v: unknown) {
-  return records(v) && filled(v.name) && filled(v.phone);
-}
-function cargoReady(draft: Record<string, unknown>) {
-  return Array.isArray(draft.cargoItems) && draft.cargoItems.length > 0 &&
-    draft.cargoItems.every(item => records(item) && filled(item.name));
-}
 export function bookingResumeRoute(service: BookingService, draft: Record<string, unknown>) {
+  const issues = bookingIssues(service, draft);
+  const has = (section: string) => issues.some(issue => issue.section === section);
   if (service === "local") {
-    if (!addressReady(draft.pickup) || !addressReady(draft.destination) ||
-        !records(draft.pickup) || !number(draft.pickup.latitude) || !number(draft.pickup.longitude) ||
-        !records(draft.destination) || !number(draft.destination.latitude) || !number(draft.destination.longitude)) return "/local-delivery/route";
-    if (!cargoReady(draft)) return "/local-delivery/parcel";
-    if (!contactReady(draft.sender) || !contactReady(draft.receiver)) return "/local-delivery/contacts";
+    if (has("route") || draft.schedule === undefined) return "/local-delivery/route";
+    if (has("cargo")) return "/local-delivery/parcel";
+    if (has("contacts")) return "/local-delivery/contacts";
     return "/local-delivery/review";
   }
   if (service === "import") {
-    if (!filled(draft.originCountry) || !filled(draft.originCity) || !filled(draft.originBranchId) ||
-        !filled(draft.destinationCity) || !draft.method) return "/import/route";
-    if (!cargoReady(draft) || !filled(draft.cargoCategory)) return "/import/cargo";
-    if (!contactReady(draft.consignee)) return "/import/consignee";
+    if (has("route")) return "/import/route";
+    if (has("cargo")) return "/import/cargo";
+    if (has("contacts")) return "/import/consignee";
     return "/import/review";
   }
   if (service === "intercity") {
-    if (!filled(draft.originCity) || !filled(draft.destinationCity)) return "/intercity/route";
-    if (!cargoReady(draft) || !filled(draft.cargoCategory)) return "/intercity/cargo";
-    if (!contactReady(draft.sender) || !contactReady(draft.receiver)) return "/intercity/contacts";
-    if (!draft.fulfilment) return "/intercity/fulfilment";
+    if (has("route")) return "/intercity/route";
+    if (has("cargo")) return "/intercity/cargo";
+    if (has("contacts")) return "/intercity/contacts";
+    if (has("fulfilment")) return "/intercity/fulfilment";
     return "/intercity/review";
   }
-  if (!addressReady(draft.pickup) || !addressReady(draft.destination)) return "/custom/route";
-  if (!filled(draft.requestType) || !cargoReady(draft)) return "/custom/details";
+  if (has("route")) return "/custom/route";
+  if (has("cargo") || has("contacts")) return "/custom/details";
   return "/custom/review";
 }
 

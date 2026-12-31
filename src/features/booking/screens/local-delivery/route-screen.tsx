@@ -1,9 +1,9 @@
+import { bookingRouteReady } from "@/src/domain/booking/booking-validation";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { LocalLocationPicker } from "@/src/features/navigation/maps/local-location-picker";
 import {
   cityForPoint,
-  validLocalRoute,
   isInLocalCity,
   type LocalCity,
 } from "@/src/domain/navigation/local-city";
@@ -29,7 +29,6 @@ import { LocalDeliveryMapBackdrop } from "@/src/features/navigation/maps/local-d
 import { AppIcon } from "@/src/shared/ui/app-icon";
 import { IconButton, PrimaryButton, Screen } from "@/src/shared/ui/nwc-ui";
 import { useAppToast } from "@/src/shared/ui/app-toast";
-import { isRouteReady } from "@/src/domain/booking/booking-progress";
 import { estimateBookingQuote } from "@/src/infrastructure/laravel/booking-pricing";
 import { errorReporter } from "@/src/infrastructure/observability/error-reporter";
 import {
@@ -114,9 +113,7 @@ export default function LocalDeliveryRouteScreen() {
       clearTimeout(timeout);
     };
   }, [locationVersion]);
-  const routeReady =
-    isRouteReady(localDraft) &&
-    validLocalRoute(localDraft.pickup, localDraft.destination);
+  const routeReady = bookingRouteReady("local",localDraft);
   const vehicle = localDraft.vehicle ?? "scooter";
   const quote = localDraft.quote ?? null;
   const sheetState = getLocalDeliveryRouteSheetState(
@@ -212,6 +209,7 @@ export default function LocalDeliveryRouteScreen() {
     updateLocalDraft({ [key]: address, quote: undefined });
   };
   const continueBooking = () => {
+    if (!routeReady) return;
     if (quote?.expiresAt && Date.parse(quote.expiresAt) <= Date.now()) {
       setQuoteRequestVersion((version) => version + 1);
       toast.info(
@@ -219,6 +217,7 @@ export default function LocalDeliveryRouteScreen() {
       );
       return;
     }
+    updateLocalDraft({vehicle, schedule:localDraft.schedule ?? "as_soon_as_possible"});
     setBookingStep("parcel");
     router.push("/local-delivery/parcel" as Href);
   };

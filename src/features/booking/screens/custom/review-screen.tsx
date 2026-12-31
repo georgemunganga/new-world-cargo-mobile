@@ -1,3 +1,4 @@
+import { bookingIssues } from "@/src/domain/booking/booking-validation";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -27,6 +28,7 @@ export default function CustomReviewScreen() {
   const styles = createThemedStyles_styles(nwcColors);
   const { customDraft, updateCustomDraft } = useBookingDraft();
   const submission = useSubmitBooking();
+  const issues = bookingIssues("custom", customDraft);
   const draftSave = useSaveBookingDraft();
   const saveDraft = async () => {
     if (await draftSave.save("custom", customDraft))
@@ -45,6 +47,7 @@ export default function CustomReviewScreen() {
   const edit = (href: "/custom/route" | "/custom/details") =>
     router.push(href as Href);
   const submit = async () => {
+    if (issues.length) return;
     const result = await submission.submit("custom", customDraft);
     if (result)
       router.replace({
@@ -72,13 +75,14 @@ export default function CustomReviewScreen() {
       continueLabel={
         submission.status === "submitting" ? "Submitting..." : "Submit request"
       }
-      continueDisabled={submission.status === "submitting"}
+      continueDisabled={issues.length > 0 || submission.status === "submitting"}
       onContinue={submit}
       secondaryLabel={
         draftSave.status === "saving" ? "Saving draft..." : "Save as draft"
       }
       onSecondary={saveDraft}
     >
+      {issues.length ? <Text accessibilityRole="alert" style={styles.errorText}>{issues[0].message}</Text> : null}
       <Card style={styles.summaryCard}>
         <SummaryRow
           label="Route"
@@ -109,6 +113,8 @@ export default function CustomReviewScreen() {
             onEdit={() => edit("/custom/details")}
           />
         ) : null}
+        <SummaryRow label="Contact" value={customDraft.contact ? `${customDraft.contact.name} · ${customDraft.contact.phone}` : "Not added"}
+          onEdit={() => edit("/custom/details")} />
         <SummaryRow
           label="Details"
           value={summary.details}

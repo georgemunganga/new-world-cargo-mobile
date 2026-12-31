@@ -1,3 +1,4 @@
+import { validBookingContact } from "@/src/domain/booking/booking-validation";
 import { isValidPhoneInput } from "@/src/domain/auth/auth-flow";
 import { useCustomerAuth } from "@/src/features/auth/state/customer-auth";
 import { router } from "expo-router";
@@ -23,10 +24,7 @@ export default function IntercityContactsScreen() {
       detail="We use these contacts for collection and delivery updates."
       continueLabel="Continue to collection"
       continueDisabled={
-        !sender.name.trim() ||
-        !isValidPhoneInput(sender.phone) ||
-        !receiver.name.trim() ||
-        !isValidPhoneInput(receiver.phone)
+        !validBookingContact(sender) || !validBookingContact(receiver)
       }
       onContinue={() => router.push("/intercity/fulfilment" as never)}
     >

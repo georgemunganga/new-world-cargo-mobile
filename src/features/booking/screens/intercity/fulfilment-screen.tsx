@@ -17,7 +17,11 @@ export default function IntercityFulfilmentScreen() {
       title="How should it be collected?"
       detail="Choose a simple collection option. Delivery availability is confirmed with your quote."
       continueLabel="Review shipment"
-      onContinue={() => router.push("/intercity/review" as never)}
+      continueDisabled={intercityDraft.fulfilment !== "collection" && intercityDraft.fulfilment !== "door_delivery"}
+      onContinue={() => {
+        updateIntercityDraft({schedule:"next_available"});
+        router.push("/intercity/review" as never);
+      }}
     >
       <BookingSection>
         <ChoiceTile

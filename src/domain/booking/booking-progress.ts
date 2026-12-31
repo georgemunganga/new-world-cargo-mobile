@@ -1,3 +1,4 @@
+import { bookingIssues, bookingRouteReady, validBookingContact } from "./booking-validation";
 import type { BookingStep, LocalDeliveryDraft } from "@/src/domain/cargo";
 
 export const bookingSteps: BookingStep[] = ["route", "parcel", "contacts", "review"];
@@ -8,13 +9,13 @@ export function nextBookingStep(step: BookingStep): BookingStep | null {
 }
 
 export function isRouteReady(draft: LocalDeliveryDraft) {
-  return Boolean(draft.pickup?.detail && draft.pickup.area && draft.destination?.detail && draft.destination.area);
+  return bookingRouteReady("local",draft);
 }
 
 export function isContactsReady(draft: LocalDeliveryDraft) {
-  return Boolean(draft.sender?.name && draft.sender.phone && draft.receiver?.name && draft.receiver.phone);
+  return validBookingContact(draft.sender) && validBookingContact(draft.receiver);
 }
 
 export function isLocalDeliveryReadyToReview(draft: LocalDeliveryDraft) {
-  return isRouteReady(draft) && Boolean(draft.parcelCategory) && isContactsReady(draft) && Boolean(draft.schedule);
+  return bookingIssues("local", draft).length === 0;
 }

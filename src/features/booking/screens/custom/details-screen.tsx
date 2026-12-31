@@ -1,3 +1,5 @@
+import { useCustomerAuth } from "@/src/features/auth/state/customer-auth";
+import { validBookingContact, bookingIssues } from "@/src/domain/booking/booking-validation";
 import { router } from "expo-router";
 import { CargoItemsForm } from "@/src/features/booking/components/cargo-items-form";
 import {
@@ -12,6 +14,9 @@ import { useBookingDraft } from "@/src/features/booking/state/booking-draft";
 
 export default function CustomDetailsScreen() {
   const { customDraft, updateCustomDraft } = useBookingDraft();
+  const {customer} = useCustomerAuth();
+  const contact = customDraft.contact ?? {name:customer?.name ?? "",phone:customer?.phone ?? ""};
+  const issues = bookingIssues("custom",{...customDraft,contact});
   const items = customDraft.cargoItems?.length
     ? customDraft.cargoItems
     : [blankCargoItem()];
@@ -28,9 +33,12 @@ export default function CustomDetailsScreen() {
       detail="Tell us the type of request, then list the cargo."
       continueLabel="Review request"
       continueDisabled={
-        !customDraft.requestType || !hasCompleteCargoItems(items)
+        issues.some(issue => issue.section === "cargo" || issue.section === "contacts") || !hasCompleteCargoItems(items)
       }
-      onContinue={() => router.push("/custom/review" as never)}
+      onContinue={() => {
+        updateCustomDraft({contact});
+        router.push("/custom/review" as never);
+      }}
     >
       <BookingSection>
         <ChoiceTile
@@ -70,6 +78,13 @@ export default function CustomDetailsScreen() {
           updateCustomDraft({ supportingDocument })
         }
       />
+      <BookingSection label="Contact for this request">
+        <FormField label="Name" icon="account-outline" placeholder="Contact name" value={contact.name}
+          onChangeText={(name) => updateCustomDraft({contact:{...contact,name}})} />
+        <FormField label="Phone" icon="phone-outline" placeholder="Include country code" keyboardType="phone-pad" value={contact.phone}
+          blurError={!validBookingContact(contact,false) ? "Enter a name and valid phone number." : undefined}
+          onChangeText={(phone) => updateCustomDraft({contact:{...contact,phone}})} />
+      </BookingSection>
       <OptionalDetails label="Add request details">
         <FormField
           label="Describe your request"

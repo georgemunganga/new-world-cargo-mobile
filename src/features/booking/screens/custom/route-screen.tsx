@@ -30,11 +30,11 @@ export default function CustomRouteScreen() {
     value: string,
   ) => {
     const current = customDraft[target] ?? {
-      city: "Lusaka",
+      city: "",
       area: "",
       detail: "",
     };
-    updateCustomDraft({ [target]: { ...current, [field]: value } });
+    updateCustomDraft({ [target]: { ...current, [field]: value, branchId:undefined, latitude:undefined, longitude:undefined }, quote:undefined });
   };
   return (
     <BookingMapRouteShell
@@ -74,6 +74,9 @@ export default function CustomRouteScreen() {
         <BookingSection
           label={editing === "from" ? "Manual pickup" : "Manual destination"}
         >
+          <FormField label="City" icon="map-marker-outline" placeholder="Enter the city"
+            value={customDraft[activePoint]?.city ?? ""}
+            onChangeText={(value) => updatePoint(activePoint, "city", value)} />
           <FormField
             label="Area"
             icon="map-marker-outline"

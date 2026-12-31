@@ -1,3 +1,4 @@
+import { bookingRouteReady } from "@/src/domain/booking/booking-validation";
 import { LocalLocationPicker } from "@/src/features/navigation/maps/local-location-picker";
 import { PrimaryButton } from "@/src/shared/ui/nwc-ui";
 import { useAddressBook } from "@/src/features/account/hooks/use-address-book";
@@ -119,13 +120,7 @@ export default function ImportRouteScreen() {
       active = false;
     };
   }, []);
-  const ready = Boolean(
-    importDraft.method &&
-    importDraft.originCountry &&
-    importDraft.originCity &&
-    importDraft.originBranchId &&
-    importDraft.destinationCity,
-  );
+  const ready = bookingRouteReady("import", importDraft);
   return (
     <>
       <BookingMapRouteShell

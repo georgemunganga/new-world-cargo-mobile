@@ -29,18 +29,19 @@ describe("authoritative draft restoration",()=>{
     expect(actual?.draft).not.toHaveProperty("cargoItems");
   });
   it("restores actual local data, discards old quote and computes next incomplete step",()=>{
-    const actual=restoreBookingDraft(summary("local",{service:"local",step:"review",pickup:point,destination:{...point,detail:"Other"},
+    const actual=restoreBookingDraft(summary("local",{service:"local",step:"review",pickup:point,destination:{...point,detail:"Other",latitude:-12.81},vehicle:"scooter",schedule:"as_soon_as_possible",
       cargoItems:[],quote:{source:"server",total:999}}));
     expect(actual?.href).toBe("/local-delivery/parcel");
     expect(actual?.draft).toMatchObject({pickup:point,step:"parcel",cargoItems:[]});
     expect(actual?.draft).not.toHaveProperty("quote");
-    expect(restoreBookingDraft(summary("local",{service:"local",pickup:point,destination:{...point,detail:"Other"},cargoItems:completeCargo,sender:contact,receiver:contact}))?.href).toBe("/local-delivery/review");
+    expect(restoreBookingDraft(summary("local",{service:"local",pickup:point,destination:{...point,detail:"Other",latitude:-12.81},vehicle:"scooter",schedule:"as_soon_as_possible",cargoItems:completeCargo,sender:contact,receiver:contact}))?.href).toBe("/local-delivery/review");
   });
   it("requires missing pins and redirects partial nonlocal forms instead of inventing details",()=>{
     expect(restoreBookingDraft(summary("local",{service:"local",pickup:{city:"Kitwe",area:"A",detail:"B"},destination:point}))?.href).toBe("/local-delivery/route");
-    expect(restoreBookingDraft(summary("intercity",{service:"intercity",originCity:"Kitwe",destinationCity:"Ndola"}))?.href).toBe("/intercity/cargo");
-    expect(restoreBookingDraft(summary("import",{service:"import",originCountry:"China",originCity:"Test",originBranchId:"1",destinationCity:"Kitwe",method:"air",cargoCategory:"cargo",cargoItems:completeCargo}))?.href).toBe("/import/consignee");
-    expect(restoreBookingDraft(summary("custom",{service:"custom",pickup:point,destination:point,requestType:"cargo",cargoItems:completeCargo}))?.href).toBe("/custom/review");
+    expect(restoreBookingDraft(summary("intercity",{service:"intercity",originCity:"Kitwe",originLatitude:-12.8,originLongitude:28.2,destinationCity:"Ndola",destinationLatitude:-12.97,destinationLongitude:28.63}))?.href).toBe("/intercity/cargo");
+    expect(restoreBookingDraft(summary("import",{service:"import",originCountry:"China",originCity:"Test",originBranchId:"1",destinationCity:"Kitwe",destinationBranchId:"2",method:"air",cargoCategory:"cargo",cargoItems:completeCargo}))?.href).toBe("/import/consignee");
+    expect(restoreBookingDraft(summary("custom",{service:"custom",pickup:point,destination:point,requestType:"cargo",cargoItems:completeCargo}))?.href).toBe("/custom/details");
+    expect(restoreBookingDraft(summary("custom",{service:"custom",pickup:point,destination:point,requestType:"cargo",cargoItems:completeCargo,contact}))?.href).toBe("/custom/review");
   });
   it("does not restore device file paths; preserves uploaded ID and requests reattachment",()=>{
     const result=restoreBookingDraft(summary("local",{service:"local",cargoPhotos:[

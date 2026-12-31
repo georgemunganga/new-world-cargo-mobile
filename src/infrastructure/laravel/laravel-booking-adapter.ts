@@ -1,3 +1,6 @@
+import { bookingIssues, objectValue } from "@/src/domain/booking/booking-validation";
+import { canonicalAccountPhone } from "@/src/domain/auth/auth-flow";
+import { MobileApiError } from "@/src/infrastructure/api/errors";
 import { submitLocal } from "./local-submission";
 import { apiClient } from "@/src/infrastructure/api/client";
 import {
@@ -13,7 +16,6 @@ import type { BookingRepository } from "@/src/infrastructure/repositories/types"
 import type {
   Address,
   BookingCargoAttachment,
-  BookingCargoItem,
   PersonContact,
 } from "@/src/domain/cargo";
 import { laravelUploadRepository } from "./laravel-upload-adapter";
@@ -117,38 +119,28 @@ async function uploadDraftAttachments(draft: unknown): Promise<unknown> {
 function addressText(address?: Address, fallback = "") {
   if (!address) return fallback;
   return [address.detail, address.area, address.city]
-    .filter(Boolean)
+    .filter(value => typeof value === "string" && value.trim())
+    .map(value => value.trim())
     .join(", ");
 }
 
-function cargoRowsFrom(
-  items?: BookingCargoItem[],
-  fallback?: string,
-  quantity?: number,
-) {
-  const rows = (items ?? [])
-    .filter((item) => item.name.trim())
-    .map((item) => ({
-      name: item.name.trim(),
-      quantity: item.quantity || 1,
-      ...(item.weight ? { weight: item.weight } : {}),
-      ...(item.amount ? { amount: item.amount } : {}),
-    }));
-  if (rows.length) return rows;
-  return fallback?.trim()
-    ? [{ name: fallback.trim(), quantity: quantity || 1 }]
-    : [];
+function cargoRowsFrom(items: unknown) {
+  // Partial saves may contain incomplete rows. Preserve them; submission rejects them.
+  return Array.isArray(items) ? items.map(item => {
+    const row = objectValue(item);
+    return {
+      name: typeof row.name === "string" ? row.name.trim() : "",
+      quantity: row.quantity,
+      ...(row.weight !== undefined ? {weight: row.weight} : {}),
+      ...(row.amount !== undefined ? {amount: row.amount} : {}),
+    };
+  }) : [];
 }
 
-function contactOrFallback(
-  contact: PersonContact | undefined,
-  fallbackName = "Customer",
-  fallbackPhone = "",
-) {
-  return {
-    name: contact?.name?.trim() || fallbackName,
-    phone: contact?.phone?.trim() || fallbackPhone,
-  };
+function bookingContact(contact: PersonContact | undefined) {
+  const name = typeof contact?.name === "string" ? contact.name.trim() : "";
+  const rawPhone = typeof contact?.phone === "string" ? contact.phone.trim() : "";
+  return {name, phone: canonicalAccountPhone(rawPhone) ?? rawPhone};
 }
 
 export function portalSubmissionPayload(service: string, draft: unknown) {
@@ -156,19 +148,8 @@ export function portalSubmissionPayload(service: string, draft: unknown) {
     string,
     any
   >;
-  const receiver = contactOrFallback(
-    raw.receiver ?? raw.consignee ?? raw.contact,
-    "Customer",
-    raw.sender?.phone ?? "",
-  );
-  const sender =
-    service === "import"
-      ? contactOrFallback(raw.supplier, "", "")
-      : contactOrFallback(
-          raw.sender ?? raw.contact,
-          "Customer",
-          receiver.phone,
-        );
+  const receiver = bookingContact(service === "import" ? raw.consignee : service === "custom" ? raw.contact : raw.receiver);
+  const sender = bookingContact(service === "import" ? raw.supplier : service === "custom" ? raw.contact : raw.sender);
   const pickup =
     service === "local"
       ? addressText(raw.pickup)
@@ -183,16 +164,14 @@ export function portalSubmissionPayload(service: string, draft: unknown) {
       : service === "import"
         ? addressText(raw.destinationAddress, raw.destinationCity ?? "")
         : service === "intercity"
-          ? (raw.destinationCity ?? "")
+          ? addressText(raw.destinationAddress, raw.destinationCity ?? "")
           : addressText(raw.destination);
-  const pickupBranchId = raw.pickup?.branchId ?? raw.originBranchId;
-  const destinationBranchId =
-    raw.destination?.branchId ?? raw.destinationBranchId;
   const quoteRequest = bookingQuoteRequestFromDraft(
     service as BookingService,
     raw,
   );
   return {
+    version: 1,
     service,
     draft,
     pricing: {
@@ -205,8 +184,8 @@ export function portalSubmissionPayload(service: string, draft: unknown) {
     form: {
       pickup,
       destination,
-      pickupBranchId,
-      destinationBranchId,
+      pickupBranchId: quoteRequest.pickup?.branchId,
+      destinationBranchId: quoteRequest.destination?.branchId,
       pickupLatitude: quoteRequest.pickup?.latitude,
       pickupLongitude: quoteRequest.pickup?.longitude,
       destinationLatitude: quoteRequest.destination?.latitude,
@@ -224,6 +203,10 @@ export function portalSubmissionPayload(service: string, draft: unknown) {
           }
         : {}),
       service,
+      originCountry: raw.originCountry,
+      requestType: raw.requestType,
+      vehicleType: raw.vehicle,
+      handling: raw.handling,
       schedule: raw.schedule,
       ...(raw.schedule === "scheduled" && raw.scheduledAt
         ? { scheduledAt: raw.scheduledAt }
@@ -232,14 +215,7 @@ export function portalSubmissionPayload(service: string, draft: unknown) {
       fulfilment: raw.fulfilment,
       instructions: raw.deliveryInstructions ?? raw.requestDetail,
     },
-    cargoRows: cargoRowsFrom(
-      raw.cargoItems,
-      raw.cargoDescription ??
-        raw.parcelDescription ??
-        raw.cargoCategory ??
-        raw.requestType,
-      raw.quantity,
-    ),
+    cargoRows: cargoRowsFrom(raw.cargoItems),
   };
 }
 
@@ -281,6 +257,10 @@ export const laravelBookingRepository: BookingRepository = {
       {headers: {"If-Match": String(revision)}});
   },
   async submitBooking(input) {
+    const issues = bookingIssues(input.service, input.draft);
+    if (issues.length) throw new MobileApiError("VALIDATION_FAILED", issues[0].message, {
+      fieldErrors: Object.fromEntries(issues.map(issue => [issue.field, [issue.message]])),
+    });
     // Custom requests remain manually priced. Paid services must use the price reviewed by the customer.
     const quote =
       input.service === "custom"

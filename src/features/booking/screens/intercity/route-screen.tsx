@@ -1,3 +1,4 @@
+import { bookingRouteReady } from "@/src/domain/booking/booking-validation";
 import { useState } from "react";
 import { LocalLocationPicker } from "@/src/features/navigation/maps/local-location-picker";
 import { useAppToast } from "@/src/shared/ui/app-toast";
@@ -44,9 +45,7 @@ export default function IntercityRouteScreen() {
     }
     setTarget(next);
   };
-  const ready = Boolean(
-    intercityDraft.originCity && intercityDraft.destinationCity,
-  );
+  const ready = bookingRouteReady("intercity", intercityDraft);
 
   return (
     <>

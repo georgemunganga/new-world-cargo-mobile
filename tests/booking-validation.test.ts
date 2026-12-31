@@ -1,0 +1,73 @@
+import {describe,expect,it,vi} from "vitest";
+import fixture from "./fixtures/mobile-booking-v1.json";
+import {bookingIssues,parseCargoQuantity,cargoIssues} from "../src/domain/booking/booking-validation";
+import {portalSubmissionPayload,laravelBookingRepository} from "../src/infrastructure/laravel/laravel-booking-adapter";
+import {apiClient} from "../src/infrastructure/api/client";
+import {bookingQuoteRequestFromDraft} from "../src/infrastructure/laravel/booking-pricing";
+import type {BookingService} from "../src/domain/booking";
+
+vi.mock("../src/infrastructure/api/client",()=>({apiClient:{post:vi.fn()}}));
+const pickup={city:"Lusaka",area:"Roma",detail:"Fixture pickup",latitude:-15.3665,longitude:28.3206};
+const destination={city:"Lusaka",area:"CBD",detail:"Fixture destination",latitude:-15.4162,longitude:28.3074};
+const contact={name:"Fixture contact",phone:"0971000000"};
+const cargoItems=[{id:"row1",name:"Synthetic box",quantity:2,weight:2,amount:3.5}];
+const local={service:"local",pickup,destination,sender:contact,receiver:contact,cargoItems,vehicle:"scooter",schedule:"as_soon_as_possible"};
+const intercity={service:"intercity",originCity:"Lusaka",originLatitude:pickup.latitude,originLongitude:pickup.longitude,originAddress:pickup,
+  destinationCity:"Kitwe",destinationLatitude:-12.8024,destinationLongitude:28.2132,
+  destinationAddress:{city:"Kitwe",area:"Central",detail:"Fixture address",latitude:-12.8024,longitude:28.2132},
+  sender:contact,receiver:contact,cargoItems,fulfilment:"door_delivery",schedule:"next_available"};
+const imported={service:"import",originCountry:"China",originCity:"Guangzhou",originBranchId:"9",
+  destinationCity:"Lusaka",destinationBranchId:"1",method:"air",consignee:contact,
+  supplier:{name:"Fixture Supplier",phone:"+8613800000000",email:"fixture@example.test"},cargoItems};
+const custom={service:"custom",pickup:{city:"London",area:"Test",detail:"Fixture"},destination:{city:"Lusaka",area:"CBD",detail:"Fixture"},
+  cargoItems,contact:{name:"Fixture",phone:"+447700900000"},requestType:"other"};
+const cases={local,intercity,import:imported,custom};
+const now=Date.parse("2026-12-31T12:00:00Z");
+describe("Milestone 2C — booking validation",()=>{
+  it.each(Object.entries(cases))("accepts a complete %s request with exact projection",(service,draft)=>{
+    expect(bookingIssues(service as BookingService,draft,now)).toEqual([]);
+    const p=portalSubmissionPayload(service,draft);
+    expect(JSON.parse(JSON.stringify(p))).toEqual(fixture[service as keyof typeof fixture]);
+    expect(p.version).toBe(1);
+    expect(p.cargoRows).toEqual([{name:"Synthetic box",quantity:2,weight:2,amount:3.5}]);
+    expect(p.form.phone).toMatch(/^\+/);
+    expect(p.pricing.request.cargo.totalWeight).toBe(4);
+    expect(p.pricing.request.cargo.declaredValue).toBe(7);
+  });
+  it.each(["","0","-1","1.5","1e3","100001","NaN","Infinity"," 2"])("does not coerce quantity %s",value=>expect(parseCargoQuantity(value)).toBe(0));
+  it.each([0,-1,1.5,NaN,Infinity,100001,"2",null])("rejects invalid row quantity %s even next to a valid row",quantity=>{
+    const items=[...cargoItems,{id:"row2",name:"Another",quantity}];
+    expect(cargoIssues(items)).not.toEqual([]);
+    expect(bookingQuoteRequestFromDraft("local",{...local,cargoItems:items}).cargo.items).toEqual([]);
+  });
+  it("rejects duplicate IDs, negative or nonfinite amounts and excess totals",()=>{
+    expect(cargoIssues([...cargoItems,...cargoItems])).not.toEqual([]);
+    for(const patch of [{weight:-1},{weight:null},{weight:60000},{amount:Infinity},{amount:6e11},{name:" ".repeat(2)}])
+      expect(cargoIssues([{...cargoItems[0],...patch}])).not.toEqual([]);
+    expect(cargoIssues(Array.from({length:101},(_,i)=>({...cargoItems[0],id:String(i)})))).not.toEqual([]);
+  });
+  it("fails before any network or upload, and preserves incomplete saves",async()=>{
+    vi.mocked(apiClient.post).mockReset();
+    const partial={...local,cargoItems:[{...cargoItems[0],quantity:0}]};
+    expect(portalSubmissionPayload("local",partial).cargoRows[0].quantity).toBe(0);
+    await expect(laravelBookingRepository.submitBooking({service:"local",draft:partial})).rejects.toMatchObject({code:"VALIDATION_FAILED"});
+    expect(apiClient.post).not.toHaveBeenCalled();
+  });
+  it("rejects invalid route, phone, supplier and scheduling values per service",()=>{
+    const invalid:[BookingService,unknown][]=[
+      ["local",{...local,destination:pickup}],["local",{...local,destination:{...destination,latitude:undefined}}],
+      ["local",{...local,receiver:{name:"A",phone:"+447700900000"}}],
+      ["local",{...local,schedule:"scheduled",scheduledAt:"2026-02-31T12:00:00Z"}],
+      ["local",{...local,schedule:"scheduled",scheduledAt:"2026-12-31T11:59:59Z"}],
+      ["local",{...local,vehicle:undefined}],["intercity",{...intercity,destinationLatitude:0}],
+      ["intercity",{...intercity,destinationLatitude:-12.8}],["intercity",{...intercity,fulfilment:"bogus"}],
+      ["import",{...imported,originCountry:"Zambia"}],["import",{...imported,originBranchId:undefined}],
+      ["import",{...imported,destinationBranchId:undefined}],["import",{...imported,method:"road"}],
+      ["import",{...imported,supplier:{...imported.supplier,email:"bad@"}}],
+      ["custom",{...custom,contact:undefined}],["custom",{...custom,requestType:"unknown"}],
+      ["custom",{...custom,pickup:{...custom.pickup,detail:" "}}],
+    ];
+    for(const [service,draft] of invalid) expect(bookingIssues(service,draft,now),service).not.toEqual([]);
+    expect(bookingIssues("local",{...local,schedule:"scheduled",scheduledAt:"2026-12-31T12:00:00Z"},now)).toEqual([]);
+  });
+});

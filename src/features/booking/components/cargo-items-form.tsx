@@ -1,3 +1,4 @@
+import { MAX_CARGO_ITEMS, parseCargoQuantity, validCargoQuantity } from "@/src/domain/booking/booking-validation";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { cameraService } from "@/src/infrastructure/device/camera-service";
@@ -57,6 +58,7 @@ export function CargoItemsForm({
       items.map((item) => (item.id === id ? { ...item, ...patch } : item)),
     );
   const addItem = () => {
+    if (items.length >= MAX_CARGO_ITEMS) return;
     let nextId = items.length + 1;
     while (items.some((item) => item.id === `cargo-${nextId}`)) nextId += 1;
     onChangeItems([...items, { id: `cargo-${nextId}`, name: "", quantity: 1 }]);
@@ -121,6 +123,7 @@ export function CargoItemsForm({
                   value={item.name}
                   onChangeText={(name) => updateItem(item.id, { name })}
                   placeholder="Package description"
+                  maxLength={255}
                   placeholderTextColor={nwcColors.tint91A0AE}
                   returnKeyType="next"
                   style={[styles.input, mobileInputStyles.text]}
@@ -130,14 +133,15 @@ export function CargoItemsForm({
                 <Text style={styles.label}>Qty</Text>
                 <TextInput
                   accessibilityLabel={`Quantity for ${item.name || `cargo item ${index + 1}`}`}
-                  value={String(item.quantity)}
+                  value={item.quantity === 0 ? "" : String(item.quantity)}
                   onChangeText={(value) =>
                     updateItem(item.id, {
-                      quantity: Math.max(1, Number(value) || 1),
+                      quantity: parseCargoQuantity(value),
                     })
                   }
                   placeholder="1"
                   placeholderTextColor={nwcColors.tint91A0AE}
+                  maxLength={6}
                   keyboardType="number-pad"
                   returnKeyType="done"
                   style={[
@@ -147,6 +151,7 @@ export function CargoItemsForm({
                 />
               </View>
             </View>
+            {!validCargoQuantity(item.quantity) ? <Text accessibilityRole="alert" style={{color:nwcColors.error,fontSize:12}}>Enter a whole quantity from 1 to 100,000.</Text> : null}
           </View>
         ))}
       </View>
@@ -154,6 +159,7 @@ export function CargoItemsForm({
         accessibilityRole="button"
         accessibilityLabel="Add another cargo item"
         onPress={addItem}
+        disabled={items.length >= MAX_CARGO_ITEMS}
         activeOpacity={0.74}
         style={[[styles.addItem, mobileInputStyles.text], minimumTouchTarget]}
       >

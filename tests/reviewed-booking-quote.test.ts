@@ -11,6 +11,10 @@ import type { BookingQuote } from "../src/domain/cargo";
 vi.mock("../src/infrastructure/api/client", () => ({ apiClient: { post: vi.fn() } }));
 
 const draft = {
+  service:"local",
+  sender:{name:"Sender",phone:"+260971000000"},
+  receiver:{name:"Receiver",phone:"+260977000000"},
+  schedule:"as_soon_as_possible",
   pickup: {
     city: "Lusaka",
     area: "Roma",

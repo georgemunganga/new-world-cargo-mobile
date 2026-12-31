@@ -1,3 +1,4 @@
+import { cargoIssues } from "./booking-validation";
 import type { BookingCargoAttachment, BookingCargoItem } from "@/src/domain/cargo";
 
 export type CargoService = "local" | "import" | "intercity" | "custom";
@@ -7,7 +8,7 @@ export function blankCargoItem(id = "cargo-1"): BookingCargoItem {
 }
 
 export function hasCompleteCargoItems(items: BookingCargoItem[] | undefined): boolean {
-  return Boolean(items?.length && items.every((item) => item.name.trim().length > 0 && item.quantity > 0));
+  return cargoIssues(items).length === 0;
 }
 
 export function cargoItemsSummary(items: BookingCargoItem[] | undefined, fallback = "Not added"): string {

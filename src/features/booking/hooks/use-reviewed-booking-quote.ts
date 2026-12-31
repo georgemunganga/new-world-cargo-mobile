@@ -12,10 +12,11 @@ export function useReviewedBookingQuote(
   service: BookingService,
   draft: { quote?: BookingQuote },
   update: (patch: { quote?: BookingQuote }) => void,
+  enabled = true,
 ) {
-  const requestKey = JSON.stringify(
+  const requestKey = enabled ? JSON.stringify(
     bookingQuoteRequestFromDraft(service, draft),
-  );
+  ) : "";
   const latest = useRef({ draft, update });
   latest.current = { draft, update };
   const [version, setVersion] = useState(0);
@@ -28,6 +29,10 @@ export function useReviewedBookingQuote(
 
   useEffect(() => {
     let active = true;
+    if (!enabled) {
+      setState({key: requestKey, version, loading: false, error: ""});
+      return;
+    }
     setState({ key: requestKey, version, loading: true, error: "" });
     void estimateBookingQuote(service, latest.current.draft)
       .then((quote) => {
@@ -48,13 +53,13 @@ export function useReviewedBookingQuote(
     return () => {
       active = false;
     };
-  }, [service, requestKey, version]);
+  }, [service, requestKey, version, enabled]);
 
   const loading =
-    state.loading || state.key !== requestKey || state.version !== version;
+    enabled && (state.loading || state.key !== requestKey || state.version !== version);
   const refresh = () => setVersion((value) => value + 1);
   const confirmable = () => {
-    if (loading) return false;
+    if (!enabled || loading) return false;
     try {
       if (state.error) throw new Error(state.error);
       requireReviewedQuote(service, latest.current.draft);
@@ -64,5 +69,5 @@ export function useReviewedBookingQuote(
       return false;
     }
   };
-  return { loading, error: state.error, refresh, confirmable };
+  return { loading, error: enabled ? state.error : "", refresh, confirmable };
 }

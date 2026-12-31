@@ -1,3 +1,4 @@
+import { bookingIssues } from "@/src/domain/booking/booking-validation";
 import { useNwcColors } from "@/src/shared/ui/use-nwc-colors";
 import { useReviewedBookingQuote } from "@/src/features/booking/hooks/use-reviewed-booking-quote";
 import {
@@ -13,7 +14,7 @@ import { BookingQuickEditDrawer } from "@/src/features/booking/components/bookin
 import { SummaryRow } from "@/src/features/booking/components/booking-ui";
 
 import { intercityFulfilmentEditChoices } from "@/src/features/booking/booking-review-edits";
-import { intercitySteps, isIntercityReady } from "@/src/domain/booking/service-booking";
+import { intercitySteps } from "@/src/domain/booking/service-booking";
 import { useSubmitBooking } from "@/src/features/booking/hooks/use-submit-booking";
 import { useBookingDraft } from "@/src/features/booking/state/booking-draft";
 
@@ -22,14 +23,17 @@ export default function IntercityReviewScreen() {
 
   const { intercityDraft, updateIntercityDraft } = useBookingDraft();
   const submission = useSubmitBooking();
+  const issues = bookingIssues("intercity", intercityDraft);
+  const detailsComplete = issues.length === 0;
   const pricing = useReviewedBookingQuote(
     "intercity",
     intercityDraft,
     updateIntercityDraft,
+    detailsComplete,
   );
   const [collectionEditOpen, setCollectionEditOpen] = useState(false);
   const submit = async () => {
-    if (!pricing.confirmable()) return;
+    if (!detailsComplete || !pricing.confirmable()) return;
     const result = await submission.submit(
       "intercity",
       intercityDraft,
@@ -64,12 +68,13 @@ export default function IntercityReviewScreen() {
               : "Confirm shipment request"
       }
       continueDisabled={
-        !isIntercityReady(intercityDraft) ||
+        !detailsComplete ||
         pricing.loading ||
         submission.status === "submitting"
       }
       onContinue={submit}
     >
+      {!detailsComplete ? <Text accessibilityRole="alert" style={{ color: nwcColors.tintB42318 }}>{issues[0]?.message}</Text> : null}
       <ShipmentTicket
         draft={intercityDraft}
         onEditRoute={() => router.push("/intercity/route" as never)}
@@ -93,7 +98,7 @@ export default function IntercityReviewScreen() {
         />
       ) : null}
       <ShipmentCharges
-        quote={intercityDraft.quote}
+        quote={detailsComplete ? intercityDraft.quote : undefined}
         loading={pricing.loading}
         error={pricing.error}
       />
