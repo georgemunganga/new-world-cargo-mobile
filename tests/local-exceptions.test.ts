@@ -74,6 +74,8 @@ it("links evidence to a case using the owned local tracking number once", async 
     data: {
       id: "21",
       subject,
+      category: "local-delivery",
+      detail: "Outer seal broken",
       status: "open",
       attachmentFileIds: [attachmentFileId],
     },
@@ -196,11 +198,9 @@ it("reads back a lost shipment cancellation once and blocks duplicate taps", asy
 });
 it("never accepts a replacement shipment or later revision on readback", async () => {
   for (const patch of [{ id: "9" }, { revision: 6 }, { status: "pending" }]) {
-    get
-      .mockResolvedValueOnce({ data: shipment })
-      .mockResolvedValueOnce({
-        data: { ...shipment, status: "cancelled", revision: 5, ...patch },
-      });
+    get.mockResolvedValueOnce({ data: shipment }).mockResolvedValueOnce({
+      data: { ...shipment, status: "cancelled", revision: 5, ...patch },
+    });
     post.mockRejectedValueOnce(
       new MobileApiError("SERVER_ERROR", "lost", { status: 502 }),
     );
@@ -230,4 +230,52 @@ it("does not treat a vanished pickup as a cancellation", async () => {
   await expect(flow.cancelPickup(selected)).rejects.toThrow(/unconfirmed/);
   expect(get).toHaveBeenCalledTimes(1);
   expect(post).toHaveBeenCalledTimes(1);
+});
+const activeCase = {
+  id: "21",
+  subject: "Damaged parcel · NWC8",
+  detail: "Outer seal broken",
+  status: "in_review",
+  category: "local-delivery",
+  attachmentFileIds: [attachmentFileId],
+};
+it("recovers exactly one active case after a lost write without posting twice", async () => {
+  get
+    .mockResolvedValueOnce({ data: shipment })
+    .mockResolvedValueOnce({
+      data: [activeCase, { ...activeCase, status: "resolved" }],
+    });
+  post.mockRejectedValueOnce(new MobileApiError("TIMEOUT", "timeout"));
+  expect(await flow.report({ ...report, attachmentFileId })).toMatchObject({
+    id: "21",
+    status: "waiting",
+  });
+  expect(post).toHaveBeenCalledTimes(1);
+  expect(get).toHaveBeenLastCalledWith("/api/v1/support/cases");
+});
+it("does not attribute different evidence or ambiguous cases to a lost submission", async () => {
+  for (const rows of [
+    [activeCase, activeCase],
+    [{ ...activeCase, attachmentFileIds: [] }],
+    [{ ...activeCase, detail: "Other" }],
+    [{ ...activeCase, category: "unrelated" }],
+  ]) {
+    get
+      .mockResolvedValueOnce({ data: shipment })
+      .mockResolvedValueOnce({ data: rows });
+    post.mockRejectedValueOnce(
+      new MobileApiError("SERVER_ERROR", "server", { status: 503 }),
+    );
+    await expect(flow.report({ ...report, attachmentFileId })).rejects.toThrow(
+      /Check support/,
+    );
+  }
+});
+it("does not recover a denied report by listing cases", async () => {
+  get.mockResolvedValueOnce({ data: shipment });
+  post.mockRejectedValueOnce(
+    new MobileApiError("FORBIDDEN", "denied", { status: 403 }),
+  );
+  await expect(flow.report(report)).rejects.toThrow("denied");
+  expect(get).toHaveBeenCalledTimes(1);
 });

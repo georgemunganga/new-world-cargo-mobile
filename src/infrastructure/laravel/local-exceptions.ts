@@ -1,3 +1,4 @@
+import { MobileApiError } from "@/src/infrastructure/api/errors";
 import { cancelOnce } from "./cancellation-recovery";
 import { apiClient } from "@/src/infrastructure/api/client";
 import { mapReturnRequest } from "./laravel-return-request-adapter";
@@ -162,22 +163,41 @@ export const localExceptions = {
       const subject = topics[issue] + " · " + shipment.trackingNumber;
       if (subject.length > 255)
         throw Error("Contact your branch with this reference.");
-      const { data } = await apiClient.post<{ data: CaseRow }>(
-        "/api/v1/support/cases",
-        {
-          category: "local-delivery",
-          subject,
-          detail: detail.trim(),
-          shipmentNumber: shipment.trackingNumber,
-          ...(attachmentFileId ? { attachmentFileId } : {}),
-        },
-      );
-      if (
-        !data?.id ||
-        data.subject !== subject ||
-        (attachmentFileId &&
-          !data.attachmentFileIds?.includes(attachmentFileId))
-      )
+      const payload = {
+        category: "local-delivery",
+        subject,
+        detail: detail.trim(),
+        shipmentNumber: shipment.trackingNumber,
+        ...(attachmentFileId ? { attachmentFileId } : {}),
+      };
+      const matches = (row: CaseRow) =>
+        row?.category === payload.category &&
+        row.subject === subject &&
+        row.detail === payload.detail &&
+        ["open", "in_review"].includes(row.status ?? "") &&
+        Array.isArray(row.attachmentFileIds) &&
+        row.attachmentFileIds[0] === attachmentFileId;
+      let data: CaseRow | undefined;
+      try {
+        data = (
+          await apiClient.post<{ data: CaseRow }>(
+            "/api/v1/support/cases",
+            payload,
+          )
+        ).data;
+      } catch (error) {
+        if (!(error instanceof MobileApiError)) throw error;
+        const status = error.options.status;
+        if (
+          !(status == null
+            ? ["TIMEOUT", "NETWORK_UNAVAILABLE"].includes(error.code)
+            : status >= 500 && status < 600)
+        )
+          throw error;
+        const active = (await read<CaseRow[]>("support/cases")).filter(matches);
+        if (active.length === 1) data = active[0];
+      }
+      if (!data?.id || !matches(data))
         throw Error("Check support cases before submitting again.");
       numeric(String(data.id));
       return mapSupportCase(data);
