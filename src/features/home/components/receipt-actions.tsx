@@ -34,6 +34,13 @@ export function ReceiptActions({
   const [pending, setPending] = useState<
     Awaited<ReturnType<typeof interruptedReceipts>>
   >([]);
+  const session = useRef<Recovery | null>(null);
+  const [checks, setChecks] = useState<Review[]>([]);
+  async function serviceForAccount() {
+    if (!session.current)
+      session.current = await customerDeliveryRecovery(cancelled, account);
+    return session.current;
+  }
   const [review, setReview] = useState<{ service: Recovery; check: Review }>();
   const [blocked, setBlocked] = useState(false);
   const [retryAt, setRetryAt] = useState(0);
@@ -57,6 +64,7 @@ export function ReceiptActions({
     void reload();
     return () => {
       alive.current = false;
+      session.current = null;
     };
   }, [reload]);
   const [selected, select] = useState<DeliveryProof>();
@@ -85,6 +93,9 @@ export function ReceiptActions({
       await task();
     } catch (error) {
       if (cancelled()) return;
+      session.current = null;
+      setChecks([]);
+      setReview(undefined);
       const options = (
         error as { options?: { status?: number; retryAfter?: number } }
       )?.options;
@@ -124,19 +135,17 @@ export function ReceiptActions({
   function approve() {
     if (!current) return;
     return run(async () => {
-      if (native)
-        await (
-          await customerDeliveryRecovery(cancelled, account)
-        ).submit(current, true);
+      if (native) await (await serviceForAccount()).submit(current, true);
       else await confirmReceipt(current);
       if (!cancelled()) toast.success("Delivery confirmed.");
     });
   }
-  function checkStatus(id: number) {
+  function checkStatus() {
     return run(async () => {
-      const service = await customerDeliveryRecovery(cancelled, account);
-      const check = await service.check(id);
-      if (!cancelled()) setReview({ service, check });
+      setChecks([]);
+      const service = await serviceForAccount();
+      const batch = await service.checkAll();
+      if (!cancelled()) setChecks(batch);
     });
   }
   if (blocked) return <Body>Sign in again to review deliveries.</Body>;
@@ -150,18 +159,45 @@ export function ReceiptActions({
   const status = review?.check.result.status;
   return (
     <>
-      {pending.map((row) => (
-        <Card key={"pending-" + row.id}>
-          <Body>
-            Confirmation interrupted for{" "}
-            {items.find((i) => i.shipmentId === row.shipmentId)?.code ||
-              "shipment #" + row.shipmentId}
-            .
-          </Body>
+      {pending.length > 0 && (
+        <Card>
+          {pending.map((row) => {
+            const check = checks.find(
+              (entry) =>
+                entry.record.id === row.id &&
+                entry.record.startedAt === row.startedAt,
+            );
+            const name =
+              items.find((i) => i.shipmentId === row.shipmentId)?.code ||
+              "Shipment #" + row.shipmentId;
+            return check ? (
+              <SecondaryButton
+                key={row.id}
+                disabled={busy}
+                label={
+                  name +
+                  " · " +
+                  (check.result.status === "confirmed"
+                    ? "Confirmed"
+                    : "Review needed")
+                }
+                onPress={() => {
+                  if (session.current)
+                    setReview({ service: session.current, check });
+                }}
+              />
+            ) : (
+              <Body key={row.id}>{name} · Confirmation interrupted</Body>
+            );
+          })}
           <SecondaryButton
             disabled={busy}
-            label="Check confirmation"
-            onPress={() => void checkStatus(row.id)}
+            label={
+              pending.length > 1
+                ? "Check all confirmations"
+                : "Check confirmation"
+            }
+            onPress={() => void checkStatus()}
           />
           <SecondaryButton
             disabled={busy}
@@ -169,7 +205,7 @@ export function ReceiptActions({
             onPress={() => router.push("/support")}
           />
         </Card>
-      ))}
+      )}
       {review && (
         <CustomerConfirmationDialog
           visible={!busy}
@@ -190,7 +226,10 @@ export function ReceiptActions({
           onApprove={() =>
             void run(async () => {
               await review.service.finish(review.check.record, true);
-              if (!cancelled()) setReview(undefined);
+              if (!cancelled()) {
+                setReview(undefined);
+                setChecks((rows) => rows.filter((row) => row !== review.check));
+              }
             })
           }
         />

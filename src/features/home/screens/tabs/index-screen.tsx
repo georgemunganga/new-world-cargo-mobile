@@ -1,3 +1,5 @@
+import { DeliveryMessages } from "../../components/delivery-messages";
+import { useIsFocused } from "@react-navigation/native";
 import { ReceiptActions } from "../../components/receipt-actions";
 import { MobileApiError } from "@/src/infrastructure/api/errors";
 import { useState } from "react";
@@ -38,6 +40,7 @@ export default function HomeScreen() {
   const nwcColors = useNwcColors();
   const styles = createThemedStyles_styles(nwcColors);
 
+  const focused = useIsFocused();
   const { customer } = useCustomerAuth();
   const shipmentState = useCustomerShipments();
   const profile = useCustomerQuery(customerQueries.profile);
@@ -197,6 +200,7 @@ export default function HomeScreen() {
           {totals && customer && !offline && !dashboard.isError ? (
             <ReceiptActions key={customer.id} account={String(customer.id)} items={totals.receipts} />
           ) : null}
+          {focused && totals && customer && !offline && !dashboard.isError && <DeliveryMessages key={customer.id} />}
           {activeShipment ? (
             <View style={styles.activeSection}>
               <View style={styles.sectionHeader}>
