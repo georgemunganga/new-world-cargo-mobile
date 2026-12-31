@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { customerDeliveryRecovery } from "../src/infrastructure/laravel/customer-delivery-recovery";
+import { customerDeliveryRecovery, interruptedReceipts } from "../src/infrastructure/laravel/customer-delivery-recovery";
 const { store, get, post, token, save } = vi.hoisted(() => ({
   store: new Map<string, string>(),
   get: vi.fn(),
@@ -312,4 +312,12 @@ it("does not mark anything cleared if a later exact receipt is malformed", async
   await expect(a.checkAll()).rejects.toThrow(/verified/);
   expect(await a.pending()).toHaveLength(2);
   expect(post).toHaveBeenCalledTimes(2);
+});
+
+it("shows local reminders only for the active account and checks the server profile before writes", async () => {
+  await expect((await open()).submit(proof, true)).rejects.toThrow();
+  expect(await interruptedReceipts("2", () => false)).toMatchObject([{ id: 16 }]);
+  expect(await interruptedReceipts("3", () => false)).toEqual([]);
+  await expect(customerDeliveryRecovery(() => false, "3")).rejects.toThrow(/account/);
+  expect(post).toHaveBeenCalledTimes(1);
 });

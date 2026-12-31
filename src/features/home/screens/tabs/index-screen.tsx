@@ -194,8 +194,8 @@ export default function HomeScreen() {
               </Text>
             </Card>
           ) : null}
-          {totals?.receipts.length && !offline && !dashboard.isError ? (
-            <ReceiptActions key={customer?.id} items={totals.receipts} />
+          {totals && customer && !offline && !dashboard.isError ? (
+            <ReceiptActions key={customer.id} account={String(customer.id)} items={totals.receipts} />
           ) : null}
           {activeShipment ? (
             <View style={styles.activeSection}>

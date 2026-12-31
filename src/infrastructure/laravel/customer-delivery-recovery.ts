@@ -10,7 +10,28 @@ import {
 import { deliveryEvidence } from "./delivery-evidence";
 import { deliveryJournal } from "./delivery-journal";
 
-export async function customerDeliveryRecovery(cancelled: () => boolean) {
+function localJournal(account: string, cancelled: () => boolean) {
+  return deliveryJournal(
+    {
+      getItemAsync: SecureStore.getItemAsync,
+      setItemAsync: SecureStore.setItemAsync,
+      deleteItemAsync: SecureStore.deleteItemAsync,
+    },
+    new URL(mobileEnv.apiBaseUrl).hostname,
+    "customer",
+    account,
+    cancelled,
+  );
+}
+
+export function interruptedReceipts(account: string, cancelled: () => boolean) {
+  return localJournal(account, cancelled).pending();
+}
+
+export async function customerDeliveryRecovery(
+  cancelled: () => boolean,
+  account?: string,
+) {
   const token = await getSessionToken();
   if (!token || cancelled()) throw Error("Sign in to review deliveries.");
   async function verifySession() {
@@ -26,17 +47,9 @@ export async function customerDeliveryRecovery(cancelled: () => boolean) {
   });
   const profile = await client.get<{ data: { id: string } }>("/api/v1/profile");
   await verifySession();
-  const journal = deliveryJournal(
-    {
-      getItemAsync: SecureStore.getItemAsync,
-      setItemAsync: SecureStore.setItemAsync,
-      deleteItemAsync: SecureStore.deleteItemAsync,
-    },
-    new URL(mobileEnv.apiBaseUrl).hostname,
-    "customer",
-    profile.data.id,
-    cancelled,
-  );
+  if (account !== undefined && String(profile.data.id) !== account)
+    throw Error("Delivery account changed.");
+  const journal = localJournal(profile.data.id, cancelled);
   async function latest() {
     const response = await client.get<{
       data: { awaitingConfirmation: unknown[] };
