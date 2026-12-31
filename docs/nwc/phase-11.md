@@ -1,5 +1,7 @@
 # Phase 11 · Recover interrupted local delivery actions
 
+Phase 12 extends this service with [batch review and incident/confirmation recovery](phase-12.md). Use the newer handoff for those operations.
+
 [Milestones](milestones.md) · [Backend review](https://github.com/Newworldcargo/Cargo-Mangr/blob/66680ab16cea2a6f0522d1de00908882878c0af8/docs/mobile-client-review.md) · [Delivery proof](phase-8.md) · [Incidents](phase-5.md)
 
 An app can close after the server commits an action and before the device receives its receipt. This service checks the authorized server record after restart. It never runs a saved command. The backend review at 66680ab added no new delivery routes. This milestone covers operator offers, collection, handover, presentation and owner confirmation. Keep incident reporting, return tenders, payment recovery and matching on their existing paths.

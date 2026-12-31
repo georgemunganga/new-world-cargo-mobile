@@ -37,14 +37,15 @@ export function deliveryJournal(
 ) {
   if (
     !/^[A-Za-z0-9.-]+$/.test(scope) ||
-    !/^\d+$/.test(account) ||
+    !Object.prototype.hasOwnProperty.call(actions, role) ||
+    !/^[1-9]\d*$/.test(account) ||
     !positive(Number(account)) ||
     typeof cancelled !== "function"
   )
     throw Error("Verify your delivery session.");
   const key = ["nwc", "delivery", "v1", scope, role, account].join(".");
   const limit = 10;
-  const reviewedRecords = new WeakSet<Marker>();
+  const reviewedRecords = new Map<number, Marker>();
   function active() {
     if (cancelled()) throw Error("Delivery session ended.");
   }
@@ -57,6 +58,7 @@ export function deliveryJournal(
       !Number.isSafeInteger(row.after) ||
       row.after < 0 ||
       typeof row.state !== "string" ||
+      typeof row.action !== "string" ||
       !Object.prototype.hasOwnProperty.call(actions[role], row.state) ||
       !actions[role][row.state].includes(row.action)
     )
@@ -79,7 +81,10 @@ export function deliveryJournal(
       if (!Array.isArray(data) || data.length > limit)
         throw Error("Check stored deliveries with dispatch.");
       const rows = data.map(marker);
-      if (new Set(rows.map((r) => r.id)).size !== rows.length)
+      if (
+        new Set(rows.map((r) => r.id)).size !== rows.length ||
+        new Set(rows.map((r) => r.shipmentId)).size !== rows.length
+      )
         throw Error("Conflicting delivery records.");
       const result = await task(rows);
       active();
@@ -114,44 +119,84 @@ export function deliveryJournal(
       return result;
     });
   }
-  function inspect<T extends { status: string; after?: number }>(
+  type Outcome = { status: string; after?: number };
+  function inspectAll<T extends Outcome>(
+    read: (records: Marker[]) => Promise<T[]>,
+    only?: number,
+  ) {
+    return locked(async (rows) => {
+      const selection =
+        only === undefined ? rows : rows.filter((r) => r.id === only);
+      if (!selection.length) {
+        if (only !== undefined) throw Error("No interrupted delivery found.");
+        return [];
+      }
+      // A new check invalidates the previous review of each selected marker.
+      for (const row of selection) reviewedRecords.delete(row.id);
+      const results = await read(selection.map((r) => ({ ...r })));
+      active();
+      if (!Array.isArray(results) || results.length !== selection.length)
+        throw Error("Incomplete delivery review.");
+      let dirty = false;
+      const reviews = selection.map((row, i) => {
+        const result = results[i];
+        if (
+          ![
+            "confirmed",
+            "changed",
+            "more",
+            "unconfirmed",
+            "awaiting_confirmation",
+            "shipment_evidence",
+            "review_required",
+          ].includes(result?.status)
+        )
+          throw Error("Invalid delivery review.");
+        if (result.status === "more" || result.status === "unconfirmed") {
+          const cursor = result.after;
+          if (
+            typeof cursor !== "number" ||
+            !Number.isSafeInteger(cursor) ||
+            cursor < row.after ||
+            (result.status === "more" && cursor === row.after)
+          )
+            throw Error("Invalid recovery cursor.");
+          if (cursor !== row.after) {
+            row.after = cursor;
+            dirty = true;
+          }
+        }
+        return { record: Object.freeze({ ...row }), result };
+      });
+      // No partial checkpoint if another page, owner check or receipt failed.
+      if (dirty) await save(rows);
+      active();
+      for (const review of reviews)
+        if (review.result.status !== "more")
+          reviewedRecords.set(review.record.id, review.record);
+      return reviews;
+    });
+  }
+  async function inspect<T extends Outcome>(
     id: number,
     read: (row: Marker) => Promise<T>,
   ) {
-    return locked(async (rows) => {
-      const row = rows.find((r) => r.id === id);
-      if (!row) throw Error("No interrupted delivery found.");
-      const result = await read({ ...row });
-      active();
-      if (result.status === "more" || result.status === "unconfirmed") {
-        if (
-          typeof result.after !== "number" ||
-          !Number.isSafeInteger(result.after) ||
-          result.after < row.after ||
-          (result.status === "more" && result.after === row.after)
-        )
-          throw Error("Invalid recovery cursor.");
-        row.after = result.after;
-        await save(rows);
-      }
-      const record = Object.freeze({ ...row });
-      if (result.status !== "more") reviewedRecords.add(record);
-      return { record, result };
-    });
+    if (!positive(id)) throw Error("No interrupted delivery found.");
+    return (await inspectAll(async ([row]) => [await read(row)], id))[0];
   }
   function finish(reviewed: Marker, confirmed: boolean) {
     return locked(async (rows) => {
       if (
         confirmed !== true ||
-        !reviewedRecords.has(reviewed) ||
+        reviewedRecords.get(reviewed?.id) !== reviewed ||
         !rows.some(
           (row) => JSON.stringify(row) === JSON.stringify(marker(reviewed)),
         )
       )
         throw Error("Review the current recovery record before clearing it.");
       await save(rows.filter((row) => row.id !== reviewed.id));
-      reviewedRecords.delete(reviewed);
+      reviewedRecords.delete(reviewed.id);
     });
   }
-  return { pending, submit, inspect, finish };
+  return { pending, submit, inspect, inspectAll, finish };
 }
