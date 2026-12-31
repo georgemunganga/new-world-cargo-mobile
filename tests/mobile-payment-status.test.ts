@@ -8,7 +8,10 @@ describe("Laravel payment status mapping", () => {
     expect(paymentStateFromProvider("requires_action")).toBe("delayed");
     expect(paymentStateFromProvider("processing")).toBe("delayed");
     expect(paymentStateFromProvider("failed")).toBe("failed");
-    expect(paymentStateFromProvider("cancelled")).toBe("failed");
-    expect(paymentStateFromProvider(undefined)).toBe("failed");
+    expect(paymentStateFromProvider("cancelled")).toBe("delayed");
+    expect(paymentStateFromProvider(undefined)).toBe("delayed");
+    expect(paymentStateFromProvider("Future-Status")).toBe("delayed");
+    expect(paymentStateFromProvider(" FAILED ")).toBe("failed");
+    expect(paymentStateFromProvider("SUCCEEDED")).toBe("confirmed");
   });
 });

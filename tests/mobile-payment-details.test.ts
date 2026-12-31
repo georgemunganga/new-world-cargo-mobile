@@ -1,8 +1,15 @@
 import { MobileApiError } from "../src/infrastructure/api/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const { post, get } = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn() }));
+const { post, get, stored } = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn(), stored: new Map<string, string>() }));
 vi.mock("../src/infrastructure/api/client", () => ({
   apiClient: { post, get },
+}));
+vi.mock("../src/infrastructure/storage/invoice-payment-store", () => ({
+  invoicePaymentStore: {
+    getItemAsync: async (key: string) => stored.get(key) ?? null,
+    setItemAsync: async (key: string, value: string) => { stored.set(key, value); },
+    deleteItemAsync: async (key: string) => { stored.delete(key); },
+  },
 }));
 import { laravelBillingActionsRepository as billing } from "../src/infrastructure/laravel/laravel-billing-actions-adapter";
 const invoice = {
@@ -13,6 +20,7 @@ const invoice = {
 beforeEach(() => {
   post.mockReset();
   get.mockReset();
+  stored.clear();
 });
 describe("mobile payment details", () => {
   const requestId = "12345678-1234-4321-8234-123456789012";
@@ -21,6 +29,7 @@ describe("mobile payment details", () => {
     method: "mobile" as const,
     walletBalance: 0,
     requestId,
+    session: {accountId: "7"},
     mobileMoney: { phone: "+260971234567", provider: "MTN" as const },
   };
   const amount = { currency: "ZMW", amountMinor: 2000 };
@@ -40,7 +49,7 @@ describe("mobile payment details", () => {
       [{ ...intent, status: "failed", invoiceId: "13" }, true],
     ]) {
       get.mockResolvedValueOnce({ data });
-      expect(await billing.hasInvoiceAttempt!("12")).toBe(expected);
+      expect(await billing.hasInvoiceAttempt!("12", input.session)).toBe(expected);
     }
     expect(post).not.toHaveBeenCalled();
   });
@@ -58,16 +67,12 @@ describe("mobile payment details", () => {
   });
   it("requires a new customer decision after stale or unavailable checkout", async () => {
     for (const status of [422, 503]) {
-      get
-        .mockResolvedValueOnce({ data: null })
-        .mockResolvedValueOnce({ data: checkout });
-      const error = new MobileApiError("VALIDATION_FAILED", "Rejected", {
-        status,
-      });
-      post.mockRejectedValueOnce(error);
+      const error = new MobileApiError("VALIDATION_FAILED", "Rejected", {status});
+      get.mockResolvedValueOnce({data: null}).mockRejectedValueOnce(error);
       await expect(billing.confirmInvoicePayment(input)).rejects.toBe(error);
     }
-    expect(post).toHaveBeenCalledTimes(2);
+    expect(post).not.toHaveBeenCalled();
+    expect(stored.size).toBe(0);
   });
   it("blocks unsupported wallet writes", async () => {
     await expect(billing.topUpWallet(250, input.mobileMoney)).rejects.toThrow(
@@ -93,7 +98,7 @@ describe("mobile payment details", () => {
       method: "mobile-money",
       phone: input.mobileMoney.phone,
       idempotencyKey: requestId,
-    });
+    }, {headers: {"Idempotency-Key": requestId}});
   });
   it("rejects changed totals, wrong currency, wrong invoice and unavailable methods", async () => {
     for (const patch of [
@@ -184,6 +189,7 @@ describe("mobile payment details", () => {
       billing.confirmInvoicePayment({ ...input, checkOnly: true }),
     ).resolves.toMatchObject({ intentId: intent.id });
     expect(post).toHaveBeenCalledTimes(1);
+    expect(get).toHaveBeenCalledWith("/api/v1/payments/invoices/12/requests/" + requestId);
   });
   it("blocks saving or paying with a bank card", async () => {
     await expect(billing.savePaymentMethod("card")).rejects.toThrow("disabled");

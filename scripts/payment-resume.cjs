@@ -66,10 +66,17 @@ async function test(role) {
     },
   };
   if (role === "customer") {
+    let routeInvoice = "12", selected = "12";
+    const invoices = [{id: "12"}, {id: "13"}];
+    const selectedCalls = [];
     const Status = component(
       "customer/src/features/billing/screens/bills/payment-status-screen.tsx",
       {
         ...mocks,
+        "expo-router": {
+          useLocalSearchParams: () => ({invoiceId: routeInvoice}),
+          router: {replace: () => {}},
+        },
         "@react-navigation/native": {
           useFocusEffect: (fn) => React.useEffect(fn, [fn]),
         },
@@ -78,7 +85,9 @@ async function test(role) {
         },
         "@/src/features/billing/state/customer-billing-account": {
           useCustomerBillingAccount: () => ({
-            paymentState: state,
+            paymentState: state, selectedInvoiceId: selected,
+            selectedInvoice: invoices.find(item => item.id === selected),
+            invoices, selectInvoice: (v) => selectedCalls.push(v), refreshBilling: () => {},
             confirmSelectedInvoicePayment: (v) => calls.push(v),
           }),
         },
@@ -88,15 +97,43 @@ async function test(role) {
         "@/src/shared/ui/system/app-state-screen": { AppStateScreen: "Screen" },
       },
     );
-    await act(async () => {
+    const render = async () => act(async () => {
       ui = create(React.createElement(Status));
     });
-    cb("background");
-    cb("active");
-    assert.deepEqual(calls, [true]);
-    state = "confirmed";
-    await act(async () => ui.update(React.createElement(Status)));
+    const update = async () => act(async () => ui.update(React.createElement(Status)));
+    const unmount = async () => act(async () => ui.unmount());
+    await render();
+    assert.deepEqual(calls, [true]); // A restored status page only checks.
+    cb("background"); cb("active");
+    assert.deepEqual(calls, [true, true]);
+    state = "confirmed"; await update();
     assert.equal(cb, null);
+    await unmount();
+
+    // A process restart can reset selection to another invoice. No query may
+    // run until the original route invoice is loaded and selected again.
+    calls = []; selected = "13"; state = "ready";
+    await render();
+    assert.deepEqual(calls, []);
+    assert.deepEqual(selectedCalls, ["12"]);
+    assert.equal(ui.root.findByType("Screen").props.primaryLabel, "Back to Bills");
+    selected = "12"; await update();
+    assert.deepEqual(calls, [true]);
+    assert.equal(ui.root.findByType("Screen").props.primaryLabel, "Check payment status");
+    state = "delayed"; await update();
+    ui.root.findByType("Screen").props.onPrimary();
+    assert.deepEqual(calls, [true, true]);
+    state = "failed"; await update();
+    assert.equal(ui.root.findByType("Screen").props.primaryLabel, "Try payment again");
+    await unmount();
+
+    // A legacy restored route without an invoice must not check (or retry)
+    // the automatically selected invoice.
+    calls = []; routeInvoice = undefined; state = "failed";
+    await render();
+    assert.deepEqual(calls, []);
+    assert.equal(ui.root.findByType("Screen").props.primaryLabel, "Back to Bills");
+    await unmount();
     return;
   }
   mocks["../../infrastructure/auth/operator-wallet"] = require(

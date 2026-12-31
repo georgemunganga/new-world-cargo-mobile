@@ -7,11 +7,13 @@ import {
 import { isValidInternationalMobile } from "@/src/domain/auth/auth-flow";
 import type { MobileMoneyDetails } from "@/src/domain/billing";
 import { useQueryClient } from "@tanstack/react-query";
+import { useCustomerAuth } from "@/src/features/auth/state/customer-auth";
 import { customerQueries } from "@/src/features/data/customer-queries";
 import { useCustomerQuery } from "@/src/features/data/use-customer-query";
 import {
   createContext,
   useContext,
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -73,6 +75,7 @@ type CustomerBillingAccountContextValue = {
   setMobileMoney: (details: MobileMoneyDetails) => void;
   removePaymentMethod: (methodId: string) => void;
   confirmSelectedInvoicePayment: (checkOnly?: boolean) => void;
+  hasInvoiceAttempt: (invoiceId: string) => Promise<boolean>;
   toggleInvoiceReminder: (invoiceId: string) => void;
   submitInvoiceDispute: (invoiceId: string) => void;
 };
@@ -84,6 +87,19 @@ export function CustomerBillingAccountProvider({
   children,
 }: PropsWithChildren) {
   const queryClient = useQueryClient();
+  const { customer } = useCustomerAuth();
+  const sessionActive = useRef(true);
+  useEffect(() => {
+    sessionActive.current = true;
+    return () => { sessionActive.current = false; };
+  }, []);
+  // CustomerDataProvider remounts its whole subtree for a new authenticated user.
+  const accountId = customer?.id;
+  const paymentSession = accountId ? {accountId, isActive: () => sessionActive.current} : undefined;
+  const hasInvoiceAttempt = useCallback((invoiceId: string) =>
+    repositories.billingActions.hasInvoiceAttempt
+      ? repositories.billingActions.hasInvoiceAttempt(invoiceId, accountId ? {accountId, isActive: () => sessionActive.current} : undefined)
+      : Promise.resolve(false), [accountId]);
   const refreshBillingCache = () => {
     for (const key of ["invoices", "methods", "wallet", "shipments"])
       void queryClient.invalidateQueries({ queryKey: [key] });
@@ -98,7 +114,6 @@ export function CustomerBillingAccountProvider({
     phone: "",
     provider: "MTN",
   });
-  const [intentId, setIntentId] = useState<string>();
   const paymentBusy = useRef(false);
   const selectionVersion = useRef(0);
   const [chosenMethod, setChosenMethod] = useState<MockPaymentMethod>();
@@ -181,7 +196,8 @@ export function CustomerBillingAccountProvider({
 
   useEffect(() => {
     selectionVersion.current++;
-    setIntentId(undefined);
+    setPaymentState("ready");
+    setActionError("");
   }, [selectedInvoiceId]);
   const selectedInvoice = invoices.find(
     (invoice) => invoice.id === selectedInvoiceId,
@@ -198,14 +214,12 @@ export function CustomerBillingAccountProvider({
     setSelectedPaymentMethodId(
       paymentMethods.find((item) => item.method === method)?.id,
     );
-    setIntentId(undefined);
   };
   const selectSavedPaymentMethod = (methodId: string) => {
     const saved = paymentMethods.find((item) => item.id === methodId);
     if (!saved || saved.method === "card") return;
     setChosenMethod(saved.method);
     setSelectedPaymentMethodId(methodId);
-    setIntentId(undefined);
     setMobileMoney(savedPayer(saved));
   };
   const setDefaultPaymentMethod = (methodId: string) => {
@@ -285,7 +299,7 @@ export function CustomerBillingAccountProvider({
     if (
       selectedPaymentMethod === "mobile" &&
       !checkOnly &&
-      !intentId &&
+      !useLiveBillingActions &&
       !isValidInternationalMobile(mobileMoney.phone)
     ) {
       setActionError("Enter your mobile money number first.");
@@ -318,14 +332,13 @@ export function CustomerBillingAccountProvider({
         method: selectedPaymentMethod,
         walletBalance,
         ...(selectedPaymentMethod === "mobile" ? { mobileMoney } : {}),
-        intentId,
         checkOnly,
+        session: paymentSession,
         requestId,
       })
       .then((result) => {
         refreshBillingCache();
-        if (selection !== selectionVersion.current) return;
-        setIntentId(result.state === "failed" ? undefined : result.intentId);
+        if (!sessionActive.current || selection !== selectionVersion.current) return;
         if (result.state !== "confirmed") {
           setPaymentState(result.state);
           return;
@@ -356,13 +369,12 @@ export function CustomerBillingAccountProvider({
         setPaymentState("confirmed");
       })
       .catch((error) => {
-        if (selection !== selectionVersion.current) return;
-        setPaymentState("failed");
+        if (!sessionActive.current || selection !== selectionVersion.current) return;
+        setPaymentState(checkOnly && useLiveBillingActions ? "delayed" : "failed");
         const status =
           error instanceof MobileApiError ? error.options.status : undefined;
         if (status === 422 || status === 503) {
           refreshBillingCache();
-          setIntentId(undefined);
           setActionError(
             status === 422
               ? "Review the refreshed invoice and payment details before trying again."
@@ -441,9 +453,11 @@ export function CustomerBillingAccountProvider({
     mobileMoney,
     setMobileMoney,
     selectInvoice: (id) => {
+      if (id === selectedInvoiceId) return;
       selectionVersion.current++;
+      setActionError("");
+      setPaymentState("ready");
       selectInvoice(id);
-      setIntentId(undefined);
     },
     setSelectedPaymentMethod,
     selectSavedPaymentMethod,
@@ -451,6 +465,7 @@ export function CustomerBillingAccountProvider({
     addPaymentMethod,
     removePaymentMethod,
     confirmSelectedInvoicePayment,
+    hasInvoiceAttempt,
     toggleInvoiceReminder,
     submitInvoiceDispute,
   };

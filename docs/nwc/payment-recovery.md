@@ -1,0 +1,27 @@
+# P0.2 · Customer invoice collection recovery
+
+31 December 2026 · Engineering, Finance and QA · Source implementation
+
+## Confirmed gap and scope
+
+Reviewed the latest branch heads before editing: Customer `402474b1fe60b91a3499b961e1ed3c843688c95b`, Agent `f53670b53042e68d4010c54b74233e116f86373d`, Driver `2d98d1562eec6129bf86bf5f8584fcf4d87d01cf` (all `feature/mobile-staging-api`), Laravel `de11588fc75a6f8b74be97c3a6d57ef46c7c1dcf` (`feature/mobile-onboarding`). Laravel already required a mobile request UUID, committed the canonical key before calling Lipila, locked the shipment/invoice and blocked additional unresolved attempts. Customer did not persist the original operation before POST; the latest invoice intent alone cannot prove a lost request was never accepted. A deduplicated second request key also needed a durable association with the original intent. Agent and Driver use separate operator float purchase contracts; no operator application behavior change is required for P0.2.
+
+## Behavior and contract
+
+- Account-, API-environment- and invoice-scoped recovery record: version, invoice ID, original amount in ngwee, UUID and eventual intent ID only. Native SecureStore; web uses opaque local storage plus cross-tab Web Locks. No phone, credentials, response body or card details saved. Storage failure/corruption blocks collection. Sign-out does not erase unresolved markers, which are isolated from other accounts.
+- New explicit Pay: verify latest attempt, then exact checkout invoice, ZMW amount and method. Persist the UUID before sending the single `POST /api/v1/payments/intents`. Send the identical UUID in the `Idempotency-Key` header and legacy `idempotencyKey` JSON field. Repeated taps cannot create another local POST. Backend remains authoritative across devices.
+- When the result is lost or ambiguous: retain the marker and present confirmation pending, including timeouts, unexpected/null status, mismatched references and errors after POST. On resume or Check payment, issue GET only to the exact `/api/v1/payments/invoices/{invoice}/requests/{requestKey}` (key-only recovery) or `/api/v1/payments/intents/{intentId}` (known intent). No collection replay and no fallback to an older latest intent. Backend maps deduplicated UUIDs to the original intent; lookup validates owner, invoice and UUID.
+- Success requires the matching intent (invoice, ID, ZMW amount, method) and a separate matching paid invoice GET. Explicit failed with retry allowed and a matching unpaid invoice releases the record. Only a new explicit Pay with fresh checkout may then create an operation. Processing, review, unknown, cancellation-like or conflicting responses remain pending. Status route binds to the original invoice; foreground and initial checks are read-only. Existing screen layout retained.
+- If exact lookup returns null because the request has not arrived or was never accepted, keep confirmation pending. There is no time-based clearance or automatic new collection; contact the branch for investigation. Finance needs an authorized reconciliation/definitive no-submission procedure for a permanently missing key before allowing another payment. Do not delete local data to bypass it.
+
+## Verification
+
+Selected source regression suites: Customer 292 (40 files, including 28 new recovery cases), Agent 204, Driver 168; all passed. Customer focused payment set: 41 passed. Mocked three-app initial/foreground payment resume screen checks passed. Focused TypeScript check of the Customer adapter, storage and recovery passed with native module declarations. Laravel seven edited PHP sources passed PHP 8.3 syntax parsing; isolated PHP lookup/controller harness passed 12 ownership, key, alias and mismatch checks. PHP feature tests and Laravel fixture replay were updated but full Laravel/Composer database integration could not be run in this environment. Customer legacy auth logout test excluded because the isolated client checkout lacks legacy server dependencies. No live collection, native build, device SecureStore verification or delivered OTA is implied.
+
+## Release order
+
+**Release hold:** The backend changes are prepared as a patch against the reviewed Laravel revision; the connected GitHub integration rejected backend writes. This mobile source commit intentionally skips automatic QA OTA publishing until the backend patch is committed, deployed and migrated. Run the normal QA workflow after staging verification. Agent and Driver receive documentation only; they do not need a new OTA for this change.
+
+1. Deploy Laravel staging code and apply the new portal payment request alias table migration before distributing the Customer client. Verify existing installed clients still use the latest-intent route and current create contract.
+2. Run Laravel feature tests and the three-client fixture replay with the real test database and fake provider; prove a single provider request, a single invoice allocation and a single matching receipt, including concurrent different UUIDs bound to one intent.
+3. Rehearse on the installed Customer build: interrupt immediately before/after POST, force-close, restart, reconnect, switch account, resume on the right bill, repeat taps, delayed/failure/success. Verify no second provider prompt and confirm the final invoice. Recheck both operator float flows. Review the OTA delivery and the known release/billing gate before declaring completion.

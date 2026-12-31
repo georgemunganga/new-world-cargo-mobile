@@ -1,6 +1,5 @@
 import { useState, useCallback } from "react";
 import { useFocusEffect } from "@react-navigation/native";
-import { repositories } from "@/src/infrastructure/repositories";
 import { featureFlags } from "@/src/infrastructure/config/feature-flags";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
@@ -48,6 +47,7 @@ export default function PaymentScreen() {
     mobileMoney,
     setMobileMoney,
     confirmSelectedInvoicePayment,
+    hasInvoiceAttempt,
   } = useCustomerBillingAccount();
   const invoice = selectedInvoice;
   const method = selectedPaymentMethod;
@@ -61,11 +61,11 @@ export default function PaymentScreen() {
   }>();
   useFocusEffect(
     useCallback(() => {
-      if (!live || !invoiceId || !repositories.billingActions.hasInvoiceAttempt)
+      if (!live || !invoiceId)
         return;
       let current = true;
       setLookup(undefined);
-      repositories.billingActions.hasInvoiceAttempt(invoiceId).then(
+      hasInvoiceAttempt(invoiceId).then(
         (existing) => {
           if (current) setLookup({ id: invoiceId, existing });
         },
@@ -77,7 +77,7 @@ export default function PaymentScreen() {
       return () => {
         current = false;
       };
-    }, [invoiceId, live, retry]),
+    }, [invoiceId, live, retry, hasInvoiceAttempt]),
   );
   const checking = live && lookup?.id !== invoiceId;
   const resume = live && !!lookup?.existing && !checking;
@@ -94,7 +94,7 @@ export default function PaymentScreen() {
     if (resume) {
       setPaymentState("pending");
       confirmSelectedInvoicePayment(true);
-      router.push("/bills/payment-status" as Href);
+      router.push({ pathname: "/bills/payment-status", params: { invoiceId } } as Href);
       return;
     }
     if (
@@ -105,7 +105,7 @@ export default function PaymentScreen() {
       return;
     setPaymentState("pending");
     confirmSelectedInvoicePayment();
-    router.push("/bills/payment-status" as Href);
+    router.push({ pathname: "/bills/payment-status", params: { invoiceId } } as Href);
   };
   if (!invoice)
     return (

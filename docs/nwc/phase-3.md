@@ -8,10 +8,10 @@ Mobile integration on `feature/mobile-staging-api`. Backend source reviewed at [
 
 Use Bills for a backend-issued invoice. A local delivery quote alone cannot start payment. Mobile supports ZMW mobile money for a Zambian number. USD card checkout remains outside the mobile flow. A branch must handle unsupported invoices.
 
-1. On opening payment and again on Pay, read `GET /api/v1/payments/invoices/{invoice}/intent`. Reuse an open attempt. Only a missing or explicitly failed attempt permits a new request, and only after the customer taps Pay.
+1. On opening payment, check the durable invoice operation first. With no stored operation, read `GET /api/v1/payments/invoices/{invoice}/intent`. Only a missing or explicitly failed/retryable matching attempt permits a new explicit Pay.
 2. Read `GET /api/v1/payments/invoices/{invoice}/checkout`. Require the same invoice, positive total in ngwee, ZMW and an allowed mobile-money method. A changed amount requires fresh review.
-3. Send `POST /api/v1/payments/intents` with invoiceId, method, phone and a UUID idempotencyKey. No amount, PIN or card data is supplied by the app. Status checks issue GET only, using the known intent or the invoice's latest attempt after a lost response.
-4. Match invoiceId, mobile-money method, intent reference, currency and amount. On succeeded, also read `GET /api/v1/invoices/{invoice}` and require a matching paid invoice. Only then show confirmation. The existing receipt export reads the invoice receipt document. Processing, review, unexpected results and lost collection responses cannot confirm payment. Leaving the screen does not cancel a provider request.
+3. Persist the original UUID, invoice and amount before `POST /api/v1/payments/intents`, sending the UUID as both `Idempotency-Key` and `idempotencyKey`. No amount, PIN or card data is supplied by the app. Persist the intent reference when returned. On restart, timeout or lost response, check only the exact request UUID or known intent ID with GET; never create another operation while uncertain.
+4. Match invoiceId, mobile-money method, intent reference, currency and amount. On succeeded, read `GET /api/v1/invoices/{invoice}` and require a matching paid invoice before confirmation. An explicitly retryable failed intent also requires a matching unpaid invoice before releasing the record. Unknown, missing or conflicting results remain confirmation pending. Leaving the screen does not cancel the provider request. See [P0.2 recovery and rollout](payment-recovery.md).
 5. The backend now refuses direct customer wallet deposits. Keep wallet history readable and wallet invoice spending disabled. See [Phase 4](phase-4.md) for checkout expiry, provider errors and dispatch release.
 
 ## FIN-02 · Agent and Driver

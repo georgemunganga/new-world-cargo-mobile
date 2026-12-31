@@ -1,6 +1,8 @@
 # New World Cargo system handbook
 
-Edition 13 · 31 December 2026 · Product, Engineering, Operations, Finance and QA
+Edition 14 · 31 December 2026 · Product, Engineering, Operations, Finance and QA
+
+See [P0.2 invoice collection recovery](payment-recovery.md) for durable payment operations, exact-request reconciliation and release gates.
 
 See [P0.1 upload destination security](upload-security.md) for the Customer credential-isolation fix and the upload configuration/device release gate.
 

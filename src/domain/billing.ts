@@ -95,6 +95,8 @@ export type WalletTopUpResult = WalletSnapshot & {
   depositId?: string;
 };
 
+export type InvoicePaymentSession = { accountId: string; isActive?: () => boolean };
+
 export type ConfirmInvoicePaymentInput = {
   invoice: Pick<CustomerInvoice, "id" | "reference" | "amount">;
   method: PaymentMethod;
@@ -103,6 +105,7 @@ export type ConfirmInvoicePaymentInput = {
   intentId?: string;
   checkOnly?: boolean;
   requestId?: string;
+  session?: InvoicePaymentSession;
 };
 
 export type ConfirmInvoicePaymentResult = {

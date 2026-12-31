@@ -12,6 +12,7 @@ import type { CustomerProfile } from "@/src/domain/customer";
 import type {
   ConfirmInvoicePaymentInput,
   ConfirmInvoicePaymentResult,
+  InvoicePaymentSession,
   CustomerInvoice,
   PaymentMethod,
   SavedPaymentMethod,
@@ -80,7 +81,7 @@ export type BillingRepository = {
 };
 
 export type BillingActionsRepository = {
-  hasInvoiceAttempt?(invoiceId: string): Promise<boolean>;
+  hasInvoiceAttempt?(invoiceId: string, session?: InvoicePaymentSession): Promise<boolean>;
   listPaymentMethods(): Promise<SavedPaymentMethod[]>;
   savePaymentMethod(
     method: Exclude<PaymentMethod, "wallet">,

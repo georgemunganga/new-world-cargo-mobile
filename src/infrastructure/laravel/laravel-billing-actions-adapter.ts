@@ -1,5 +1,8 @@
-import { MobileApiError } from "@/src/infrastructure/api/errors";
 import { apiClient } from "@/src/infrastructure/api/client";
+import { mobileEnv } from "@/src/infrastructure/config/env";
+import { invoicePaymentStore } from "@/src/infrastructure/storage/invoice-payment-store";
+import { createInvoicePaymentRecovery } from "./invoice-payment-recovery";
+export { paymentStateFromProvider } from "./invoice-payment-recovery";
 import { isValidInternationalMobile } from "@/src/domain/auth/auth-flow";
 import type {
   CustomerInvoice,
@@ -25,30 +28,10 @@ type LaravelWalletLedgerResponse = {
   amount?: PortalMoney;
   createdAt?: string | null;
 };
-type LaravelPaymentIntentResponse = {
-  invoiceId?: string;
-  id?: string;
-  status?: string;
-  amount?: PortalMoney;
-  method?: string;
-  providerReference?: string | null;
-};
 type LaravelPaymentMethodResponse = SavedPaymentMethod;
 type LaravelResolutionResponse = NonNullable<CustomerInvoice["resolution"]>;
 
-export function paymentStateFromProvider(
-  status?: string,
-): "confirmed" | "failed" | "delayed" {
-  if (["succeeded", "confirmed", "completed"].includes(status ?? ""))
-    return "confirmed";
-  if (
-    ["requires_action", "processing", "pending", "review"].includes(
-      status ?? "",
-    )
-  )
-    return "delayed";
-  return "failed";
-}
+const invoicePayments = createInvoicePaymentRecovery(apiClient, invoicePaymentStore, mobileEnv.apiBaseUrl);
 
 function mapWallet(raw: LaravelWalletResponse): WalletSnapshot {
   const balance = raw.availableBalance
@@ -138,133 +121,8 @@ export const laravelBillingActionsRepository: BillingActionsRepository = {
       "Wallet deposits are unavailable. Please contact your branch.",
     );
   },
-  async hasInvoiceAttempt(invoiceId) {
-    if (!/^[1-9]\d*$/.test(invoiceId)) throw Error("Select an invoice.");
-    const { data } = await apiClient.get<{
-      data: LaravelPaymentIntentResponse | null;
-    }>("/api/v1/payments/invoices/" + invoiceId + "/intent");
-    return (
-      data !== null &&
-      !(data?.id && data.invoiceId === invoiceId && data.status === "failed")
-    );
-  },
-  async confirmInvoicePayment(input) {
-    if (input.method !== "mobile")
-      throw Error("This payment method is disabled.");
-    const { invoice, intentId, checkOnly } = input;
-    const minor = Math.round(invoice.amount.amount * 100);
-    if (
-      !/^[1-9]\d*$/.test(invoice.id) ||
-      !Number.isSafeInteger(Number(invoice.id)) ||
-      invoice.amount.currencyCode !== "ZMW" ||
-      !Number.isSafeInteger(minor) ||
-      minor <= 0
-    )
-      throw Error("Check the invoice currency and amount with your branch.");
-    const matches = (amount?: PortalMoney) =>
-      amount?.currency === "ZMW" && amount.amountMinor === minor;
-    const base = "/api/v1/payments/invoices/" + invoice.id;
-    const delayed = { state: "delayed" as const, intentId };
-    let intent: LaravelPaymentIntentResponse | null;
-    try {
-      intent = (
-        await apiClient.get<{ data: LaravelPaymentIntentResponse | null }>(
-          intentId
-            ? "/api/v1/payments/intents/" + encodeURIComponent(intentId)
-            : base + "/intent",
-        )
-      ).data;
-    } catch {
-      return delayed;
-    }
-    // Never use a different invoice's failed attempt to permit another collection.
-    if (intent !== null && (!intent?.id || intent.invoiceId !== invoice.id))
-      return delayed;
-    if (
-      !intentId &&
-      !checkOnly &&
-      (intent === null || intent?.status === "failed")
-    ) {
-      const phone = input.mobileMoney?.phone;
-      if (!phone || !/^\+260[79]\d{8}$/.test(phone))
-        throw Error("Enter a Zambian mobile money number.");
-      const { data } = await apiClient.get<{
-        data: { invoiceId: string; amount: PortalMoney; methods: string[] };
-      }>(base + "/checkout");
-      if (
-        data.invoiceId !== invoice.id ||
-        !matches(data.amount) ||
-        !Array.isArray(data.methods) ||
-        !data.methods.includes("mobile-money")
-      )
-        throw Error(
-          "Refresh this invoice or contact your branch before paying.",
-        );
-      if (!input.requestId) throw Error("Review the invoice before paying.");
-      try {
-        intent = (
-          await apiClient.post<{ data: LaravelPaymentIntentResponse }>(
-            "/api/v1/payments/intents",
-            {
-              invoiceId: Number(invoice.id),
-              method: "mobile-money",
-              phone,
-              idempotencyKey: input.requestId,
-            },
-          )
-        ).data;
-      } catch (error) {
-        if (
-          error instanceof MobileApiError &&
-          [422, 503].includes(error.options.status ?? 0)
-        )
-          throw error;
-        return delayed;
-      }
-    }
-    if (
-      !intent?.id ||
-      intent.invoiceId !== invoice.id ||
-      (intentId && intent.id !== intentId) ||
-      !matches(intent.amount) ||
-      intent.method !== "mobile-money"
-    )
-      return delayed;
-    // A successful collection must also be allocated to this customer's invoice.
-    let paidAt: string | undefined;
-    if (intent.status === "succeeded") {
-      try {
-        const { data } = await apiClient.get<{
-          data: {
-            id: string;
-            status: string;
-            total: PortalMoney;
-            paidAt?: string;
-          };
-        }>("/api/v1/invoices/" + invoice.id);
-        if (
-          data.id !== invoice.id ||
-          data.status !== "paid" ||
-          !matches(data.total)
-        )
-          return { ...delayed, intentId: intent.id };
-        paidAt = data.paidAt;
-      } catch {
-        return { ...delayed, intentId: intent.id };
-      }
-    }
-    return {
-      paidAt,
-      state:
-        intent.status === "succeeded"
-          ? "confirmed"
-          : intent.status === "failed"
-            ? "failed"
-            : "delayed",
-      paymentMethodLabel: "Mobile money",
-      intentId: intent.id,
-    };
-  },
+  hasInvoiceAttempt: invoicePayments.hasInvoiceAttempt,
+  confirmInvoicePayment: invoicePayments.confirm,
   async setInvoiceReminder(invoiceId, enabled) {
     await apiClient.patch(
       `/api/v1/invoices/${encodeURIComponent(invoiceId)}/reminder`,
