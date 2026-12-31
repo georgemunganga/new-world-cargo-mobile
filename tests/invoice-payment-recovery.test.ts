@@ -205,3 +205,26 @@ describe("P0.2 durable payment operation", () => {
     expect(h.post).not.toHaveBeenCalled();
   });
 });
+
+describe("Milestone 4 payment and custody safety", () => {
+  it.each([undefined, null, false, "true", 1])("requires an affirmative boolean retry authorization: %s", async canRetry => {
+    const failed = {...intent, status: "failed", canRetry};
+    const clean = harness();
+    clean.get.mockResolvedValue({data: failed});
+    expect(await clean.service.hasInvoiceAttempt("12", input.session)).toBe(true);
+    await expect(clean.service.confirm(input)).resolves.toMatchObject({state: "delayed"});
+    expect(clean.post).not.toHaveBeenCalled();
+    const interrupted = harness(); await interrupted.lost();
+    interrupted.get.mockResolvedValue({data: failed});
+    await expect(interrupted.restart().confirm({...input, checkOnly: true})).resolves.toMatchObject({state: "delayed"});
+    expect(interrupted.rows.size).toBe(1);
+    expect(interrupted.post).toHaveBeenCalledTimes(1);
+  });
+  it.each([{currency: "USD", amountMinor: 2000}, {currency: "ZMW", amountMinor: "2000"}, {currency: "ZMW", amountMinor: 0}])("does not advertise retry for malformed failed intent money", async invalidAmount => {
+    const h = harness();
+    h.get.mockResolvedValue({data: {...intent, status: "failed", canRetry: true, amount: invalidAmount}});
+    expect(await h.service.hasInvoiceAttempt("12", input.session)).toBe(true);
+    await expect(h.service.confirm(input)).resolves.toMatchObject({state: "delayed"});
+    expect(h.post).not.toHaveBeenCalled();
+  });
+});

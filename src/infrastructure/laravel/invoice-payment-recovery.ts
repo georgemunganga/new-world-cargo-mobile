@@ -102,7 +102,8 @@ export function createInvoicePaymentRecovery(api: Api, store: PaymentMarkerStore
     active(session);
     // A malformed response never authorizes a new payment.
     return data !== null && !(data && validIntent(data.id) && data.invoiceId === invoiceId &&
-      paymentStateFromProvider(data.status) === "failed" && data.canRetry !== false);
+      paymentStateFromProvider(data.status) === "failed" && data.canRetry === true && norm(data.method) === "mobile-money" &&
+      data.amount?.currency === "ZMW" && positiveMinor(data.amount.amountMinor));
   }
 
   async function confirm(input: ConfirmInvoicePaymentInput): Promise<ConfirmInvoicePaymentResult> {
@@ -141,7 +142,7 @@ export function createInvoicePaymentRecovery(api: Api, store: PaymentMarkerStore
 
         if (!marker && !knownId && !input.checkOnly &&
             (intent === null || (matchesIntent(intent, invoiceId, minor) &&
-              paymentStateFromProvider(intent.status) === "failed" && intent.canRetry !== false))) {
+              paymentStateFromProvider(intent.status) === "failed" && intent.canRetry === true))) {
           // Nothing was sent yet; preflight failures may safely ask for review.
           const phone = input.mobileMoney?.phone;
           if (!phone || !/^\+260[79]\d{8}$/.test(phone))
@@ -174,7 +175,7 @@ export function createInvoicePaymentRecovery(api: Api, store: PaymentMarkerStore
         try { await save(k, marker); }
         catch { return delayed(intent.id); }
         const state = paymentStateFromProvider(intent.status);
-        if (state === "delayed" || (state === "failed" && intent.canRetry === false)) return delayed(intent.id);
+        if (state === "delayed" || (state === "failed" && intent.canRetry !== true)) return delayed(intent.id);
 
         // A final provider response alone is not an invoice allocation. Also
         // verify the owner-scoped invoice. Auth user IDs and shipment client IDs differ.

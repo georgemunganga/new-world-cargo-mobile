@@ -45,7 +45,8 @@ describe("mobile payment details", () => {
     for (const [data, expected] of [
       [null, false],
       [intent, true],
-      [{ ...intent, status: "failed" }, false],
+      [{ ...intent, status: "failed", canRetry: true }, false],
+      [{ ...intent, status: "failed" }, true],
       [{ ...intent, status: "failed", invoiceId: "13" }, true],
     ]) {
       get.mockResolvedValueOnce({ data });
