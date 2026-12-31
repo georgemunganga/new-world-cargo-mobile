@@ -1,4 +1,5 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
+import { apiClient } from "@/src/infrastructure/api/client";
 import {
   dashboardTotals,
   customerDashboardQuery,
@@ -37,4 +38,27 @@ it("rejects incomplete or inconsistent totals instead of reporting zero", () => 
     { ...page, awaitingConfirmation: null },
   ])
     expect(() => dashboardTotals(data)).toThrow();
+});
+
+it("never projects operator matching GPS or lease data into customer tracking", async () => {
+  const privateMatching = { consentId: "fixture", latitude: -15.38, longitude: 28.31 };
+  const request = vi.spyOn(apiClient, "get").mockResolvedValue({
+    data: {
+      ...page,
+      matching: privateMatching,
+      locationAssignments: [
+        { id: 19, shipmentId: 10, state: "assigned", matching: privateMatching },
+        { id: 20, shipmentId: 11, state: "driver_offer", matching: privateMatching },
+      ],
+      awaitingConfirmation: [],
+    },
+  });
+  try {
+    const result = await customerDashboardQuery("1").queryFn();
+    expect(request).toHaveBeenCalledWith("/api/v1/mobile/customer/dashboard");
+    expect(result.stops).toEqual([{ id: 19, shipmentId: 10, state: "assigned" }]);
+    expect(JSON.stringify(result)).not.toMatch(/consentId|latitude|longitude|matching/);
+  } finally {
+    request.mockRestore();
+  }
 });
