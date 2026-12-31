@@ -1,3 +1,4 @@
+import { deliveryEvidence } from "@/src/infrastructure/laravel/delivery-evidence";
 import type { MockInvoice } from "@/src/infrastructure/demo/fixtures/mock-billing";
 import type { Shipment } from "@/src/domain/cargo";
 import { apiClient } from "@/src/infrastructure/api/client";
@@ -47,7 +48,17 @@ export async function exportInvoice(invoice: MockInvoice): Promise<CustomerDocum
 export async function exportProofOfDelivery(shipment: Shipment): Promise<CustomerDocumentExportResult> {
   if (featureFlags.useLaravelShipments) {
     try {
-      return saveDocument(await fetchPortalDocument(`/api/v1/shipments/${encodeURIComponent(shipment.id)}/proof-of-delivery-document`));
+      const evidence = await deliveryEvidence(shipment.id);
+      if (evidence.kind === "pending") return { status: "unavailable", filename: proofOfDeliveryFilename(shipment) };
+      const document = await fetchPortalDocument(`/api/v1/shipments/${shipment.id}/proof-of-delivery-document`);
+      const reference = (shipment.reference || `shipment-${shipment.id}`).replace(/[^A-Za-z0-9-]+/g, "-").toLowerCase();
+      if (document.filename !== `new-worldcargo-proof-${reference}.html` ||
+          document.mimeType !== "text/html;charset=utf-8" ||
+          typeof document.content !== "string" || !document.content.trim() ||
+          (evidence.kind === "owner" && !document.content.includes("Receipt " + evidence.receipt + "<"))) {
+        return { status: "unavailable", filename: proofOfDeliveryFilename(shipment) };
+      }
+      return await saveDocument(document);
     } catch {
       return { status: "unavailable", filename: proofOfDeliveryFilename(shipment) };
     }

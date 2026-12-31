@@ -19,13 +19,13 @@ Pass the last activity object into the existing dashboard call. Discard it on lo
 - activity.rows retains five history entries. activity.notifications holds up to 50 external notifications oldest first. Only server-flagged events from other actors qualify. Legacy history alone cannot create alerts.
 - Agent offers start at agent_offer. Driver offers start when Agent accepts and the state changes to driver_offer. Confirm current eligibility and expiry from assignments before acting. An old event never authorizes an action.
 - Collection, handover, presentation, confirmation, incident review, return and closure events use fixed copy. Follow an assignment ID back to authorized REST data. Keep addresses, customer details, GPS and incident evidence out of notification previews.
-- Use acknowledge(currentActivity, displayedReceipts) from work-dashboard.js and retain the returned activity. It only changes those receipts. unreadCount is session-local within this window. Historical records can appear unread again after restart. Do not fire a burst of device alerts on initial catch-up.
+- See [Phase 8](phase-8.md) for the persistent read service. The local acknowledge helper alone does not persist a read.
 
 ## Communication handoff and backend gaps
 
 Customer uses the existing support cases and evidence flow. Operators use dispatch incident reporting and configured branch contacts where available. A report receipt confirms intake only. Staff decisions arrive through activity. Do not silently send messages, escalate, match drivers or advance custody from notifications.
 
-The reviewed routes lack operator read markers, a shared participant conversation API and a timed escalation contract. Backend owners should define per-grant acknowledgements, authorized participants, message IDs, redaction, escalation ownership, deadlines and closure receipts. Verify which booking and shipment events actually produce Customer notifications before promising coverage. Matching stays external. Customer refunds remain excluded.
+The Phase 8 review confirmed server read markers. A shared participant conversation API and timed escalation contract remain open. Backend owners should define authorized participants, message IDs, redaction, escalation ownership, deadlines and closure receipts. Verify which booking and shipment events actually produce Customer notifications before promising coverage. Matching stays external. Customer refunds remain excluded.
 
 ## Acceptance and rollback
 

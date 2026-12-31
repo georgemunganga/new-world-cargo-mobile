@@ -1,6 +1,8 @@
 # New World Cargo system handbook
 
-Edition 8 · 31 December 2026 · Product, Engineering, Operations, Finance and QA
+Edition 9 · 31 December 2026 · Product, Engineering, Operations, Finance and QA
+
+See [Phase 8 delivery evidence and persistent reads](phase-8.md) for confirmation checks, exports and operator acknowledgements.
 
 See [Phase 7 operational notifications](phase-7.md) for read state, reconnect behavior and communication gaps.
 
