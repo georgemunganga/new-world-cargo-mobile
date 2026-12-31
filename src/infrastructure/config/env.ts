@@ -12,6 +12,8 @@ const publicEnv: Record<string, string | undefined> = {
   EXPO_PUBLIC_OBSERVABILITY_DSN: process.env.EXPO_PUBLIC_OBSERVABILITY_DSN,
   EXPO_PUBLIC_MAPS_PROVIDER: process.env.EXPO_PUBLIC_MAPS_PROVIDER,
   EXPO_PUBLIC_PAYMENTS_PROVIDER: process.env.EXPO_PUBLIC_PAYMENTS_PROVIDER,
+  EXPO_PUBLIC_STAGING_UPLOAD_ORIGINS: process.env.EXPO_PUBLIC_STAGING_UPLOAD_ORIGINS,
+  EXPO_PUBLIC_PRODUCTION_UPLOAD_ORIGINS: process.env.EXPO_PUBLIC_PRODUCTION_UPLOAD_ORIGINS,
   EXPO_PUBLIC_GOOGLE_MAPS_API_KEY: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY,
 };
 const readPublicEnv = (key: string) => publicEnv[key]?.trim() ?? "";
@@ -46,6 +48,8 @@ export const mobileEnv = {
   observabilityDsn: readPublicEnv("EXPO_PUBLIC_OBSERVABILITY_DSN"),
   mapsProvider: readPublicEnv("EXPO_PUBLIC_MAPS_PROVIDER") || "native",
   paymentsProvider: readPublicEnv("EXPO_PUBLIC_PAYMENTS_PROVIDER") || "laravel",
+  // Deployment-owned exact HTTPS origins; empty permits the portal alone.
+  uploadStorageOrigins: readPublicEnv(production ? "EXPO_PUBLIC_PRODUCTION_UPLOAD_ORIGINS" : "EXPO_PUBLIC_STAGING_UPLOAD_ORIGINS"),
   googleMapsApiKey: readPublicEnv("EXPO_PUBLIC_GOOGLE_MAPS_API_KEY"),
 };
 

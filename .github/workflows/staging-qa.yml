@@ -48,12 +48,14 @@ jobs:
           EXPO_PUBLIC_ADMIN_API_BASE_URL: "https://staging.newworldcargo.com/api/v1/"
           EXPO_PUBLIC_APP_NAME: "Newworld Cargo"
           EXPO_PUBLIC_EXPO_PROJECT_ID: "ec25eeec-6f29-46f8-8cfd-b57f04505295"
+          EXPO_PUBLIC_STAGING_UPLOAD_ORIGINS: ${{ vars.EXPO_PUBLIC_STAGING_UPLOAD_ORIGINS }}
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
           if [[ -z "$EXPO_TOKEN" ]]; then
             echo "::error::Set EXPO_TOKEN in this repository's Actions secrets, then rerun this job."
             exit 1
           fi
+          node scripts/check-upload-origins.cjs
           npx --yes eas-cli@28.5.0 update --platform android --environment preview \
             --channel customer-staging-qa --message "NWC customer QA $GITHUB_SHA" --non-interactive --json > "$RUNNER_TEMP/android-qa.json"
       - name: Verify published Android manifest and compare saved APK runtime

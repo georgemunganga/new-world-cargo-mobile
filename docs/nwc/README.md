@@ -2,6 +2,8 @@
 
 Edition 13 · 31 December 2026 · Product, Engineering, Operations, Finance and QA
 
+See [P0.1 upload destination security](upload-security.md) for the Customer credential-isolation fix and the upload configuration/device release gate.
+
 See the [31 December backend integration audit](backend-integration-audit.md) for the latest verified source, regression evidence, backend gaps and release decision.
 
 See [Phase 12 batch recovery and interrupted incidents](phase-12.md) for the current read-only recovery interface and release gates.

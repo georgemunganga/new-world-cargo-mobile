@@ -3,6 +3,8 @@ import { getSessionCsrfToken, getSessionToken } from "@/src/infrastructure/core/
 import { Platform } from "react-native";
 import { MobileApiError, apiCodeFromServer, apiCodeFromStatus, type FieldErrors } from "./errors";
 import { notifySessionExpired } from "./session-events";
+import { httpsUrl, resolveApiUrl } from "./url-policy";
+import { strictFetch } from "./strict-fetch";
 
 export type ApiClientOptions = {
   baseUrl?: string;
@@ -21,17 +23,6 @@ const DEFAULT_TIMEOUT_MS = 15000;
 const CSRF_COOKIE_NAME = "nwc_csrf";
 const CSRF_HEADER_NAME = "X-CSRF-Token";
 const DEBUG_API = process.env.NODE_ENV !== "production" && process.env.EXPO_PUBLIC_DEBUG_API !== "0";
-
-function joinUrl(baseUrl: string, endpoint: string) {
-  if (/^https?:\/\//i.test(endpoint)) return endpoint;
-  if (!baseUrl) return endpoint;
-  const cleanBase = baseUrl.replace(/\/+$/, "");
-  const cleanEndpoint = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
-  if (/\/api\/v\d+$/i.test(cleanBase) && /^\/api\/v\d+(?:\/|$)/i.test(cleanEndpoint)) {
-    return `${cleanBase}${cleanEndpoint.replace(/^\/api\/v\d+/i, "") || "/"}`;
-  }
-  return `${cleanBase}${cleanEndpoint}`;
-}
 
 function readCookie(name: string) {
   if (typeof document === "undefined") return "";
@@ -76,16 +67,17 @@ function logApiActivity(
   const summary = [
     `[NWC API] ${prefix}`,
     details.method,
-    details.url,
+    // Queries can contain signed URLs, tracking tokens or other secrets.
+    new URL(details.url).origin + new URL(details.url).pathname,
     details.status ? `status=${details.status}` : "",
     `auth=${details.auth ? "yes" : "no"}`,
     details.hasBearer === undefined ? "" : `bearer=${details.hasBearer ? "yes" : "no"}`,
     details.hasCsrf === undefined ? "" : `csrf=${details.hasCsrf ? "yes" : "no"}`,
     details.code ? `code=${details.code}` : "",
-    details.requestId ? `requestId=${details.requestId}` : "",
+    details.requestId && /^[a-z0-9._:-]{1,128}$/i.test(details.requestId) ? `requestId=${details.requestId}` : "",
     details.durationMs === undefined ? "" : `${details.durationMs}ms`,
   ].filter(Boolean).join(" ");
-  if (event === "error") console.warn(summary, details.message ?? "");
+  if (event === "error") console.warn(summary);
   else console.log(summary);
 }
 
@@ -122,11 +114,14 @@ export function createApiClient(options: ApiClientOptions = {}) {
   const mobileClient = options.mobileClient ?? Platform.OS !== "web";
 
   async function request<T>(endpoint: string, requestOptions: ApiRequestOptions = {}): Promise<T> {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), requestOptions.timeoutMs ?? timeoutMs);
+    // Validate before reading credentials, starting timers or performing I/O.
+    let url: string;
+    try { url = resolveApiUrl(baseUrl, endpoint); }
+    catch { throw new MobileApiError("BAD_REQUEST", "The network address could not be verified."); }
     const method = (requestOptions.method ?? "GET").toUpperCase();
-    const url = joinUrl(baseUrl, endpoint);
     const requiresAuth = requestOptions.auth !== false;
+    // A custom public API base must not inherit the singleton portal session.
+    const isPortal = httpsUrl(url).origin === httpsUrl(mobileEnv.apiBaseUrl).origin;
     const startedAt = Date.now();
     const headers: Record<string, string> = {
       Accept: "application/json",
@@ -135,12 +130,12 @@ export function createApiClient(options: ApiClientOptions = {}) {
       ...((requestOptions.headers as Record<string, string>) || {}),
     };
 
-    if (requestOptions.auth !== false) {
+    if (requiresAuth && (isPortal || options.getAuthToken)) {
       const token = await getAuthTokenValue();
       if (token) headers.Authorization = `Bearer ${token}`;
     }
 
-    if (isUnsafeMethod(requestOptions.method) && !headers[CSRF_HEADER_NAME]) {
+    if ((isPortal || options.getCsrfToken) && isUnsafeMethod(requestOptions.method) && !headers[CSRF_HEADER_NAME]) {
       const csrf = mobileClient ? await getCsrfTokenValue() : readCookie(CSRF_COOKIE_NAME);
       if (csrf) headers[CSRF_HEADER_NAME] = csrf;
     }
@@ -153,11 +148,13 @@ export function createApiClient(options: ApiClientOptions = {}) {
       hasCsrf: !!headers[CSRF_HEADER_NAME],
     });
 
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), requestOptions.timeoutMs ?? timeoutMs);
     try {
-      const response = await fetch(url, {
+      const response = await strictFetch(url, {
         ...requestOptions,
         headers,
-        credentials: requestOptions.credentials ?? "include",
+        credentials: isPortal ? requestOptions.credentials ?? "include" : "omit",
         signal: requestOptions.signal ?? controller.signal,
       });
       const durationMs = Date.now() - startedAt;
@@ -208,7 +205,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
       return (await response.text()) as T;
     } catch (error) {
       if (error instanceof MobileApiError) throw error;
-      if (error && typeof error === "object" && "name" in error && error.name === "AbortError") {
+      if (controller.signal.aborted || (error && typeof error === "object" && "name" in error && error.name === "AbortError")) {
         logApiActivity("error", { method, url, auth: requiresAuth, durationMs: Date.now() - startedAt, code: "TIMEOUT", message: "Request timed out." });
         throw new MobileApiError("TIMEOUT", "The request took too long. Please try again.", { retryable: true });
       }

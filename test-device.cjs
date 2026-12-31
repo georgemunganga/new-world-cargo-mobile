@@ -18,6 +18,8 @@ for (const key of Object.keys(env)) {
   if (key.startsWith('EXPO_PUBLIC_')) delete env[key];
 }
 Object.assign(env, build.preview.env, qa.env, {EXPO_NO_DOTENV:'1', EAS_BUILD_PROFILE:'device-qa'});
+// Preserve only the explicitly supplied staging storage allowlist; never a production one.
+if (process.env.EXPO_PUBLIC_STAGING_UPLOAD_ORIGINS) env.EXPO_PUBLIC_STAGING_UPLOAD_ORIGINS = process.env.EXPO_PUBLIC_STAGING_UPLOAD_ORIGINS;
 assert.equal(env.EXPO_PUBLIC_NWC_DEVICE_TEST, '1');
 if (role === 'customer') {
   assert.equal(env.EXPO_PUBLIC_APP_ENV, 'staging');
@@ -58,6 +60,7 @@ if (process.argv.includes('--publish-staging')) {
     const result = spawnSync(tool,args,{env,stdio:'inherit',shell:process.platform==='win32'});
     if (result.status !== 0) process.exit(result.status || 1);
   };
+  runChecked(process.execPath, ['scripts/check-upload-origins.cjs']);
   runChecked('npm',role === 'customer' ? ['run','release:audit'] : ['test']);
   runChecked('npx',publishArgs);
   process.exit(0);
