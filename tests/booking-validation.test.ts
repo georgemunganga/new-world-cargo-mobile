@@ -6,6 +6,8 @@ import {apiClient} from "../src/infrastructure/api/client";
 import {bookingQuoteRequestFromDraft} from "../src/infrastructure/laravel/booking-pricing";
 import type {BookingService} from "../src/domain/booking";
 
+// Exercise the native credential and storage paths without changing web defaults.
+vi.mock("react-native", () => ({ Platform: { OS: "android" } }));
 vi.mock("../src/infrastructure/api/client",()=>({apiClient:{post:vi.fn()}}));
 vi.mock("../src/infrastructure/laravel/local-submission",()=>({legacyLocalSubmission:{read:async()=>null,clear:async()=>{}}}));
 const pickup={city:"Lusaka",area:"Roma",detail:"Fixture pickup",latitude:-15.3665,longitude:28.3206};

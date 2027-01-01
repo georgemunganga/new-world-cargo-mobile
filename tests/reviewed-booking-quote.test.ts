@@ -8,6 +8,7 @@ import {
 import { laravelBookingRepository } from "../src/infrastructure/laravel/laravel-booking-adapter";
 import type { BookingQuote } from "../src/domain/cargo";
 
+vi.mock("expo-modules-core", () => ({ uuid: { v4: () => crypto.randomUUID() } }));
 const {markers}=vi.hoisted(()=>({markers:new Map<string,string>()}));
 vi.mock("../src/infrastructure/api/client", () => ({ apiClient: { post: vi.fn(), get:vi.fn(),put:vi.fn() } }));
 vi.mock("../src/infrastructure/storage/booking-submission-store",()=>({bookingSubmissionStore:{

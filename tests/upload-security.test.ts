@@ -8,6 +8,8 @@ const { token, csrf, env } = vi.hoisted(() => ({
     uploadStorageOrigins: "https://storage.invalid",
   },
 }));
+// Exercise the native credential and storage paths without changing web defaults.
+vi.mock("react-native", () => ({ Platform: { OS: "android" } }));
 vi.mock("../src/infrastructure/config/env", () => ({ mobileEnv: env }));
 vi.mock("../src/infrastructure/core/auth", () => ({
   getSessionToken: token, getSessionCsrfToken: csrf,

@@ -3,8 +3,9 @@ import { expect, it } from "vitest";
 import profiles from "../eas.json";
 
 const previewId = "ec25eeec-6f29-46f8-8cfd-b57f04505295";
-function inspect(profile: "production" | "device-qa", overrides: Record<string,string> = {}) {
-  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("EXPO_PUBLIC_")));
+function inspect(profile: "production" | "device-qa", overrides: Record<string, string | undefined> = {}) {
+  const env = { ...process.env };
+  for (const key of Object.keys(env)) if (key.startsWith("EXPO_PUBLIC_")) delete env[key];
   return spawnSync(process.execPath, ["--experimental-strip-types", "--input-type=module", "-e",
     'const {default: c}=await import("./app.config.ts"); console.log(JSON.stringify({package:c.android.package,updates:c.updates.enabled}))'],
     {encoding:"utf8", env: {...env, ...profiles.build[profile].env, EXPO_NO_DOTENV:"1", EAS_BUILD_PROFILE:profile,
