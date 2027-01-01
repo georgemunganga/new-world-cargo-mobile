@@ -39,7 +39,7 @@ describe("authoritative draft restoration",()=>{
     expect(actual?.href).toBe("/local-delivery/parcel");
     expect(actual?.draft).toMatchObject({pickup:lusaka,step:"parcel",cargoItems:[]});
     expect(actual?.draft).not.toHaveProperty("quote");
-    expect(restoreBookingDraft(summary("local",{service:"local",pickup:point,destination:{...point,detail:"Other",latitude:-12.81},vehicle:"scooter",schedule:"as_soon_as_possible",cargoItems:completeCargo,sender:contact,receiver:contact}))?.href).toBe("/local-delivery/review");
+    expect(restoreBookingDraft(summary("local",{service:"local",pickup:lusaka,destination:{...lusaka,detail:"Other",latitude:-15.41},vehicle:"scooter",schedule:"as_soon_as_possible",cargoItems:completeCargo,sender:contact,receiver:contact}))?.href).toBe("/local-delivery/review");
   });
   it("requires missing pins and redirects partial nonlocal forms instead of inventing details",()=>{
     expect(restoreBookingDraft(summary("local",{service:"local",pickup:{city:"Kitwe",area:"A",detail:"B"},destination:point}))?.href).toBe("/local-delivery/route");
