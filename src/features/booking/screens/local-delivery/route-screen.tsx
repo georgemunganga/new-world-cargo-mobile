@@ -1,3 +1,5 @@
+import { useIsFocused } from "@react-navigation/native";
+import { vehicleLabels } from "../../local-vehicle";
 import { localEstimateLabel } from "../../local-estimate";
 import { localStopLabel } from "@/src/features/booking/local-stop-label";
 import { MobileApiError } from "@/src/infrastructure/api/errors";
@@ -121,6 +123,7 @@ export default function LocalDeliveryRouteScreen() {
       clearTimeout(timeout);
     };
   }, [locationVersion]);
+  const focused = useIsFocused();
   const routeReady = bookingRouteReady("local", localDraft);
   const vehicle = localDraft.vehicle ?? "scooter";
   const quote = localDraft.quote ?? null;
@@ -156,6 +159,7 @@ export default function LocalDeliveryRouteScreen() {
   );
   useEffect(() => {
     let active = true;
+    if (!focused) return;
     const { localDraft, updateLocalDraft } = currentDraft.current;
     setInvalidStop(undefined);
     if (!routeReady) {
@@ -210,6 +214,7 @@ export default function LocalDeliveryRouteScreen() {
       active = false;
     };
   }, [
+    focused,
     routeReady,
     vehicle,
     localDraft.pickup?.latitude,
@@ -396,7 +401,7 @@ export default function LocalDeliveryRouteScreen() {
               },
             ]}
           >
-            {!isEditing && !quote && (
+            {!isEditing && !routeReady && (
               <Text style={styles.title}>Local delivery</Text>
             )}
             {!isEditing && !!sheetDetail && (
@@ -479,6 +484,7 @@ export default function LocalDeliveryRouteScreen() {
             {!isEditing && (
               <RoutePreview
                 quote={quote}
+                loading={routeReady && quoteLoading}
                 vehicle={vehicle}
                 onSelectVehicle={(nextVehicle) => {
                   if (nextVehicle !== vehicle)
@@ -542,24 +548,26 @@ export default function LocalDeliveryRouteScreen() {
 
 function RoutePreview({
   quote,
+  loading,
   vehicle,
   onSelectVehicle,
 }: {
   quote: BookingQuote | null;
+  loading: boolean;
   vehicle: LocalDeliveryVehicle;
   onSelectVehicle: (vehicle: LocalDeliveryVehicle) => void;
 }) {
   const nwcColors = useNwcColors();
   const styles = createThemedStyles_styles(nwcColors);
 
-  if (!quote) return null;
+  if (!quote && !loading) return null;
   const pending =
-    quote.breakdown?.pricingStatus === "pending_operations_pricing";
-  const estimate = localEstimateLabel(quote);
-  const distance = quote.distanceKm
-    ? `${quote.distanceKm} km`
+    quote?.breakdown?.pricingStatus === "pending_operations_pricing";
+  const estimate = quote && localEstimateLabel(quote);
+  const distance = quote?.distanceKm
+    ? `${Number(quote.distanceKm.toFixed(1)) || "<0.1"} km`
     : "Distance pending";
-  const eta = quote.estimatedDurationMinutes
+  const eta = quote?.estimatedDurationMinutes
     ? `${quote.estimatedDurationMinutes} min`
     : "";
   return (
@@ -580,7 +588,11 @@ function RoutePreview({
         </View>
         <View style={styles.quoteCopy}>
           <Text accessibilityLiveRegion="polite" style={styles.quoteLabel}>
-            {pending ? (estimate ?? "Price pending") : quote.formattedTotal}
+            {loading
+              ? "Updating price..."
+              : pending
+                ? (estimate ?? "Price pending")
+                : quote?.formattedTotal}
           </Text>
           <Text style={styles.quoteMeta}>
             {[distance, eta].filter(Boolean).join(" · ")}
@@ -632,11 +644,13 @@ function RoutePreview({
       <Text style={styles.capacityText}>{vehicleCapacity[vehicle]}</Text>
       <View style={styles.routePreviewFooter}>
         <Text style={styles.quoteArrival}>
-          {pending
-            ? "Our team will confirm the price before payment."
-            : quote.expiresAt
-              ? `Valid until ${new Date(quote.expiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
-              : "Final price is confirmed by Newworld Cargo before payment."}
+          {loading
+            ? "Checking the selected vehicle and route."
+            : pending
+              ? "Our team will confirm the price before payment."
+              : quote?.expiresAt
+                ? `Valid until ${new Date(quote.expiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+                : "Final price is confirmed by Newworld Cargo before payment."}
         </Text>
       </View>
     </View>
@@ -795,11 +809,6 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
   });
 
-const vehicleLabels: Record<LocalDeliveryVehicle, string> = {
-  scooter: "Bike",
-  small_van: "Small van",
-  cargo_van: "Cargo van",
-};
 const vehicleCapacity: Record<LocalDeliveryVehicle, string> = {
   scooter: "Up to 8 kg",
   small_van: "Up to 50 kg",

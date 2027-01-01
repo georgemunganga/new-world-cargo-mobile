@@ -1,3 +1,4 @@
+import { vehicleLabels } from "../local-vehicle";
 import { localEstimateLabel } from "../local-estimate";
 import { localStopLabel } from "@/src/features/booking/local-stop-label";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
@@ -104,7 +105,11 @@ export function ShipmentTicket({
           </View>
           <View style={{ flex: 1, gap: 20 }}>
             <View>
-              <Text style={styles.label}>From</Text>
+              <Text style={styles.label}>
+                {local && draft.vehicle
+                  ? "Pickup · " + vehicleLabels[draft.vehicle]
+                  : "From"}
+              </Text>
               <Text style={styles.place}>{origin || "Add pickup"}</Text>
             </View>
             <View>

@@ -1,3 +1,4 @@
+import { useIsFocused } from "@react-navigation/native";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { PickupScheduleControl } from "@/src/features/booking/components/pickup-schedule-control";
 import {
@@ -19,6 +20,7 @@ export default function LocalDeliveryReviewScreen() {
   const styles = createThemedStyles_styles(nwcColors);
 
   const { localDraft, updateLocalDraft, setBookingStep } = useBookingDraft();
+  const focused = useIsFocused();
   const submission = useSubmitBooking();
   const issues = bookingIssues("local", localDraft);
   const detailsComplete = issues.length === 0;
@@ -26,7 +28,7 @@ export default function LocalDeliveryReviewScreen() {
     "local",
     localDraft,
     updateLocalDraft,
-    detailsComplete,
+    detailsComplete && focused,
   );
   const edit = (
     route:
