@@ -8,7 +8,7 @@ export function NwcWordmark({ style }: { style: StyleProp<ImageStyle> }) {
       accessibilityLabel="Newworld Cargo"
       source={artwork}
       resizeMode="contain"
-      style={[{ aspectRatio: 360 / 144 }, style]}
+      style={style}
     />
   );
 }

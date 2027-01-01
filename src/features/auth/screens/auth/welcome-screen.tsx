@@ -65,7 +65,8 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       alignItems: "flex-start",
     },
     logo: {
-      width: 166,
+      width: 168,
+      height: 67.2,
       tintColor: nwcColors.primary,
     },
     message: {

@@ -87,7 +87,8 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       alignItems: "center",
     },
     logo: {
-      width: 190,
+      width: 154,
+      height: 61.6,
       tintColor: nwcColors.foreground,
     },
     message: {
@@ -113,5 +114,5 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       lineHeight: 23,
       fontFamily: "Poppins_500Medium",
     },
-    continueButton: { minHeight: 44, width: "100%" },
+    continueButton: { minHeight: 48, width: "100%", marginBottom: 12 },
   });

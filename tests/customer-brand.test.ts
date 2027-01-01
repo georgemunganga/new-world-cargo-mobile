@@ -23,3 +23,19 @@ it.each([
   expect(source).toContain("<NwcWordmark ");
   expect(source).not.toContain("new-world-cargo-logo");
 });
+
+it("bounds each wordmark instead of inheriting the PNG height on Android", () => {
+  for (const [file, styleName] of [
+    ["bootstrap/RootLayout", "splashLogo"],
+    ["features/auth/screens/auth/welcome-screen", "logo"],
+    ["features/auth/screens/auth/permissions-screen", "logo"],
+    ["features/auth/components/auth-shell", "logo"],
+    ["features/home/components/customer-home-header", "wordmark"],
+  ]) {
+    const source = readFileSync("src/" + file + ".tsx", "utf8");
+    const style = source.match(new RegExp(styleName + ":\\s*\\{([^}]+)\\}"))?.[1] ?? "";
+    expect(style, file).toContain("width:");
+    expect(style, file).toContain("height:");
+    expect(style, file).toContain("tintColor:");
+  }
+});

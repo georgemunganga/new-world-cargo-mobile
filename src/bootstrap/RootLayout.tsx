@@ -126,6 +126,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     splashLogo: {
       width: "64%",
       maxWidth: 300,
+      height: 120,
       tintColor: nwcColors.brandNavy,
     },
   });

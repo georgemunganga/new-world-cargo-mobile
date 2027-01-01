@@ -172,7 +172,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       alignItems: "center",
       gap: 9,
     },
-    wordmark: { width: 152, tintColor: nwcColors.white },
+    wordmark: { width: 152, height: 60.8, tintColor: nwcColors.white },
     actions: { flexDirection: "row", alignItems: "center", gap: 6 },
     avatar: {
       width: 38,
