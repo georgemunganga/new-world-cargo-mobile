@@ -182,7 +182,7 @@ export function ParcelFields({
         );
       })}
       <View style={[s.row, divider]}>
-        <AppIcon name="text-align-left" size={21} color={colors.muted} />
+        <AppIcon name="format-align-left" size={21} color={colors.muted} />
         <TextInput
           accessibilityLabel="Parcel notes"
           placeholder="Add a note (optional)"
