@@ -8,6 +8,7 @@ import {
 
 export type RouteSearchScope = "local" | "intercity" | "import" | "custom";
 export type RouteSuggestion = {
+  distanceMeters?: number;
   cityDistrict?: string;
   id: string;
   label: string;

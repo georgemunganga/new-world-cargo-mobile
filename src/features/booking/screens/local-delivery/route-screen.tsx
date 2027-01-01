@@ -1,3 +1,6 @@
+import { DeliveryPayment } from "../../components/delivery-payment";
+import { VehicleArt } from "../../components/vehicle-art";
+import { Skeleton, SkeletonGroup } from "@/src/shared/ui/skeleton";
 import { useCustomerAuth } from "@/src/features/auth/state/customer-auth";
 import { validBookingContact } from "@/src/domain/booking/booking-validation";
 import { useIsFocused } from "@react-navigation/native";
@@ -515,40 +518,47 @@ export default function LocalDeliveryRouteScreen() {
                 { paddingBottom: Math.max(insets.bottom, 16) },
               ]}
             >
-              <PrimaryButton
-                label={
-                  invalidStop
-                    ? invalidStop === "from"
-                      ? "Change pickup"
-                      : "Change destination"
-                    : !localDraft.pickup
-                      ? "Choose pickup"
-                      : !localDraft.destination
-                        ? "Choose destination"
-                        : !routeReady
-                          ? "Change destination"
-                          : quote
-                            ? editingReview
-                              ? "Back to order"
-                              : "Delivery details"
-                            : quoteError
-                              ? "Retry price"
-                              : "Get price"
-                }
-                icon="arrow-right"
-                loading={quoteLoading}
-                disabled={quoteLoading}
-                onPress={() => {
-                  if (invalidStop || !routeReady) {
-                    setActiveTarget(
-                      invalidStop ?? (localDraft.pickup ? "to" : "from"),
-                    );
-                    setSnap("full");
-                    scroll.current?.scrollTo({ y: 0, animated: false });
-                  } else if (quote) continueBooking();
-                  else setQuoteRequestVersion((v) => v + 1);
-                }}
-              />
+              <View
+                style={{ flexDirection: "row", alignItems: "center", gap: 10 }}
+              >
+                <DeliveryPayment />
+                <View style={{ flex: 1 }}>
+                  <PrimaryButton
+                    label={
+                      invalidStop
+                        ? invalidStop === "from"
+                          ? "Change pickup"
+                          : "Change destination"
+                        : !localDraft.pickup
+                          ? "Choose pickup"
+                          : !localDraft.destination
+                            ? "Choose destination"
+                            : !routeReady
+                              ? "Change destination"
+                              : quote
+                                ? editingReview
+                                  ? "Back to order"
+                                  : "Delivery details"
+                                : quoteError
+                                  ? "Retry price"
+                                  : "Get price"
+                    }
+                    icon="arrow-right"
+                    loading={quoteLoading}
+                    disabled={quoteLoading}
+                    onPress={() => {
+                      if (invalidStop || !routeReady) {
+                        setActiveTarget(
+                          invalidStop ?? (localDraft.pickup ? "to" : "from"),
+                        );
+                        setSnap("full");
+                        scroll.current?.scrollTo({ y: 0, animated: false });
+                      } else if (quote) continueBooking();
+                      else setQuoteRequestVersion((v) => v + 1);
+                    }}
+                  />
+                </View>
+              </View>
             </View>
           )}
         </Animated.View>
@@ -571,7 +581,6 @@ function RoutePreview({
   const nwcColors = useNwcColors();
   const styles = createThemedStyles_styles(nwcColors);
 
-  if (!quote && !loading) return null;
   const pending =
     quote?.breakdown?.pricingStatus === "pending_operations_pricing";
   const estimate = quote && localEstimateLabel(quote);
@@ -583,33 +592,35 @@ function RoutePreview({
     : "";
   return (
     <View style={styles.routePreview}>
-      <View style={styles.routePreviewTop}>
-        <View style={styles.quoteIcon}>
-          <AppIcon
-            name={
-              vehicle === "scooter"
-                ? "bike-fast"
-                : vehicle === "small_van"
-                  ? "van-utility"
-                  : "truck-outline"
-            }
-            size={20}
-            color={nwcColors.primaryInk}
-          />
+      {(loading || quote) && (
+        <View style={styles.routePreviewTop}>
+          {loading ? (
+            <SkeletonGroup
+              label="Updating price"
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                flex: 1,
+              }}
+            >
+              <Skeleton style={{ height: 20, width: "36%", borderRadius: 9 }} />
+              <Skeleton style={{ height: 14, width: "32%", borderRadius: 7 }} />
+            </SkeletonGroup>
+          ) : (
+            <>
+              <Text accessibilityLiveRegion="polite" style={styles.quoteLabel}>
+                {pending
+                  ? (estimate ?? "Price pending")
+                  : quote?.formattedTotal}
+              </Text>
+              <Text style={styles.quoteMeta}>
+                {[distance, eta].filter(Boolean).join(" · ")}
+              </Text>
+            </>
+          )}
         </View>
-        <View style={styles.quoteCopy}>
-          <Text accessibilityLiveRegion="polite" style={styles.quoteLabel}>
-            {loading
-              ? "Updating price..."
-              : pending
-                ? (estimate ?? "Price pending")
-                : quote?.formattedTotal}
-          </Text>
-          <Text style={styles.quoteMeta}>
-            {[distance, eta].filter(Boolean).join(" · ")}
-          </Text>
-        </View>
-      </View>
+      )}
       <View style={styles.vehicleChoices}>
         {(["scooter", "small_van", "cargo_van"] as LocalDeliveryVehicle[]).map(
           (choice) => (
@@ -627,19 +638,7 @@ function RoutePreview({
                 minimumTouchTarget,
               ]}
             >
-              <AppIcon
-                name={
-                  choice === "scooter"
-                    ? "bike-fast"
-                    : choice === "small_van"
-                      ? "van-utility"
-                      : "truck-outline"
-                }
-                size={17}
-                color={
-                  vehicle === choice ? nwcColors.primaryInk : nwcColors.info
-                }
-              />
+              <VehicleArt vehicle={choice} />
               <Text
                 style={[
                   styles.vehicleName,
@@ -648,21 +647,17 @@ function RoutePreview({
               >
                 {vehicleLabels[choice]}
               </Text>
+              <Text
+                style={[
+                  styles.capacityText,
+                  vehicle === choice && styles.vehicleNameActive,
+                ]}
+              >
+                {vehicleCapacity[choice]}
+              </Text>
             </TouchableOpacity>
           ),
         )}
-      </View>
-      <Text style={styles.capacityText}>{vehicleCapacity[vehicle]}</Text>
-      <View style={styles.routePreviewFooter}>
-        <Text style={styles.quoteArrival}>
-          {loading
-            ? "Checking the selected vehicle and route."
-            : pending
-              ? "Our team will confirm the price before payment."
-              : quote?.expiresAt
-                ? `Valid until ${new Date(quote.expiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
-                : "Final price is confirmed by Newworld Cargo before payment."}
-        </Text>
       </View>
     </View>
   );
@@ -730,80 +725,59 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       fontFamily: "Poppins_500Medium",
       marginTop: 2,
     },
-    routePreview: {
-      gap: 8,
-      padding: 12,
-      borderRadius: 18,
-      borderWidth: 1,
-      borderColor: nwcColors.border,
-      backgroundColor: nwcColors.surfaceRaised,
-    },
-    routePreviewTop: { flexDirection: "row", alignItems: "center", gap: 9 },
-    quoteIcon: {
-      width: 38,
-      height: 38,
-      borderRadius: 20,
+    routePreview: { gap: 12 },
+    routePreviewTop: {
+      minHeight: 28,
+      flexDirection: "row",
       alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: nwcColors.primary,
+      justifyContent: "space-between",
+      flexWrap: "wrap",
+      gap: 6,
     },
-    quoteCopy: { flex: 1 },
     quoteLabel: {
+      fontSize: 18,
+      lineHeight: 25,
       color: nwcColors.foreground,
-      fontSize: 16,
-      lineHeight: 21,
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: "Poppins_700Bold",
     },
     quoteMeta: {
+      fontSize: 13,
+      lineHeight: 19,
       color: nwcColors.muted,
-      fontSize: 11,
-      lineHeight: 16,
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: "Poppins_500Medium",
     },
-    vehicleChoices: { flexDirection: "row", gap: 6 },
+    vehicleChoices: { flexDirection: "row", gap: 8 },
     vehicleChoice: {
       flex: 1,
-      minHeight: 55,
+      paddingTop: 6,
+      paddingBottom: 10,
+      paddingHorizontal: 4,
       borderRadius: 20,
-      borderWidth: 1,
-      borderColor: nwcColors.border,
-      backgroundColor: nwcColors.surfaceElevated,
+      borderWidth: 1.5,
+      borderColor: nwcColors.surfaceRaised,
+      backgroundColor: nwcColors.surfaceRaised,
       alignItems: "center",
       justifyContent: "center",
       gap: 2,
     },
     vehicleChoiceActive: {
       borderColor: nwcColors.primary,
-      backgroundColor: nwcColors.primary,
+      backgroundColor: nwcColors.surfaceAccent,
     },
     vehicleName: {
-      color: nwcColors.info,
-      fontSize: 10,
-      lineHeight: 14,
+      color: nwcColors.foreground,
       fontFamily: "Poppins_600SemiBold",
+      fontSize: 13,
+      lineHeight: 18,
+      textAlign: "center",
     },
-    vehicleNameActive: { color: nwcColors.primaryInk },
+    vehicleNameActive: { color: nwcColors.foreground },
     capacityText: {
-      color: nwcColors.muted,
       fontSize: 11,
       lineHeight: 15,
-      fontFamily: "Poppins_600SemiBold",
-    },
-    routePreviewFooter: {
-      paddingTop: 9,
-      borderTopWidth: 1,
-      borderTopColor: nwcColors.border,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      gap: 8,
-    },
-    quoteArrival: {
-      flex: 1,
-      color: nwcColors.info,
-      fontSize: 11,
-      lineHeight: 16,
-      fontFamily: "Poppins_700Bold",
+      color: nwcColors.muted,
+      fontFamily: "Poppins_500Medium",
+      textAlign: "center",
     },
     savedLine: { gap: 8 },
     savedTitle: {

@@ -31,7 +31,6 @@ export function LocalOrderEditor({
   onClose: () => void;
 }) {
   const colors = useNwcColors();
-  const insets = useSafeAreaInsets();
   const [patch, setPatch] = useState<Partial<LocalDeliveryDraft>>({});
   const updateLocalDraft = (next: Partial<LocalDeliveryDraft>) =>
     setPatch((prev) => ({ ...prev, ...next }));
@@ -43,23 +42,99 @@ export function LocalOrderEditor({
     (i) => issueField(i) === field,
   );
   const [attempted, setAttempted] = useState(false);
-  const close = () => {
-    Keyboard.dismiss();
-    onClose();
-  };
-  const { sheetStyle, panHandlers, snap, setSnap, keyboardOpen } =
-    useLocalRouteSheet(
-      true,
-      close,
-      "compact",
-      field === "instructions" ? 320 : field === "sender" ? 340 : 414,
-    );
   const title = {
     cargo: "What are you sending?",
     sender: "Sender",
     receiver: "Recipient",
     instructions: "Delivery instructions",
   }[field];
+  return (
+    <DeliverySheet
+      title={title}
+      height={field === "instructions" ? 320 : field === "sender" ? 340 : 414}
+      onClose={onClose}
+      footer={
+        <>
+          {" "}
+          {attempted && issue && (
+            <Text accessibilityRole="alert" style={{ color: colors.error }}>
+              {issue.message}
+            </Text>
+          )}
+          <PrimaryButton
+            label="Done"
+            onPress={() => {
+              if (issue) {
+                setAttempted(true);
+                return;
+              }
+              Keyboard.dismiss();
+              onSave(patch);
+            }}
+          />
+        </>
+      }
+    >
+      {field === "cargo" ? (
+        <CargoItemsForm
+          service="local"
+          items={items}
+          description={localDraft.cargoDescription}
+          photos={localDraft.cargoPhotos}
+          supportingDocument={localDraft.supportingDocument}
+          onChangeItems={(cargoItems) =>
+            updateLocalDraft({
+              cargoItems,
+              parcelCategory: cargoItems[0]?.name.trim()
+                ? "cargo_items"
+                : undefined,
+              parcelDescription: cargoItems[0]?.name,
+              quantity: cargoItems.reduce(
+                (sum, item) => sum + item.quantity,
+                0,
+              ),
+            })
+          }
+          onChangeDescription={(cargoDescription) =>
+            updateLocalDraft({ cargoDescription })
+          }
+          onChangePhotos={(cargoPhotos) => updateLocalDraft({ cargoPhotos })}
+          onChangeSupportingDocument={(supportingDocument) =>
+            updateLocalDraft({ supportingDocument })
+          }
+        />
+      ) : (
+        <LocalContactFields
+          field={field}
+          localDraft={localDraft}
+          updateLocalDraft={updateLocalDraft}
+        />
+      )}
+    </DeliverySheet>
+  );
+}
+
+export function DeliverySheet({
+  title,
+  height,
+  children,
+  footer,
+  onClose,
+}: {
+  title: string;
+  height: number;
+  children: React.ReactNode;
+  footer: React.ReactNode;
+  onClose: () => void;
+}) {
+  const colors = useNwcColors();
+  const insets = useSafeAreaInsets();
+  const close = () => {
+    Keyboard.dismiss();
+    onClose();
+  };
+  const { sheetStyle, panHandlers, snap, setSnap, keyboardOpen } =
+    useLocalRouteSheet(true, close, "compact", height);
   return (
     <Modal
       visible
@@ -143,43 +218,7 @@ export function LocalOrderEditor({
             >
               {title}
             </Text>
-            {field === "cargo" ? (
-              <CargoItemsForm
-                service="local"
-                items={items}
-                description={localDraft.cargoDescription}
-                photos={localDraft.cargoPhotos}
-                supportingDocument={localDraft.supportingDocument}
-                onChangeItems={(cargoItems) =>
-                  updateLocalDraft({
-                    cargoItems,
-                    parcelCategory: cargoItems[0]?.name.trim()
-                      ? "cargo_items"
-                      : undefined,
-                    parcelDescription: cargoItems[0]?.name,
-                    quantity: cargoItems.reduce(
-                      (sum, item) => sum + item.quantity,
-                      0,
-                    ),
-                  })
-                }
-                onChangeDescription={(cargoDescription) =>
-                  updateLocalDraft({ cargoDescription })
-                }
-                onChangePhotos={(cargoPhotos) =>
-                  updateLocalDraft({ cargoPhotos })
-                }
-                onChangeSupportingDocument={(supportingDocument) =>
-                  updateLocalDraft({ supportingDocument })
-                }
-              />
-            ) : (
-              <LocalContactFields
-                field={field}
-                localDraft={localDraft}
-                updateLocalDraft={updateLocalDraft}
-              />
-            )}
+            {children}
           </ScrollView>
           <View
             style={{
@@ -189,22 +228,7 @@ export function LocalOrderEditor({
               gap: 6,
             }}
           >
-            {attempted && issue && (
-              <Text accessibilityRole="alert" style={{ color: colors.error }}>
-                {issue.message}
-              </Text>
-            )}
-            <PrimaryButton
-              label="Done"
-              onPress={() => {
-                if (issue) {
-                  setAttempted(true);
-                  return;
-                }
-                Keyboard.dismiss();
-                onSave(patch);
-              }}
-            />
+            {footer}
           </View>
         </Animated.View>
       </View>

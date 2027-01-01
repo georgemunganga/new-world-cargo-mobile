@@ -8,6 +8,7 @@ const apiKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY?.trim() ?? "";
 const autocompleteUrl = "https://places.googleapis.com/v1/places:autocomplete";
 
 type GooglePrediction = {
+  distanceMeters?: number;
   placeId?: string;
   text?: { text?: string };
   structuredFormat?: {
@@ -70,6 +71,10 @@ export async function autocompleteGooglePlaces(
   };
 
   if (scope === "local" && localCity) {
+    body.origin = {
+      latitude: localCity.latitude,
+      longitude: localCity.longitude,
+    };
     body.locationRestriction = {
       circle: {
         center: {
@@ -87,7 +92,7 @@ export async function autocompleteGooglePlaces(
       "Content-Type": "application/json",
       "X-Goog-Api-Key": apiKey,
       "X-Goog-FieldMask":
-        "suggestions.placePrediction.placeId,suggestions.placePrediction.text.text,suggestions.placePrediction.structuredFormat,suggestions.placePrediction.types",
+        "suggestions.placePrediction.distanceMeters,suggestions.placePrediction.placeId,suggestions.placePrediction.text.text,suggestions.placePrediction.structuredFormat,suggestions.placePrediction.types",
     },
     body: JSON.stringify(body),
   });
@@ -111,6 +116,7 @@ export async function autocompleteGooglePlaces(
       {
         id: `google-${placePrediction.placeId}`,
         placeId: placePrediction.placeId,
+        distanceMeters: placePrediction.distanceMeters,
         label,
         detail,
         city: label,

@@ -1,3 +1,7 @@
+import { VehicleArt } from "../../components/vehicle-art";
+import { DeliveryPayment } from "../../components/delivery-payment";
+import { SkeletonGroup, Skeleton } from "@/src/shared/ui/skeleton";
+import { Image } from "react-native";
 import { useState, type ComponentProps } from "react";
 import { useIsFocused } from "@react-navigation/native";
 import {
@@ -117,15 +121,25 @@ export default function LocalDeliveryReviewScreen() {
       onPress={press}
       style={styles.row}
     >
-      <View
-        style={[styles.icon, accent && { backgroundColor: colors.primary }]}
-      >
-        <AppIcon
-          name={icon}
-          size={20}
-          color={accent ? colors.primaryInk : colors.foreground}
+      {label === "Vehicle" && localDraft.vehicle ? (
+        <VehicleArt small vehicle={localDraft.vehicle} />
+      ) : label === "Parcel" ? (
+        <Image
+          source={require("@/assets/images/services/cargo-parcel-transparent.png")}
+          resizeMode="contain"
+          style={{ width: 46, height: 38 }}
         />
-      </View>
+      ) : (
+        <View
+          style={[styles.icon, accent && { backgroundColor: colors.primary }]}
+        >
+          <AppIcon
+            name={icon}
+            size={20}
+            color={accent ? colors.primaryInk : colors.foreground}
+          />
+        </View>
+      )}
       <View style={{ flex: 1 }}>
         <Text style={styles.label}>{label}</Text>
         <Text style={styles.value} numberOfLines={2}>
@@ -255,22 +269,33 @@ export default function LocalDeliveryReviewScreen() {
         )}
         <View style={styles.priceLine}>
           <Text style={styles.note}>
-            {manual ? "Final price before payment" : "Delivery price"}
+            {manual ? "Pay when invoiced" : "Delivery price"}
           </Text>
-          <Text accessibilityLiveRegion="polite" style={styles.amount}>
-            {amount}
-          </Text>
+          {pricing.loading ? (
+            <SkeletonGroup label="Updating price">
+              <Skeleton style={{ height: 20, width: 100, borderRadius: 9 }} />
+            </SkeletonGroup>
+          ) : (
+            <Text accessibilityLiveRegion="polite" style={styles.amount}>
+              {amount}
+            </Text>
+          )}
         </View>
-        <PrimaryButton
-          label={action}
-          disabled={
-            submitting ||
-            missing === "schedule" ||
-            (!missing && pricing.loading)
-          }
-          loading={submitting}
-          onPress={handleAction}
-        />
+        <View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>
+          <DeliveryPayment disabled={submitting} />
+          <View style={{ flex: 1 }}>
+            <PrimaryButton
+              label={action}
+              disabled={
+                submitting ||
+                missing === "schedule" ||
+                (!missing && pricing.loading)
+              }
+              loading={submitting}
+              onPress={handleAction}
+            />
+          </View>
+        </View>
       </View>
       {editor && (
         <LocalOrderEditor

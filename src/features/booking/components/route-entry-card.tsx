@@ -1,6 +1,10 @@
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
-import { ListSkeleton } from "@/src/shared/ui/skeleton";
+import {
+  ListSkeleton,
+  Skeleton,
+  SkeletonGroup,
+} from "@/src/shared/ui/skeleton";
 import { useMobileInputStyles } from "@/src/features/forms/mobile-input";
 import {
   cityForPoint,
@@ -341,11 +345,43 @@ export function RouteEntryCard({
             {results.map((suggestion) => (
               <SuggestionRow
                 key={suggestion.id}
+                query={query}
                 suggestion={suggestion}
                 onPress={() => select(suggestion)}
               />
             ))}
-            {searching && <ListSkeleton count={2} />}
+            {searching && !results.length && (
+              <SkeletonGroup label="Searching places" style={{ gap: 0 }}>
+                {[0, 1].map((i) => (
+                  <View key={i} style={styles.suggestionRow}>
+                    <Skeleton
+                      style={{
+                        width: 18,
+                        height: 18,
+                        borderRadius: 9,
+                        marginHorizontal: 7,
+                      }}
+                    />
+                    <View style={[styles.suggestionCopy, { gap: 6 }]}>
+                      <Skeleton
+                        style={{
+                          height: 13,
+                          width: i ? "62%" : "81%",
+                          borderRadius: 8,
+                        }}
+                      />
+                      <Skeleton
+                        style={{
+                          height: 10,
+                          width: i ? "44%" : "54%",
+                          borderRadius: 6,
+                        }}
+                      />
+                    </View>
+                  </View>
+                ))}
+              </SkeletonGroup>
+            )}
             {!searching &&
             (searchError || (!results.length && query.trim())) ? (
               <Text
@@ -596,15 +632,28 @@ function RouteField({
 }
 
 function SuggestionRow({
+  query = "",
   suggestion,
   onPress,
 }: {
+  query?: string;
   suggestion: RouteSuggestion;
   onPress: () => void;
 }) {
   const nwcColors = useNwcColors();
   const styles = createThemedStyles_styles(nwcColors);
 
+  const match = query.trim();
+  const start = match
+    ? suggestion.label.toLowerCase().indexOf(match.toLowerCase())
+    : -1;
+  const meters = suggestion.distanceMeters;
+  const distance =
+    typeof meters === "number" && Number.isFinite(meters) && meters >= 0
+      ? meters < 1000
+        ? Math.round(meters) + " m"
+        : (meters / 1000).toFixed(1) + " km"
+      : undefined;
   const icon: AppIconName =
     suggestion.kind === "branch"
       ? "storefront-outline"
@@ -624,19 +673,34 @@ function SuggestionRow({
       accessibilityHint={suggestion.detail}
       onPress={onPress}
       activeOpacity={0.72}
-      style={[styles.suggestionRow, minimumTouchTarget]}
+      style={[minimumTouchTarget, styles.suggestionRow]}
     >
       <View style={styles.suggestionIcon}>
         <AppIcon name={icon} size={17} color={nwcColors.foreground} />
       </View>
       <View style={styles.suggestionCopy}>
         <Text numberOfLines={1} style={styles.suggestionTitle}>
-          {suggestion.label}
+          {start < 0 ? (
+            suggestion.label
+          ) : (
+            <>
+              {suggestion.label.slice(0, start)}
+              <Text
+                style={{ color: nwcColors.info, fontFamily: "Poppins_700Bold" }}
+              >
+                {suggestion.label.slice(start, start + match.length)}
+              </Text>
+              {suggestion.label.slice(start + match.length)}
+            </>
+          )}
         </Text>
-        <Text numberOfLines={1} style={styles.suggestionDetail}>
-          {suggestion.detail}
-        </Text>
+        {!!suggestion.detail && suggestion.detail !== suggestion.label && (
+          <Text numberOfLines={2} style={styles.suggestionDetail}>
+            {suggestion.detail}
+          </Text>
+        )}
       </View>
+      {distance && <Text style={styles.suggestionDetail}>{distance}</Text>}
     </TouchableOpacity>
   );
 }
@@ -768,34 +832,35 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       elevation: 2,
     },
     suggestionRow: {
-      minHeight: 55,
-      paddingHorizontal: 12,
+      minHeight: 66,
+      paddingHorizontal: 5,
+      paddingVertical: 11,
       flexDirection: "row",
       alignItems: "center",
-      gap: 9,
-      borderBottomWidth: 1,
+      gap: 12,
+      borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: nwcColors.border,
     },
     suggestionIcon: {
-      height: 33,
-      width: 33,
-      borderRadius: 11,
+      width: 32,
+      height: 32,
+      borderRadius: 16,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: nwcColors.surfaceRaised,
     },
-    suggestionCopy: { flex: 1, gap: 1 },
+    suggestionCopy: { flex: 1, gap: 3 },
     suggestionTitle: {
       color: nwcColors.foreground,
-      fontSize: 13,
-      lineHeight: 18,
-      fontFamily: "Poppins_600SemiBold",
+      fontSize: 14,
+      lineHeight: 20,
+      fontFamily: "Poppins_500Medium",
     },
     suggestionDetail: {
       color: nwcColors.muted,
-      fontSize: 11,
-      lineHeight: 15,
-      fontFamily: "Poppins_500Medium",
+      fontSize: 12,
+      lineHeight: 17,
+      fontFamily: "Poppins_400Regular",
     },
     emptySuggestion: {
       minHeight: 56,
