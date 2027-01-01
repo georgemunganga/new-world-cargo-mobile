@@ -16,9 +16,9 @@ describe("configured route suggestions", () => {
     const routes = await import("../src/infrastructure/maps/route-autocomplete");
     await routes.loadRouteReferenceData();
     expect(routes.searchRouteSuggestions("local", "", { city: "Lusaka", latitude: -15.4, longitude: 28.3 }).map((p) => p.branchId)).toEqual(["1"]);
-    expect(routes.searchRouteSuggestions("local", "", { city: "Kitwe", latitude: -12.8, longitude: 28.2 }).map((p) => p.branchId)).toEqual(["2"]);
+    expect(routes.searchRouteSuggestions("local", "", { city: "Kitwe", latitude: -12.8, longitude: 28.2 }).map((p) => p.branchId)).toEqual([]);
     expect(routes.searchRouteSuggestions("local", "")).toEqual([]);
-    expect(routes.searchRouteSuggestions("local", "kitwe")[0].branchId).toBe("2");
+    expect(routes.searchRouteSuggestions("local", "kitwe")).toEqual([]);
     expect(routes.searchRouteSuggestions("local", "china")).toEqual([]);
   });
   it("offers configured domestic branches for intercity routes", async () => {

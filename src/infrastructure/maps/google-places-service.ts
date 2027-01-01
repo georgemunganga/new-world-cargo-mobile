@@ -1,4 +1,8 @@
-import type { LocalCity } from "@/src/domain/navigation/local-city";
+import {
+  LUSAKA_CENTRE,
+  LOCAL_RADIUS_METRES,
+  type LocalCity,
+} from "@/src/domain/navigation/local-city";
 import type {
   RouteSearchScope,
   RouteSuggestion,
@@ -70,19 +74,14 @@ export async function autocompleteGooglePlaces(
       .map((code) => code.toLowerCase()),
   };
 
-  if (scope === "local" && localCity) {
-    body.origin = {
-      latitude: localCity.latitude,
-      longitude: localCity.longitude,
-    };
+  if (scope === "local") {
+    if (localCity)
+      body.origin = {
+        latitude: localCity.latitude,
+        longitude: localCity.longitude,
+      };
     body.locationRestriction = {
-      circle: {
-        center: {
-          latitude: localCity.latitude,
-          longitude: localCity.longitude,
-        },
-        radius: 50000,
-      },
+      circle: { center: LUSAKA_CENTRE, radius: LOCAL_RADIUS_METRES },
     };
   }
 

@@ -28,10 +28,10 @@ beforeEach(() => {
 });
 const pickup = { city: "Lusaka", latitude: -15.4, longitude: 28.3 };
 const destination = { ...pickup, latitude: -15.37 };
-it("quotes only distinct same-city points without requiring device coordinates", () => {
+it("quotes only distinct points in the local zone without requiring device coordinates", () => {
   expect(validLocalRoute(pickup, destination)).toBe(true);
   expect(validLocalRoute(pickup, pickup)).toBe(false);
-  expect(validLocalRoute(pickup, { ...destination, city: "Kitwe" })).toBe(
+  expect(validLocalRoute(pickup, { city: "Kitwe", latitude: -12.8, longitude: 28.2 })).toBe(
     false,
   );
   expect(validLocalRoute(pickup, undefined)).toBe(false);

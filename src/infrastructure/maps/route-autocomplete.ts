@@ -56,7 +56,7 @@ type PortalReferenceData = {
 };
 
 const guardCopy: Record<RouteSearchScope, string> = {
-  local: "Choose pickup and destination within your current city.",
+  local: "Choose pickup and destination within 50 km of central Lusaka.",
   intercity: "Choose any pickup and delivery address within Zambia.",
   import:
     "International Imports only supports selected supplier cities, ports, airports, and receiving branches returned by Newworld Cargo.",

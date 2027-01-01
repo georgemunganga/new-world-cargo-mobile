@@ -9,6 +9,7 @@ import { useMobileInputStyles } from "@/src/features/forms/mobile-input";
 import {
   cityForPoint,
   isInLocalCity,
+  LOCAL_AREA_MESSAGE,
   type LocalCity,
 } from "@/src/domain/navigation/local-city";
 import { useEffect, useRef, useState } from "react";
@@ -186,11 +187,7 @@ export function RouteEntryCard({
         scope === "local" &&
         !isInLocalCity(resolved, localCity ?? cityForPoint(resolved))
       )
-        throw new Error(
-          localCity
-            ? `Choose a location within ${localCity.city}. Use City-to-City for another city.`
-            : "Choose a Zambian address with a city and map coordinates.",
-        );
+        throw new Error(LOCAL_AREA_MESSAGE);
       if (
         scope === "intercity" &&
         resolved.countryCode !== "ZM" &&

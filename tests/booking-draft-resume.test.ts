@@ -28,11 +28,16 @@ describe("authoritative draft restoration",()=>{
     expect(actual?.draft).not.toHaveProperty("pickup");
     expect(actual?.draft).not.toHaveProperty("cargoItems");
   });
+  it("returns outside-zone local routes to address selection",()=>{
+    const actual=restoreBookingDraft(summary("local",{service:"local",step:"review",pickup:point,destination:{...point,detail:"Other",latitude:-12.81},vehicle:"scooter",schedule:"as_soon_as_possible",cargoItems:completeCargo}));
+    expect(actual?.href).toBe("/local-delivery/route");
+  });
   it("restores actual local data, discards old quote and computes next incomplete step",()=>{
-    const actual=restoreBookingDraft(summary("local",{service:"local",step:"review",pickup:point,destination:{...point,detail:"Other",latitude:-12.81},vehicle:"scooter",schedule:"as_soon_as_possible",
+    const lusaka={...point,city:"Lusaka",latitude:-15.4,longitude:28.3};
+    const actual=restoreBookingDraft(summary("local",{service:"local",step:"review",pickup:lusaka,destination:{...lusaka,detail:"Other",latitude:-15.41},vehicle:"scooter",schedule:"as_soon_as_possible",
       cargoItems:[],quote:{source:"server",total:999}}));
     expect(actual?.href).toBe("/local-delivery/parcel");
-    expect(actual?.draft).toMatchObject({pickup:point,step:"parcel",cargoItems:[]});
+    expect(actual?.draft).toMatchObject({pickup:lusaka,step:"parcel",cargoItems:[]});
     expect(actual?.draft).not.toHaveProperty("quote");
     expect(restoreBookingDraft(summary("local",{service:"local",pickup:point,destination:{...point,detail:"Other",latitude:-12.81},vehicle:"scooter",schedule:"as_soon_as_possible",cargoItems:completeCargo,sender:contact,receiver:contact}))?.href).toBe("/local-delivery/review");
   });

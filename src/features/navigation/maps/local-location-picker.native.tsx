@@ -13,7 +13,7 @@ import {
   locationService,
   type DeviceLocation,
 } from "@/src/infrastructure/device/location-service";
-import { isInLocalCity } from "@/src/domain/navigation/local-city";
+import { isInLocalCity, LOCAL_AREA_MESSAGE } from "@/src/domain/navigation/local-city";
 
 import type { Address } from "@/src/domain/cargo";
 import type { LocalLocationPickerProps } from "@/src/features/navigation/maps/local-location-picker";
@@ -103,9 +103,7 @@ function ConfiguredLocalLocationPicker({
           if (!active || moving.current || version !== requestVersion.current)
             return;
           if (restrictToCity && !isInLocalCity(next, city))
-            throw new Error(
-              `This pin is identified as ${next.cityDistrict || next.city}. Move it into ${city.city} for local delivery.`,
-            );
+            throw new Error(LOCAL_AREA_MESSAGE);
           setAddress(next);
         })
         .catch((err) => {

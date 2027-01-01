@@ -15,6 +15,9 @@ import { LocalLocationPicker } from "@/src/features/navigation/maps/local-locati
 import {
   cityForPoint,
   isInLocalCity,
+  inLocalArea,
+  LOCAL_AREA_MESSAGE,
+  LUSAKA_CENTRE,
   type LocalCity,
 } from "@/src/domain/navigation/local-city";
 import { locationService } from "@/src/infrastructure/device/location-service";
@@ -52,6 +55,8 @@ import { routeSuggestionToAddress } from "@/src/infrastructure/maps/route-autoco
 import { useBookingDraft } from "@/src/features/booking/state/booking-draft";
 import { useAddressBook } from "@/src/features/account/hooks/use-address-book";
 import type { BookingQuote, LocalDeliveryVehicle } from "@/src/domain/cargo";
+
+const defaultMapCity = { ...LUSAKA_CENTRE, city: "Lusaka" };
 
 export default function LocalDeliveryRouteScreen() {
   const nwcColors = useNwcColors();
@@ -106,12 +111,12 @@ export default function LocalDeliveryRouteScreen() {
       .getCurrentAddress()
       .then((address) => {
         if (!active) return;
-        setLocalCity({
-          city: address.city,
-          cityDistrict: address.cityDistrict,
-          latitude: address.latitude,
-          longitude: address.longitude,
-        });
+        if (!inLocalArea(address)) {
+          setLocalCity(undefined);
+          setLocationError(LOCAL_AREA_MESSAGE);
+          return;
+        }
+        setLocalCity(cityForPoint(address));
         const { localDraft: draft, updateLocalDraft: update } =
           currentDraft.current;
         if (!draft.pickup && !draft.destination)
@@ -172,7 +177,9 @@ export default function LocalDeliveryRouteScreen() {
     let active = true;
     if (!focused) return;
     const { localDraft, updateLocalDraft } = currentDraft.current;
-    setInvalidStop(undefined);
+    setInvalidStop(
+      localDraft.pickup && !inLocalArea(localDraft.pickup) ? "from" : undefined,
+    );
     if (!routeReady) {
       setQuoteError("");
       setQuoteLoading(false);
@@ -250,11 +257,7 @@ export default function LocalDeliveryRouteScreen() {
         localDraft.pickup &&
         !isInLocalCity(address, localCity))
     ) {
-      toast.error(
-        localCity
-          ? `Choose a saved place within ${localCity.city}.`
-          : "Search for a pickup address with a city first.",
-      );
+      toast.error(LOCAL_AREA_MESSAGE);
       return;
     }
     setQuoteRequestVersion((v) => v + 1);
@@ -287,10 +290,6 @@ export default function LocalDeliveryRouteScreen() {
     router.push("/local-delivery/review" as Href);
   };
   const openPinAdjustment = (target: "pickup" | "destination") => {
-    if (!localCity) {
-      toast.error("Search for a pickup address with a city first.");
-      return;
-    }
     setAdjustingTarget(target);
   };
   const isEditing = Boolean(activeTarget);
@@ -301,24 +300,27 @@ export default function LocalDeliveryRouteScreen() {
     localDraft.pickup.longitude === localDraft.destination.longitude
       ? "Choose different pickup and delivery points."
       : "") ||
+    (!localDraft.pickup && locationError === LOCAL_AREA_MESSAGE
+      ? LOCAL_AREA_MESSAGE
+      : "") ||
     (!localCity && locating ? "Finding your location..." : "") ||
-    (localCity &&
-    [localDraft.pickup, localDraft.destination].some(
-      (point) => point && !isInLocalCity(point, localCity),
+    ([localDraft.pickup, localDraft.destination].some(
+      (point) => point && !inLocalArea(point),
     )
-      ? `Select map locations within ${localCity.city} for pickup and delivery.`
+      ? LOCAL_AREA_MESSAGE
       : "") ||
     quoteError ||
     "";
 
   return (
     <Screen>
-      {adjustingTarget && localCity ? (
+      {adjustingTarget ? (
         <LocalLocationPicker
-          city={localCity}
+          city={localCity ?? defaultMapCity}
           startAtCurrentLocation={
             !localDraft[adjustingTarget] &&
             !locationError &&
+            !!deviceCity &&
             deviceCity === localCity
           }
           target={adjustingTarget}
