@@ -52,7 +52,7 @@ export default function HomeScreen() {
   const alerts = useCustomerQuery(customerQueries.notifications);
   const invoices = useCustomerQuery(customerQueries.invoices);
   const bookings = useCurrentOrders();
-  const preview = currentOrderPreview(bookings.data ?? []);
+  const preview = currentOrderPreview(bookings.data, bookings.isStale);
   const single = preview.single;
   const detail = useCustomerShipment(
     single?.id.startsWith("booking-") ? single.id : undefined,
@@ -182,31 +182,33 @@ export default function HomeScreen() {
               </TouchableOpacity>
             </Card>
           ) : null}
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel="Start a new cargo booking"
-            accessibilityHint="Choose a delivery service and add your route"
-            onPress={() => router.push("/send" as Href)}
-            activeOpacity={0.78}
-            style={styles.sendCard}
-          >
-            <View style={styles.sendIcon}>
-              <AppIcon
-                name="arrow-top-right"
-                size={22}
-                color={nwcColors.primaryInk}
-              />
-            </View>
-            <View style={styles.sendCopy}>
-              <Text style={styles.sendTitle}>Send cargo</Text>
-              <Text style={styles.sendDetail}>
-                Choose a service and set your route.
-              </Text>
-            </View>
-            <View style={styles.sendArrow}>
-              <AppIcon name="arrow-right" size={20} color={nwcColors.white} />
-            </View>
-          </TouchableOpacity>
+          {preview.showSendBanner && (
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Start a new cargo booking"
+              accessibilityHint="Choose a delivery service and add your route"
+              onPress={() => router.push("/send" as Href)}
+              activeOpacity={0.78}
+              style={styles.sendCard}
+            >
+              <View style={styles.sendIcon}>
+                <AppIcon
+                  name="arrow-top-right"
+                  size={22}
+                  color={nwcColors.primaryInk}
+                />
+              </View>
+              <View style={styles.sendCopy}>
+                <Text style={styles.sendTitle}>Send cargo</Text>
+                <Text style={styles.sendDetail}>
+                  Choose a service and set your route.
+                </Text>
+              </View>
+              <View style={styles.sendArrow}>
+                <AppIcon name="arrow-right" size={20} color={nwcColors.white} />
+              </View>
+            </TouchableOpacity>
+          )}
           {resolving ? (
             <ListSkeleton count={1} />
           ) : activeShipment ? (
