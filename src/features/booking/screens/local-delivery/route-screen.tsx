@@ -1,3 +1,4 @@
+import { localEstimateLabel } from "../../local-estimate";
 import { localStopLabel } from "@/src/features/booking/local-stop-label";
 import { MobileApiError } from "@/src/infrastructure/api/errors";
 import { bookingRouteReady } from "@/src/domain/booking/booking-validation";
@@ -512,7 +513,7 @@ export default function LocalDeliveryRouteScreen() {
                           : quote
                             ? editingReview
                               ? "Back to review"
-                              : "Continue to parcel"
+                              : "Delivery details"
                             : quoteError
                               ? "Retry price"
                               : "Get price"
@@ -554,6 +555,7 @@ function RoutePreview({
   if (!quote) return null;
   const pending =
     quote.breakdown?.pricingStatus === "pending_operations_pricing";
+  const estimate = localEstimateLabel(quote);
   const distance = quote.distanceKm
     ? `${quote.distanceKm} km`
     : "Distance pending";
@@ -578,7 +580,7 @@ function RoutePreview({
         </View>
         <View style={styles.quoteCopy}>
           <Text accessibilityLiveRegion="polite" style={styles.quoteLabel}>
-            {pending ? "Price pending" : quote.formattedTotal}
+            {pending ? (estimate ?? "Price pending") : quote.formattedTotal}
           </Text>
           <Text style={styles.quoteMeta}>
             {[distance, eta].filter(Boolean).join(" · ")}

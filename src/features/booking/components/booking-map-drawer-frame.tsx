@@ -56,8 +56,6 @@ function LocalDeliveryForm({
   pickup,
   destination,
   routeReady,
-  stepLabel,
-  stepPosition,
   title,
   detail,
   children,
@@ -111,7 +109,7 @@ function LocalDeliveryForm({
             }}
           >
             <PrimaryButton
-              label={`Resume ${stepLabel.toLowerCase()}`}
+              label="Resume delivery"
               onPress={() => setSnap("full")}
             />
           </View>
@@ -173,14 +171,13 @@ function LocalDeliveryForm({
             }}
           >
             <View style={{ gap: 4 }}>
-              <Text style={styles.stepPosition}>{stepPosition}</Text>
               <Text
                 accessibilityRole="header"
                 style={[styles.title, { fontSize: 24, lineHeight: 31 }]}
               >
                 {title}
               </Text>
-              <Text style={styles.detail}>{detail}</Text>
+              {detail ? <Text style={styles.detail}>{detail}</Text> : null}
             </View>
             {children}
           </ScrollView>

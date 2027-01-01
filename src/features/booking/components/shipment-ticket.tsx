@@ -1,3 +1,4 @@
+import { localEstimateLabel } from "../local-estimate";
 import { localStopLabel } from "@/src/features/booking/local-stop-label";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
@@ -247,7 +248,9 @@ export function ShipmentCharges({
   ) {
     return (
       <View style={styles.charges}>
-        <Text style={styles.chargesTitle}>Price pending</Text>
+        <Text style={styles.chargesTitle}>
+          {localEstimateLabel(quote) ?? "Price pending"}
+        </Text>
         <Text style={styles.note}>
           Our team will confirm the price before payment.
         </Text>
