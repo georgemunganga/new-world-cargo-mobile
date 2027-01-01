@@ -36,6 +36,7 @@ type Props = {
   operatorPosition?: {latitude:number;longitude:number};
   height?: number;
   fill?: boolean;
+  bottomInset?: number;
   style?: StyleProp<ViewStyle>;
   onZoomChange?: (zoom: number) => void;
 };
@@ -50,6 +51,7 @@ export function CustomerMap({
   operatorPosition,
   height = 328,
   fill = false,
+  bottomInset,
   style,
   onZoomChange,
 }: Props) {
@@ -97,6 +99,7 @@ export function CustomerMap({
       routeMode={profile.routeStyle === "international" ? "direct" : "road"}
       height={height}
       fill={fill}
+      bottomInset={bottomInset}
       style={style as object}
       onZoomChange={onZoomChange}
     />

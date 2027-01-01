@@ -53,37 +53,41 @@ export function ShipmentTicket({
       : undefined;
   return (
     <View style={styles.ticket}>
-      <View style={styles.top}>
-        <View style={styles.brand}>
-          <AppIcon
-            name="package-variant-closed"
-            size={26}
-            color={nwcColors.primary}
-          />
-          <Text style={styles.brandName}>NEWWORLD CARGO</Text>
+      {(!local || reference || !onEditRoute) && (
+        <View style={styles.top}>
+          <View style={styles.brand}>
+            <AppIcon
+              name="package-variant-closed"
+              size={26}
+              color={nwcColors.primary}
+            />
+            <Text style={styles.brandName}>NEWWORLD CARGO</Text>
+          </View>
+          <Text style={styles.service}>
+            {local
+              ? "Local delivery"
+              : international
+                ? "International shipment"
+                : "City-to-City"}
+          </Text>
         </View>
-        <Text style={styles.service}>
-          {local
-            ? "Local delivery"
-            : international
-              ? "International shipment"
-              : "City-to-City"}
-        </Text>
-      </View>
+      )}
       <View style={styles.body}>
-        <View style={styles.referenceRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.label}>
-              {reference ? "Shipment reference" : "Shipment summary"}
-            </Text>
-            <Text selectable style={styles.reference}>
-              {reference || "Booking preview"}
-            </Text>
+        {(!local || reference || !onEditRoute) && (
+          <View style={styles.referenceRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.label}>
+                {reference ? "Shipment reference" : "Shipment summary"}
+              </Text>
+              <Text selectable style={styles.reference}>
+                {reference || "Booking preview"}
+              </Text>
+            </View>
+            <View style={styles.chip}>
+              <Text style={styles.chipText}>{status}</Text>
+            </View>
           </View>
-          <View style={styles.chip}>
-            <Text style={styles.chipText}>{status}</Text>
-          </View>
-        </View>
+        )}
         <TouchableOpacity
           disabled={!onEditRoute}
           onPress={onEditRoute}
@@ -235,6 +239,20 @@ export function ShipmentCharges({
   const nwcColors = useNwcColors();
   const styles = createThemedStyles_styles(nwcColors);
 
+  if (
+    !loading &&
+    !error &&
+    quote?.breakdown?.pricingStatus === "pending_operations_pricing"
+  ) {
+    return (
+      <View style={styles.charges}>
+        <Text style={styles.chargesTitle}>Price pending</Text>
+        <Text style={styles.note}>
+          Our team will confirm the price before payment.
+        </Text>
+      </View>
+    );
+  }
   if (loading)
     return (
       <View style={styles.charges}>
@@ -269,7 +287,7 @@ export function ShipmentCharges({
           accessibilityRole={error ? "alert" : undefined}
           style={styles.note}
         >
-          {"Price will be available after booking is confirmed."}
+          {error || "Price will be available after booking is confirmed."}
         </Text>
       )}
     </View>

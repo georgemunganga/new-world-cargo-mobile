@@ -72,6 +72,7 @@ function ConfiguredNativeMapSurface({
   routeMode = "road",
   height = 328,
   fill = false,
+  bottomInset,
   style,
   onZoomChange,
 }: NativeMapSurfaceProps) {
@@ -134,7 +135,7 @@ function ConfiguredNativeMapSurface({
   );
   const selectionKey = coordinates
     .map((point) => `${point.latitude}:${point.longitude}`)
-    .join("|");
+    .join("|") + (bottomInset == null ? "" : ":" + Math.round(bottomInset));
   const lastFramedSelection = useRef("");
   const visibleOffices = origin || destination ? [] : overviewPoints;
   const [routeCoordinates, setRouteCoordinates] =
@@ -335,7 +336,7 @@ function ConfiguredNativeMapSurface({
       onLayout={(event) => setViewport(event.nativeEvent.layout)}
       style={[
         styles.wrap,
-        fill ? [styles.fill, { bottom: "57%" }] : { height },
+        fill ? [styles.fill, { bottom: bottomInset == null ? "57%" : 0 }] : { height },
         style,
       ]}
     >
@@ -348,6 +349,7 @@ function ConfiguredNativeMapSurface({
           }}
           ref={map}
           provider={PROVIDER_GOOGLE}
+          mapPadding={bottomInset == null ? undefined : { top: 0, right: 0, bottom: Math.min(Math.round(bottomInset), Math.max(0, Math.floor(viewport.height)-160)), left: 0 }}
           customMapStyle={brandMapStyle}
           style={StyleSheet.absoluteFill}
           initialRegion={international ? undefined : region}
@@ -469,8 +471,8 @@ function ConfiguredNativeMapSurface({
           <MapButton label="Fit route" icon="crosshairs-gps" onPress={fitMap} />
         </View>
       ) : null}
-      {showControls ? (
-        <View pointerEvents="none" style={styles.hint}>
+      {showControls && (bottomInset == null || roadRouteUnavailable) ? (
+        <View pointerEvents="none" style={[styles.hint, bottomInset != null && {bottom:bottomInset+8}]}>
           <AppIcon name="gesture-pinch" size={15} color={nwcColors.info} />
           <Text style={styles.hintText}>
             {roadRouteUnavailable

@@ -10,6 +10,7 @@ export function LocalDeliveryMapBackdrop({
   destinationPinPosition = "initial",
   adjustingTarget,
   routeReady = false,
+  bottomInset,
 }: {
   pickup?: Address;
   destination?: Address;
@@ -17,10 +18,12 @@ export function LocalDeliveryMapBackdrop({
   destinationPinPosition?: PickupPinPosition;
   adjustingTarget?: "pickup" | "destination" | null;
   routeReady?: boolean;
+  bottomInset?: number;
 }) {
   return (
     <CustomerMap
       fill
+      bottomInset={bottomInset}
       mode={routeReady ? "route-preview" : "location-picker"}
       deliveryService="local"
       pickup={pickup}

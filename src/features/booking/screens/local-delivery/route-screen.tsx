@@ -127,7 +127,7 @@ export default function LocalDeliveryRouteScreen() {
   };
   const [contentHeight, setContentHeight] = useState(0);
   const [footerHeight, setFooterHeight] = useState(0);
-  const { snap, setSnap, sheetStyle, panHandlers, keyboardOpen } =
+  const { snap, setSnap, sheetStyle, panHandlers, keyboardOpen, mapInset } =
     useLocalRouteSheet(
       !!activeTarget,
       closeEditor,
@@ -302,6 +302,7 @@ export default function LocalDeliveryRouteScreen() {
           pickup={localDraft.pickup}
           destination={localDraft.destination}
           adjustingTarget={adjustingTarget}
+          bottomInset={mapInset}
           routeReady={routeReady}
         />
         <View style={styles.topBar}>
@@ -375,7 +376,9 @@ export default function LocalDeliveryRouteScreen() {
               },
             ]}
           >
-            {!isEditing && <Text style={styles.title}>Local delivery</Text>}
+            {!isEditing && !quote && (
+              <Text style={styles.title}>Local delivery</Text>
+            )}
             {!isEditing && !!sheetDetail && (
               <Text accessibilityLiveRegion="polite" style={styles.detail}>
                 {sheetDetail}
@@ -524,6 +527,8 @@ function RoutePreview({
   const styles = createThemedStyles_styles(nwcColors);
 
   if (!quote) return null;
+  const pending =
+    quote.breakdown?.pricingStatus === "pending_operations_pricing";
   const distance = quote.distanceKm
     ? `${quote.distanceKm} km`
     : "Distance pending";
@@ -549,14 +554,13 @@ function RoutePreview({
           />
         </View>
         <View style={styles.quoteCopy}>
-          <Text style={styles.quoteLabel}>Delivery estimate</Text>
+          <Text accessibilityLiveRegion="polite" style={styles.quoteLabel}>
+            {pending ? "Price pending" : quote.formattedTotal}
+          </Text>
           <Text style={styles.quoteMeta}>
             {distance} · {eta}
           </Text>
         </View>
-        <Text accessibilityLiveRegion="polite" style={styles.quotePrice}>
-          {quote.formattedTotal}
-        </Text>
       </View>
       <View style={styles.vehicleChoices}>
         {(["scooter", "small_van", "cargo_van"] as LocalDeliveryVehicle[]).map(
@@ -603,9 +607,11 @@ function RoutePreview({
       <Text style={styles.capacityText}>{vehicleCapacity[vehicle]}</Text>
       <View style={styles.routePreviewFooter}>
         <Text style={styles.quoteArrival}>
-          {quote.expiresAt
-            ? `Valid until ${new Date(quote.expiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
-            : "Final price is confirmed by Newworld Cargo before payment."}
+          {pending
+            ? "Our team will confirm the price before payment."
+            : quote.expiresAt
+              ? `Valid until ${new Date(quote.expiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+              : "Final price is confirmed by Newworld Cargo before payment."}
         </Text>
       </View>
     </View>
@@ -675,8 +681,8 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       marginTop: 2,
     },
     routePreview: {
-      gap: 9,
-      padding: 13,
+      gap: 8,
+      padding: 12,
       borderRadius: 18,
       borderWidth: 1,
       borderColor: nwcColors.border,
@@ -694,20 +700,14 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     quoteCopy: { flex: 1 },
     quoteLabel: {
       color: nwcColors.foreground,
-      fontSize: 12,
-      lineHeight: 16,
+      fontSize: 16,
+      lineHeight: 21,
       fontFamily: "Poppins_600SemiBold",
     },
     quoteMeta: {
       color: nwcColors.muted,
       fontSize: 11,
       lineHeight: 16,
-      fontFamily: "Poppins_600SemiBold",
-    },
-    quotePrice: {
-      color: nwcColors.foreground,
-      fontSize: 19,
-      lineHeight: 25,
       fontFamily: "Poppins_600SemiBold",
     },
     vehicleChoices: { flexDirection: "row", gap: 6 },

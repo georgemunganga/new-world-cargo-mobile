@@ -255,7 +255,7 @@ function ConfiguredLocalLocationPicker({
           <Text style={styles.hint}>Move the map to place the pin.</Text>
           {busy ? (
             <SkeletonGroup label="Finding selected address">
-              <Skeleton style={{ height: 22, width: "85%" }} />
+              <Skeleton style={{ height: 26, width: "85%" }} />
             </SkeletonGroup>
           ) : (
             <Text accessibilityLiveRegion="polite" style={styles.address}>
@@ -307,6 +307,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
     hint: { color: nwcColors.muted, fontSize: 14 },
     address: {
+      lineHeight: 26,
       fontSize: 17,
       color: nwcColors.foreground,
       fontFamily: "Poppins_600SemiBold",

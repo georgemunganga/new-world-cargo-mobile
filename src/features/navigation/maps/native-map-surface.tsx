@@ -15,6 +15,7 @@ export type NativeMapSurfaceProps = {
   operatorPosition?: {latitude:number;longitude:number};
   height?: number;
   fill?: boolean;
+  bottomInset?: number;
   style?: ComponentProps<"div">["style"] | object;
   onZoomChange?: (zoom: number) => void;
 };

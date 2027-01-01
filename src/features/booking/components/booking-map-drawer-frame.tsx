@@ -66,7 +66,7 @@ function LocalDeliveryForm({
   const colors = useNwcColors();
   const styles = createThemedStyles_styles(colors);
   const insets = useSafeAreaInsets();
-  const { snap, setSnap, sheetStyle, panHandlers, keyboardOpen } =
+  const { snap, setSnap, sheetStyle, panHandlers, keyboardOpen, mapInset } =
     useLocalRouteSheet(false, Keyboard.dismiss, "full");
   const hidden = snap === "hidden";
   useFocusEffect(
@@ -88,15 +88,18 @@ function LocalDeliveryForm({
           mode={deliveryMapModeForService(service, routeReady)}
           pickup={pickup}
           destination={destination}
+          bottomInset={mapInset}
           routeReady={routeReady}
         />
-        <View style={[styles.topBar, { top: 12 }]}>
-          <IconButton
-            label="Go back"
-            icon="arrow-left"
-            onPress={() => router.back()}
-          />
-        </View>
+        {hidden && (
+          <View style={[styles.topBar, { top: 12 }]}>
+            <IconButton
+              label="Go back"
+              icon="arrow-left"
+              onPress={() => router.back()}
+            />
+          </View>
+        )}
         {hidden && (
           <View
             style={{
@@ -129,6 +132,7 @@ function LocalDeliveryForm({
               flexDirection: "row",
               alignItems: "center",
               paddingHorizontal: 12,
+              paddingVertical: 8,
             }}
           >
             <IconButton

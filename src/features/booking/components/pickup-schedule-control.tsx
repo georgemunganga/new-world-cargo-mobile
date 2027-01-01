@@ -1,4 +1,4 @@
-import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
+import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { useState } from "react";
 import {
@@ -76,7 +76,7 @@ export function PickupScheduleControl({
         >
           <Text style={styles.title}>Schedule pickup</Text>
           <Text style={styles.detail}>
-            {value ? pickupTimeLabel(value) : "Earliest available when off"}
+            {value ? pickupTimeLabel(value) : "As soon as possible"}
           </Text>
         </TouchableOpacity>
         <Switch
@@ -215,7 +215,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       flex: 1,
       minHeight: 56,
       padding: 10,
-      borderRadius: 16,
+      borderRadius: buttonRadius,
       backgroundColor: nwcColors.surfaceAccent,
       flexDirection: "row",
       alignItems: "center",

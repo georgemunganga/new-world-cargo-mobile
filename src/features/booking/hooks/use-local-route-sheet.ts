@@ -100,6 +100,13 @@ export function useLocalRouteSheet(
       bottom: lift,
       maxHeight: Math.max(0, height - lift - insets.top - 8),
     },
+    mapInset:
+      snap === "hidden"
+        ? Math.max(16, insets.bottom) + 68
+        : Math.min(
+            compactHeight || Infinity,
+            routeSheetHeight("compact", height, insets.top),
+          ),
     keyboardOpen: lift > 0,
   };
 }
