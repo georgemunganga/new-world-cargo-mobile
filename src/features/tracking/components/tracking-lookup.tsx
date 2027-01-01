@@ -1,7 +1,11 @@
 import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { ListSkeleton } from "@/src/shared/ui/skeleton";
-import { useMobileInputStyles } from "@/src/features/forms/mobile-input";
+import { AuthScreen } from "@/src/features/auth/components/auth-shell";
+import {
+  MobileInput,
+  useMobileInputStyles,
+} from "@/src/features/forms/mobile-input";
 import { useEffect, useState } from "react";
 import {
   Modal,
@@ -104,25 +108,83 @@ function TrackingLookupContent({
             ? "Shipment not found. Check the code and try again."
             : "Enter a tracking number to continue."))
         : undefined;
+  const loading = state === "loading";
+  const primaryLabel = loading
+    ? "Looking up shipment"
+    : state === "unavailable"
+      ? "Try again"
+      : "Track shipment";
+  const openManualEntry = () => {
+    onDismiss?.();
+    router.push("/tracking/scan" as Href);
+  };
+  const goToAccount = () => {
+    onDismiss?.();
+    router.push(customer ? ("/(tabs)" as Href) : ("/auth/phone" as Href));
+  };
+  const changeCode = (value: string) => {
+    setCode(value);
+    setState("idle");
+  };
+
+  if (mode === "screen") {
+    return (
+      <AuthScreen
+        showBack={router.canGoBack()}
+        title="Track a shipment"
+        detail="Enter the tracking number on your cargo receipt."
+        primaryLabel={primaryLabel}
+        primaryDisabled={!code.trim() || loading}
+        onPrimary={search}
+        afterActions={
+          <>
+            <SecondaryButton
+              label="Enter code manually"
+              disabled={loading}
+              onPress={openManualEntry}
+            />
+            <TouchableOpacity
+              accessibilityRole="link"
+              style={[minimumTouchTarget, styles.accountLink]}
+              onPress={goToAccount}
+              disabled={loading}
+            >
+              <Text style={styles.accountText}>
+                {customer ? "Home" : "Sign in"}
+              </Text>
+            </TouchableOpacity>
+          </>
+        }
+      >
+        <MobileInput
+          label="Tracking number"
+          icon="barcode-scan"
+          value={code}
+          onChangeText={changeCode}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          editable={!loading}
+          returnKeyType="go"
+          onSubmitEditing={search}
+          error={
+            state === "unavailable" ? tracking.errorMessage || alert : alert
+          }
+        />
+        {loading ? <ListSkeleton kind="shipment" count={1} /> : null}
+      </AuthScreen>
+    );
+  }
   return (
     <ScrollView
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={[
-        styles.panel,
-        mode === "screen" && styles.panelScreen,
-      ]}
+      contentContainerStyle={styles.panel}
     >
       <View style={styles.headingRow}>
         <TouchableOpacity
           accessibilityLabel={customer ? "Home" : "Sign in"}
           style={minimumTouchTarget}
           accessibilityRole="link"
-          onPress={() => {
-            onDismiss?.();
-            router.push(
-              customer ? ("/(tabs)" as Href) : ("/auth/phone" as Href),
-            );
-          }}
+          onPress={goToAccount}
         >
           <Text style={styles.demoText}>{customer ? "Home" : "Sign in"}</Text>
         </TouchableOpacity>
@@ -167,10 +229,7 @@ function TrackingLookupContent({
               alert ?? "Enter a tracking number, then activate Track shipment."
             }
             value={code}
-            onChangeText={(value) => {
-              setCode(value);
-              setState("idle");
-            }}
+            onChangeText={changeCode}
             autoCapitalize="characters"
             placeholder="Tracking number"
             placeholderTextColor={nwcColors.tint91A0AE}
@@ -185,13 +244,7 @@ function TrackingLookupContent({
           </Text>
         ) : null}
         <PrimaryButton
-          label={
-            state === "loading"
-              ? "Looking up shipment"
-              : state === "unavailable"
-                ? "Try again"
-                : "Track shipment"
-          }
+          label={primaryLabel}
           icon="arrow-right"
           disabled={state === "loading"}
           onPress={search}
@@ -201,10 +254,7 @@ function TrackingLookupContent({
         <SecondaryButton
           label="Enter code manually"
           icon="barcode-scan"
-          onPress={() => {
-            onDismiss?.();
-            router.push("/tracking/scan" as Href);
-          }}
+          onPress={openManualEntry}
         />
       </View>
       {state === "loading" ? <ListSkeleton kind="shipment" count={1} /> : null}
@@ -252,14 +302,7 @@ export function TrackingLookupOverlay({
 }
 
 export function PublicTrackingLookupScreen() {
-  const nwcColors = useNwcColors();
-  const styles = createThemedStyles_styles(nwcColors);
-
-  return (
-    <View style={styles.screen}>
-      <TrackingLookupContent mode="screen" />
-    </View>
-  );
+  return <TrackingLookupContent mode="screen" />;
 }
 
 const createThemedStyles_styles = (nwcColors: NwcPalette) =>
@@ -279,11 +322,12 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       alignSelf: "center",
       width: "100%",
     },
-    screen: {
-      flex: 1,
-      paddingVertical: 16,
-      paddingHorizontal: 20,
-      backgroundColor: nwcColors.background,
+    accountLink: { alignSelf: "center", justifyContent: "center" },
+    accountText: {
+      color: nwcColors.info,
+      fontSize: 14,
+      lineHeight: 21,
+      fontFamily: "Poppins_600SemiBold",
     },
     panel: {
       borderRadius: 0,
@@ -297,18 +341,6 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       shadowRadius: 30,
       shadowOffset: { width: 0, height: 14 },
       elevation: 2,
-    },
-    panelScreen: {
-      borderRadius: 0,
-      borderTopWidth: 4,
-      borderTopColor: nwcColors.primary,
-      paddingTop: 24,
-      width: "100%",
-      maxWidth: 480,
-      alignSelf: "center",
-      backgroundColor: nwcColors.background,
-      borderColor: nwcColors.border,
-      shadowOpacity: 0.06,
     },
     headingRow: {
       paddingBottom: 16,
