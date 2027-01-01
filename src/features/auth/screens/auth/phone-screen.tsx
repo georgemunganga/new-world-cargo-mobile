@@ -64,7 +64,8 @@ export default function SignInScreen() {
 
   return (
     <AuthScreen
-      title="Welcome back"
+      title="Sign in to your account"
+      detail="Welcome back. Enter your details to continue managing your cargo."
       primaryLabel={busy ? "Signing in…" : "Sign in"}
       onPrimary={signIn}
       primaryDisabled={!identifier.trim() || !password || busy}
