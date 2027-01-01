@@ -60,14 +60,25 @@ export function HomeServiceTile({
         {capacity && <Text style={styles.capacity}>{capacity}</Text>}
       </View>
       {image ? (
-        <Image
-          source={image}
-          accessible={false}
-          accessibilityIgnoresInvertColors
-          contentFit="contain"
-          cachePolicy="memory-disk"
-          style={[styles.thumbnail, variant === "wide" && styles.vehicle]}
-        />
+        <View
+          pointerEvents="none"
+          style={[
+            styles.art,
+            variant === "wide" && styles.vehicle,
+            stacked && styles.stackedArt,
+          ]}
+        >
+          <View style={styles.shadow} />
+          <Image
+            source={image}
+            accessible={false}
+            accessibilityIgnoresInvertColors
+            contentFit="contain"
+            contentPosition="bottom right"
+            cachePolicy="memory-disk"
+            style={StyleSheet.absoluteFill}
+          />
+        </View>
       ) : (
         <AppIcon
           name="arrow-top-right"
@@ -83,7 +94,10 @@ export function HomeServiceTile({
 const createThemedStyles_styles = (nwcColors: NwcPalette) =>
   StyleSheet.create({
     tile: {
-      overflow: "hidden",
+      overflow: "visible",
+      borderWidth: 1,
+      borderColor:
+        nwcColors.surface === nwcColors.white ? "#E3E9EB" : nwcColors.border,
       borderRadius: 24,
       padding: 14,
       backgroundColor: nwcColors.homeCard,
@@ -91,7 +105,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       gap: 4,
     },
     half: { flex: 1, minHeight: 145 },
-    compact: { flex: 1, minHeight: 116, borderRadius: 23, padding: 14 },
+    compact: { flex: 1, minHeight: 132, borderRadius: 23, padding: 14 },
     compactDark: {
       flex: 1,
       minHeight: 116,
@@ -133,13 +147,37 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       lineHeight: 15,
       fontFamily: "Poppins_600SemiBold",
     },
-    thumbnail: {
-      width: 82,
-      height: 48,
-      marginBottom: -6,
-      marginRight: -5,
+    art: {
+      width: 112,
+      height: 76,
       alignSelf: "flex-end",
+      marginRight: -18,
+      marginBottom: -18,
     },
-    vehicle: { width: 108, height: 64 },
+    vehicle: {
+      width: 142,
+      height: 108,
+      marginTop: -18,
+      marginRight: -19,
+      marginBottom: -20,
+    },
+    stackedArt: {
+      width: 94,
+      height: 72,
+      marginTop: 0,
+      marginBottom: -8,
+      marginRight: -10,
+      alignSelf: "center",
+    },
+    shadow: {
+      position: "absolute",
+      bottom: 1,
+      right: "8%",
+      width: "70%",
+      height: "9%",
+      borderRadius: 50,
+      backgroundColor: nwcColors.brandNavy,
+      opacity: 0.12,
+    },
     arrow: { alignSelf: "flex-end" },
   });

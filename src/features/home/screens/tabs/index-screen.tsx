@@ -352,12 +352,9 @@ export default function HomeScreen() {
             </View>
           ) : null}
           <View style={styles.servicesSection}>
-            <View style={styles.sectionHeader}>
-              <View style={styles.headingCopy}>
-                <Text style={styles.sectionEyebrow}>Book a service</Text>
-                <Text style={styles.sectionTitle}>Where are you sending?</Text>
-              </View>
-            </View>
+            <Text accessibilityRole="header" style={styles.sectionTitle}>
+              What are you sending?
+            </Text>
             <View style={[styles.serviceRow, stacked && styles.stacked]}>
               <HomeServiceTile
                 stacked={stacked}
