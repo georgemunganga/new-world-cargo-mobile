@@ -38,7 +38,9 @@ export default function LocalDeliveryReviewScreen() {
   const { localDraft, updateLocalDraft, setBookingStep } = useBookingDraft();
   const focused = useIsFocused();
   const submission = useSubmitBooking();
-  const submitting = submission.status === "submitting";
+  // Keep controls locked until the confirmation route replaces this screen.
+  const submitting =
+    submission.status === "submitting" || submission.status === "success";
   const issues = bookingIssues("local", localDraft);
   const detailsComplete = issues.length === 0;
   const missing = issues.length ? issueField(issues[0]) : undefined;
@@ -195,79 +197,81 @@ export default function LocalDeliveryReviewScreen() {
           Local delivery
         </Text>
       </View>
+      {/* Lock the native scroll view directly. A layout-only wrapper changing
+          pointerEvents makes Android Fabric reparent the cards during submit. */}
       <ScrollView
+        pointerEvents={submitting ? "none" : "auto"}
+        removeClippedSubviews={false}
         contentContainerStyle={styles.list}
         showsVerticalScrollIndicator={false}
       >
-        <View pointerEvents={submitting ? "none" : "auto"} style={{ gap: 12 }}>
-          <View style={styles.card}>
-            {row(
-              "Pickup",
-              localStopLabel(localDraft.pickup) || "Choose pickup",
-              "circle-outline",
-              () => changeRoute("from"),
-            )}
-            {contact("sender", "Sender")}
-            <View style={styles.line} />
-            {row(
-              "Destination",
-              localStopLabel(localDraft.destination) || "Choose destination",
-              "map-marker",
-              () => changeRoute("to"),
-              true,
-            )}
-            {contact("receiver", "Recipient")}
-          </View>
-          <View style={styles.card}>
-            {row(
-              "Parcel",
-              cargo || "What are you sending?",
-              "package-variant-closed",
-              () => setEditor("cargo"),
-            )}
-            <View style={styles.line} />
-            {row(
-              "Vehicle",
-              localDraft.vehicle
-                ? vehicleLabels[localDraft.vehicle]
-                : "Choose vehicle",
-              localDraft.vehicle === "scooter" ? "bike-fast" : "truck-outline",
-              () => changeRoute(),
-            )}
-            <View style={styles.line} />
-            {row(
-              "Delivery instructions",
-              localDraft.deliveryInstructions || "Add a note (optional)",
-              "note-text-outline",
-              () => setEditor("instructions"),
-            )}
-          </View>
-          <PickupScheduleControl
-            value={
-              localDraft.schedule === "scheduled"
-                ? localDraft.scheduledAt
-                : undefined
-            }
-            onChange={(scheduledAt) =>
-              updateLocalDraft({
-                schedule: scheduledAt ? "scheduled" : "as_soon_as_possible",
-                scheduledAt,
-                quote: undefined,
-              })
-            }
-          />
-          {missing === "schedule" && (
-            <Text style={styles.error} accessibilityRole="alert">
-              {issues[0].message}
-            </Text>
+        <View style={styles.card}>
+          {row(
+            "Pickup",
+            localStopLabel(localDraft.pickup) || "Choose pickup",
+            "circle-outline",
+            () => changeRoute("from"),
           )}
-          {detailsComplete && (
-            <Text style={styles.note}>
-              By confirming, you agree that the cargo is permitted for local
-              transport and the details are accurate.
-            </Text>
+          {contact("sender", "Sender")}
+          <View style={styles.line} />
+          {row(
+            "Destination",
+            localStopLabel(localDraft.destination) || "Choose destination",
+            "map-marker",
+            () => changeRoute("to"),
+            true,
+          )}
+          {contact("receiver", "Recipient")}
+        </View>
+        <View style={styles.card}>
+          {row(
+            "Parcel",
+            cargo || "What are you sending?",
+            "package-variant-closed",
+            () => setEditor("cargo"),
+          )}
+          <View style={styles.line} />
+          {row(
+            "Vehicle",
+            localDraft.vehicle
+              ? vehicleLabels[localDraft.vehicle]
+              : "Choose vehicle",
+            localDraft.vehicle === "scooter" ? "bike-fast" : "truck-outline",
+            () => changeRoute(),
+          )}
+          <View style={styles.line} />
+          {row(
+            "Delivery instructions",
+            localDraft.deliveryInstructions || "Add a note (optional)",
+            "note-text-outline",
+            () => setEditor("instructions"),
           )}
         </View>
+        <PickupScheduleControl
+          value={
+            localDraft.schedule === "scheduled"
+              ? localDraft.scheduledAt
+              : undefined
+          }
+          onChange={(scheduledAt) =>
+            updateLocalDraft({
+              schedule: scheduledAt ? "scheduled" : "as_soon_as_possible",
+              scheduledAt,
+              quote: undefined,
+            })
+          }
+        />
+        {missing === "schedule" && (
+          <Text style={styles.error} accessibilityRole="alert">
+            {issues[0].message}
+          </Text>
+        )}
+        {detailsComplete && (
+          <Text style={styles.note}>
+            By confirming, you agree that the cargo is permitted for local
+            transport and the details are accurate.
+          </Text>
+        )}
       </ScrollView>
       <View
         style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}
@@ -331,7 +335,7 @@ const makeStyles = (c: NwcPalette) =>
       alignItems: "center",
     },
     title: { fontSize: 22, fontFamily: "Poppins_700Bold", color: c.foreground },
-    list: { paddingHorizontal: 16, paddingBottom: 20 },
+    list: { paddingHorizontal: 16, paddingBottom: 20, gap: 12 },
     card: {
       backgroundColor: c.surfaceElevated,
       borderRadius: 24,
