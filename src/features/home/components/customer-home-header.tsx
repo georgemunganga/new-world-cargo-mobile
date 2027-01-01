@@ -7,8 +7,10 @@ import {
   Text,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { IconButton } from "@/src/shared/ui/nwc-ui";
+import { AppIcon } from "@/src/shared/ui/app-icon";
 
 export function CustomerHomeHeader({
   customerName,
@@ -26,9 +28,19 @@ export function CustomerHomeHeader({
 
   const { notifications } = useCustomerNotifications();
   const firstName = customerName?.trim().split(/\s+/)[0] || "there";
+  const { width } = useWindowDimensions();
   return (
     <View style={styles.header}>
       <View style={styles.brand}>
+        {width >= 375 && (
+          <View style={styles.mark}>
+            <AppIcon
+              name="arrow-top-right"
+              size={19}
+              color={nwcColors.primaryInk}
+            />
+          </View>
+        )}
         <NwcWordmark style={styles.wordmark} />
       </View>
       <View style={styles.actions}>
@@ -63,7 +75,10 @@ export function CustomerHomeHeader({
 const createThemedStyles_styles = (nwcColors: NwcPalette) =>
   StyleSheet.create({
     header: {
-      minHeight: 52,
+      minHeight: 66,
+      borderRadius: 24,
+      paddingHorizontal: 12,
+      backgroundColor: nwcColors.brandNavy,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
@@ -76,9 +91,17 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       alignItems: "center",
       gap: 9,
     },
+    mark: {
+      height: 39,
+      width: 39,
+      borderRadius: 14,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: nwcColors.primary,
+    },
     wordmark: {
-      width: 126,
-      height: 50,
+      width: 116,
+      height: 46.4,
       flexShrink: 1,
       tintColor: nwcColors.primary,
     },
