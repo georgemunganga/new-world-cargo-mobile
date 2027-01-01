@@ -1,8 +1,10 @@
+import { ProfileAvatar } from "../../components/profile-avatar";
+import { useQueryClient } from "@tanstack/react-query";
+import { customerQueries } from "@/src/features/data/customer-queries";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { useEffect, useState } from "react";
 import {
-  Image,
   ScrollView,
   StyleSheet,
   Text,
@@ -35,6 +37,8 @@ export default function AccountSettingsScreen() {
 
   const { customer, updateProfile, changePassword } = useCustomerAuth();
   const photo = useProfilePhoto();
+  const { profile } = photo;
+  const queryClient = useQueryClient();
   const toast = useAppToast();
   const [name, setName] = useState(customer?.name ?? "");
   const [phone, setPhone] = useState(customer?.phone ?? "");
@@ -59,6 +63,9 @@ export default function AccountSettingsScreen() {
     setSaving(true);
     try {
       await updateProfile({ name, phone, email });
+      void queryClient.invalidateQueries({
+        queryKey: customerQueries.profile.queryKey,
+      });
       toast.success("Profile saved.");
     } catch {
       toast.error("Could not save your profile. Please try again.");
@@ -71,7 +78,11 @@ export default function AccountSettingsScreen() {
     if (result.ok) await photo.upload(result.value);
     else if (result.reason !== "cancelled") toast.error(result.message);
   };
-  const avatar = photo.document?.url || customer?.avatarUrl;
+  const avatar =
+    photo.document?.url ||
+    (profile && profile.id === customer?.id
+      ? profile.avatarUrl
+      : customer?.avatarUrl);
   return (
     <Screen>
       <View style={styles.page}>
@@ -94,15 +105,7 @@ export default function AccountSettingsScreen() {
             onPress={() => void choosePhoto()}
             style={[styles.avatar, minimumTouchTarget]}
           >
-            {avatar ? (
-              <Image source={{ uri: avatar }} style={styles.image} />
-            ) : (
-              <AppIcon
-                name="account-outline"
-                size={50}
-                color={nwcColors.foreground}
-              />
-            )}
+            <ProfileAvatar name={name} uri={avatar} size={100} />
             <View style={styles.camera}>
               <AppIcon
                 name="camera-outline"
@@ -227,7 +230,6 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       justifyContent: "center",
       marginBottom: 16,
     },
-    image: { width: 100, height: 100, borderRadius: 50 },
     camera: {
       position: "absolute",
       right: 0,

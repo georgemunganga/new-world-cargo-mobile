@@ -1,10 +1,18 @@
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  TouchableOpacity,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { router, type Href } from "expo-router";
 import { AccountRow } from "@/src/features/account/components/account-row";
 import { useCustomerContentInsets } from "@/src/shared/ui/layout/customer-screen-layout";
 import { Screen } from "@/src/shared/ui/nwc-ui";
-import type { AppIconName } from "@/src/shared/ui/app-icon";
+import { ProfileAvatar } from "./profile-avatar";
+import { useCustomerProfile } from "../hooks/use-customer-profile";
+import { AppIcon, type AppIconName } from "@/src/shared/ui/app-icon";
 import { useCustomerAuth } from "@/src/features/auth/state/customer-auth";
 
 const entries: {
@@ -13,12 +21,6 @@ const entries: {
   icon: AppIconName;
   path: string;
 }[] = [
-  {
-    title: "Edit profile",
-    detail: "Your photo and contact details",
-    icon: "account-circle-outline",
-    path: "/account/profile",
-  },
   {
     title: "Saved places",
     detail: "Pickup and delivery addresses",
@@ -90,6 +92,10 @@ export function AccountSettingsScreen({
   const styles = createThemedStyles_styles(nwcColors);
 
   const { customer, signOut } = useCustomerAuth();
+  const { profile } = useCustomerProfile();
+  const current = profile && profile.id === customer?.id ? profile : customer;
+  const name =
+    current?.name?.trim() || customer?.name?.trim() || "Your account";
   const insets = useCustomerContentInsets({ hasFloatingNavigation });
   return (
     <Screen>
@@ -97,12 +103,25 @@ export function AccountSettingsScreen({
         contentContainerStyle={[styles.content, insets]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.heading}>
-          <Text style={styles.title}>Settings</Text>
-          <Text style={styles.subtitle}>
-            {customer?.name || "Your account"}
-          </Text>
-        </View>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={`Edit profile, ${name}`}
+          accessibilityHint="Change your photo and contact details"
+          activeOpacity={0.72}
+          onPress={() => router.push("/account/profile" as Href)}
+          style={styles.profile}
+        >
+          <ProfileAvatar
+            name={current?.name || customer?.name}
+            uri={current?.avatarUrl}
+            size={64}
+          />
+          <View style={styles.identity}>
+            <Text style={styles.name}>{name}</Text>
+            <Text style={styles.edit}>Edit profile</Text>
+          </View>
+          <AppIcon name="chevron-right" size={22} color={nwcColors.muted} />
+        </TouchableOpacity>
         <View style={styles.group}>
           {entries.map((entry) => (
             <View key={entry.path} style={styles.row}>
@@ -129,28 +148,25 @@ export function AccountSettingsScreen({
 export default AccountSettingsScreen;
 const createThemedStyles_styles = (nwcColors: NwcPalette) =>
   StyleSheet.create({
-    content: { gap: 28 },
-    heading: {
-      backgroundColor: nwcColors.brandNavy,
-      marginHorizontal: -20,
-      padding: 24,
-      borderBottomRightRadius: 40,
-      minHeight: 180,
-      justifyContent: "flex-end",
-      gap: 10,
+    content: { gap: 16 },
+    profile: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 14,
+      paddingVertical: 12,
     },
-    title: {
-      letterSpacing: -1.5,
-      fontSize: 42,
-      lineHeight: 50,
-      fontFamily: "Poppins_600SemiBold",
-      color: nwcColors.white,
+    identity: { flex: 1, minWidth: 0, gap: 2 },
+    name: {
+      fontSize: 22,
+      lineHeight: 29,
+      fontFamily: "Poppins_700Bold",
+      color: nwcColors.foreground,
     },
-    subtitle: {
-      lineHeight: 24,
-      fontSize: 16,
+    edit: {
+      fontSize: 14,
+      lineHeight: 21,
       fontFamily: "Poppins_500Medium",
-      color: nwcColors.tintC9D7E1,
+      color: nwcColors.info,
     },
     group: {
       backgroundColor: nwcColors.background,
