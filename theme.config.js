@@ -8,7 +8,7 @@ const themeColors = {
     light: "#0D0D0D",
     dark: "#0D0D0D",
   },
-  wordmark: { light: "#012642", dark: "#FFC83D" },
+  inputFocus: { light: "#012642", dark: "#FFC83D" },
   brandNavy: {
     light: "#012642",
     dark: "#012642",

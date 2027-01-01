@@ -64,7 +64,7 @@ it.each([
     "src/features/auth/" + component + ".tsx",
     "utf8",
   );
-  expect(source).toContain("tintColor: nwcColors.wordmark");
+  expect(source).toContain("tintColor: nwcColors.primary");
   expect(source).not.toContain("backgroundColor: nwcColors.brandNavy");
 });
 

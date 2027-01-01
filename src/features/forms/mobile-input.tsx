@@ -87,7 +87,7 @@ export function MobileInput({
         style={[
           mobileInputStyles.frame,
           props.multiline && mobileInputStyles.multilineFrame,
-          focused && { borderColor: nwcColors.wordmark },
+          focused && { borderColor: nwcColors.inputFocus },
           error ? { borderColor: nwcColors.error } : null,
         ]}
       >
