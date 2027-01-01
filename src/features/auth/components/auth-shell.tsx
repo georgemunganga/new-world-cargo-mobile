@@ -125,9 +125,7 @@ export function AuthPasswordInput({
       autoCapitalize="none"
       autoCorrect={false}
       {...inputProps}
-      label={
-        label === "Create password" ? "Create password (8+ characters)" : label
-      }
+      label={label}
       error={error}
       secureTextEntry={!visible}
       action={

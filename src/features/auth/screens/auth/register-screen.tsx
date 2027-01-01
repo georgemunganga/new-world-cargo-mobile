@@ -191,18 +191,23 @@ export default function RegisterScreen() {
           clearRegistrationError("city");
         }}
       />
-      <AuthPasswordInput
-        label="Create password"
-        placeholder="At least 8 characters"
-        value={password}
-        error={registrationErrors.password}
-        autoComplete="new-password"
-        textContentType="newPassword"
-        onChangeText={(value) => {
-          setPassword(value);
-          clearRegistrationError("password");
-        }}
-      />
+      <View style={styles.passwordGroup}>
+        <AuthPasswordInput
+          label="Create password"
+          accessibilityHint="Use at least 8 characters."
+          value={password}
+          error={registrationErrors.password}
+          autoComplete="new-password"
+          textContentType="newPassword"
+          onChangeText={(value) => {
+            setPassword(value);
+            clearRegistrationError("password");
+          }}
+        />
+        {!registrationErrors.password && (
+          <Text style={styles.passwordHint}>Use at least 8 characters.</Text>
+        )}
+      </View>
       <View style={styles.terms}>
         <Text style={styles.termsText}>
           By creating an account, you agree to the Terms of Service and Privacy
@@ -216,6 +221,13 @@ export default function RegisterScreen() {
 const createThemedStyles_styles = (nwcColors: NwcPalette) =>
   StyleSheet.create({
     terms: { paddingHorizontal: 4 },
+    passwordGroup: { gap: 6 },
+    passwordHint: {
+      color: nwcColors.muted,
+      fontFamily: "Poppins_500Medium",
+      fontSize: 13,
+      lineHeight: 19,
+    },
     termsText: {
       color: nwcColors.muted,
       textAlign: "center",
