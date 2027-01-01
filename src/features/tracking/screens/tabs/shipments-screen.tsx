@@ -16,10 +16,12 @@ import { ShipmentCard } from "@/src/features/booking/components/cargo-cards";
 import { useFloatingNavigationClearance } from "@/src/shared/ui/navigation/use-floating-navigation-clearance";
 import { AppIcon } from "@/src/shared/ui/app-icon";
 import { IconButton, Screen } from "@/src/shared/ui/nwc-ui";
-import { DeskHeading } from "@/src/shared/ui/desk-heading";
 import { customerSafeMessageFor } from "@/src/infrastructure/api/errors";
 import { toUiShipments } from "@/src/features/tracking/shipment-ui-mapper";
-import { shipmentDestination } from "@/src/features/tracking/shipment-navigation";
+import {
+  shipmentDestination,
+  isActiveShipment,
+} from "@/src/features/tracking/shipment-navigation";
 
 import { useCustomerShipments } from "@/src/features/tracking/hooks/use-customer-shipments";
 
@@ -43,7 +45,7 @@ export default function ShipmentsScreen() {
         const matchesFilter =
           filter === "all" ||
           (filter === "active"
-            ? shipment.status !== "delivered"
+            ? isActiveShipment(shipment)
             : shipment.status === "delivered");
         const searchable =
           `${shipment.reference} ${shipment.title} ${shipment.pickup.area} ${shipment.destination.area} ${shipment.destination.city}`.toLowerCase();
@@ -51,6 +53,7 @@ export default function ShipmentsScreen() {
       }),
     [filter, query, shipments],
   );
+  const filtered = filter !== "all" || !!query.trim();
   const resetFilters = () => {
     setFilter("all");
     setQuery("");
@@ -65,16 +68,18 @@ export default function ShipmentsScreen() {
       <View style={styles.page}>
         <View style={styles.header}>
           <View style={styles.headerCopy}>
-            <DeskHeading
-              eyebrow="YOUR ACTIVITY / 02"
-              title="Shipments"
-              detail="Every package, one calm view."
-            />
+            <Text style={styles.eyebrow}>Your cargo</Text>
+            <Text accessibilityRole="header" style={styles.title}>
+              Shipments
+            </Text>
+            <Text style={styles.description}>
+              Every package, one calm view.
+            </Text>
           </View>
           <View style={styles.headerActions}>
             <IconButton
               label="Track by code"
-              icon="barcode-scan"
+              icon="qrcode-scan"
               onPress={() => router.push("/tracking/scan" as Href)}
             />
             <IconButton
@@ -85,7 +90,8 @@ export default function ShipmentsScreen() {
           </View>
         </View>
         <FlatList
-          refreshing={false}
+          keyboardShouldPersistTaps="handled"
+          refreshing={customerShipments.isRefetching}
           onRefresh={() => void customerShipments.refresh()}
           data={displayedShipments}
           keyExtractor={(shipment) => shipment.id}
@@ -107,14 +113,14 @@ export default function ShipmentsScreen() {
                   <Text style={styles.stateBannerText}>{stateMessage}</Text>
                 </View>
               ) : null}
-              <View style={[styles.searchFrame, mobileInputStyles.frame]}>
+              <View style={[mobileInputStyles.frame, styles.searchFrame]}>
                 <AppIcon name="magnify" size={21} color={nwcColors.muted} />
                 <TextInput
                   value={query}
                   onChangeText={setQuery}
                   placeholder="Search tracking number or destination"
                   placeholderTextColor={nwcColors.tint91A0AE}
-                  style={[styles.searchInput, mobileInputStyles.text]}
+                  style={[mobileInputStyles.text, styles.searchInput]}
                   returnKeyType="search"
                   accessibilityLabel="Search shipments"
                 />
@@ -166,11 +172,21 @@ export default function ShipmentsScreen() {
                     <AppIcon
                       name="refresh"
                       size={18}
-                      color={nwcColors.foreground}
+                      color={nwcColors.primaryInk}
                     />
                   </TouchableOpacity>
                 ) : null}
               </View>
+              {customerShipments.status !== "loading" &&
+                customerShipments.status !== "error" && (
+                  <View style={styles.listCaption}>
+                    <Text style={styles.listCaptionText}>
+                      {displayedShipments.length === 1
+                        ? "1 shipment"
+                        : `${displayedShipments.length} shipments`}
+                    </Text>
+                  </View>
+                )}
             </View>
           }
           ListEmptyComponent={
@@ -186,31 +202,41 @@ export default function ShipmentsScreen() {
                   />
                 </View>
                 <Text style={styles.emptyTitle}>
-                  {customerShipments.status === "empty"
-                    ? "No shipments yet"
-                    : "No shipments match this search"}
+                  {customerShipments.status === "error"
+                    ? "Could not load shipments"
+                    : customerShipments.status === "empty"
+                      ? "No shipments yet"
+                      : "No shipments match this search"}
                 </Text>
                 <Text style={styles.emptyDetail}>
-                  {customerShipments.status === "empty"
-                    ? "When you book or receive cargo, it will appear here."
-                    : "Try a tracking number, destination, or another shipment filter."}
+                  {customerShipments.status === "error"
+                    ? "Try again when your connection is stable."
+                    : customerShipments.status === "empty"
+                      ? "When you book or receive cargo, it will appear here."
+                      : "Try a tracking number, destination, or another shipment filter."}
                 </Text>
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  accessibilityLabel="Reset shipment search and filters"
-                  onPress={
-                    customerShipments.status === "error"
-                      ? customerShipments.refresh
-                      : resetFilters
-                  }
-                  style={[styles.emptyReset, minimumTouchTarget]}
-                >
-                  <Text style={styles.emptyResetText}>
-                    {customerShipments.status === "error"
-                      ? "Try again"
-                      : "Clear search"}
-                  </Text>
-                </TouchableOpacity>
+                {(filtered || customerShipments.status === "error") && (
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      customerShipments.status === "error"
+                        ? "Try again"
+                        : "Reset shipment search and filters"
+                    }
+                    onPress={
+                      customerShipments.status === "error"
+                        ? customerShipments.refresh
+                        : resetFilters
+                    }
+                    style={[styles.emptyReset, minimumTouchTarget]}
+                  >
+                    <Text style={styles.emptyResetText}>
+                      {customerShipments.status === "error"
+                        ? "Try again"
+                        : "Clear search"}
+                    </Text>
+                  </TouchableOpacity>
+                )}
               </View>
             )
           }
@@ -229,28 +255,34 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       paddingTop: 20,
     },
     header: {
-      paddingBottom: 22,
-      borderBottomWidth: 1,
-      borderBottomColor: nwcColors.border,
       flexDirection: "row",
       alignItems: "flex-start",
       justifyContent: "space-between",
       gap: 12,
     },
     headerActions: { flexDirection: "row", gap: 7 },
-    headerCopy: { flex: 1, gap: 4 },
+    headerCopy: { flex: 1, gap: 2 },
+    eyebrow: {
+      color: nwcColors.info,
+      fontSize: 12,
+      lineHeight: 16,
+      fontFamily: "Poppins_800ExtraBold",
+      letterSpacing: 0.6,
+      textTransform: "uppercase",
+      marginBottom: 2,
+    },
     title: {
+      fontFamily: "Poppins_800ExtraBold",
+      fontSize: 19,
+      lineHeight: 25,
       color: nwcColors.foreground,
-      fontSize: 42,
-      lineHeight: 50,
-      fontFamily: "Poppins_600SemiBold",
-      letterSpacing: -1.6,
     },
     description: {
       color: nwcColors.muted,
       fontSize: 14,
       lineHeight: 20,
       fontFamily: "Poppins_500Medium",
+      marginTop: 1,
     },
     list: { paddingTop: 18, gap: 12 },
     listHeader: { gap: 12, marginBottom: 6 },
@@ -275,7 +307,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       paddingHorizontal: 14,
       borderWidth: 1,
       borderColor: nwcColors.border,
-      borderRadius: 8,
+      borderRadius: buttonRadius,
       backgroundColor: nwcColors.surfaceRaised,
     },
     searchInput: {
@@ -288,37 +320,26 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       fontFamily: "Poppins_600SemiBold",
     },
     filterRail: {
-      borderBottomWidth: 1,
-      borderBottomColor: nwcColors.border,
-      width: "100%",
       flexDirection: "row",
+      flexWrap: "wrap",
       alignItems: "center",
-      gap: 4,
-      backgroundColor: nwcColors.background,
-      padding: 0,
-      borderRadius: 0,
+      gap: 6,
+      backgroundColor: nwcColors.surfaceRaised,
+      padding: 4,
+      borderRadius: 18,
     },
     filterChip: {
-      backgroundColor: nwcColors.background,
-      borderBottomWidth: 3,
-      borderBottomColor: nwcColors.background,
-      flex: 1,
       minHeight: 44,
-      paddingVertical: 10,
-      paddingHorizontal: 18,
+      paddingHorizontal: 12,
       justifyContent: "center",
       alignItems: "center",
-      borderRadius: 0,
+      borderRadius: 14,
     },
-    filterChipSelected: {
-      borderBottomColor: nwcColors.primary,
-      minHeight: 44,
-      backgroundColor: nwcColors.background,
-    },
+    filterChipSelected: { backgroundColor: nwcColors.surface },
     filterText: {
       color: nwcColors.muted,
-      fontSize: 13,
-      lineHeight: 20,
+      fontSize: 12,
+      lineHeight: 16,
       fontFamily: "Poppins_700Bold",
     },
     filterTextSelected: { color: nwcColors.foreground },
@@ -326,7 +347,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       width: 44,
       minHeight: 44,
       marginLeft: "auto",
-      borderRadius: buttonRadius,
+      borderRadius: 14,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: nwcColors.primary,
@@ -362,7 +383,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       color: nwcColors.foreground,
       fontSize: 17,
       lineHeight: 23,
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: "Poppins_800ExtraBold",
       textAlign: "center",
       marginTop: 4,
     },

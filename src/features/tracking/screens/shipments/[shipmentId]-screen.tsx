@@ -122,7 +122,7 @@ export default function ShipmentDetailScreen() {
                     },
                   ]}
                 >
-                  {status.label}
+                  {shipment.statusLabel || status.label}
                 </Text>
               </View>
               <AppIcon
@@ -398,23 +398,23 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       color: nwcColors.foreground,
       fontSize: 15,
       lineHeight: 20,
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: "Poppins_800ExtraBold",
     },
     headerSpacer: { width: 44, height: 44 },
-    content: { paddingTop: 22, paddingBottom: 116, gap: 20 },
+    content: { paddingTop: 22, paddingBottom: 116, gap: 16 },
     lead: { gap: 6 },
     reference: {
       color: nwcColors.muted,
       fontSize: 11,
       lineHeight: 15,
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: "Poppins_800ExtraBold",
       letterSpacing: 0.6,
     },
     title: {
       color: nwcColors.foreground,
       fontSize: 31,
       lineHeight: 38,
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: "Poppins_800ExtraBold",
       letterSpacing: -0.6,
     },
     routeHero: { overflow: "hidden", gap: 22, borderRadius: 28, padding: 18 },
@@ -437,19 +437,19 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       alignItems: "center",
     },
     statusChip: {
-      minHeight: 44,
+      minHeight: 29,
       borderRadius: 10,
       paddingHorizontal: 9,
       flexDirection: "row",
       alignItems: "center",
       gap: 5,
     },
-    statusChipImport: { minHeight: 44, backgroundColor: nwcColors.primaryInk },
-    statusChipNavy: { minHeight: 44, backgroundColor: nwcColors.primary },
+    statusChipImport: { backgroundColor: nwcColors.primaryInk },
+    statusChipNavy: { backgroundColor: nwcColors.primary },
     statusText: {
       fontSize: 10,
       lineHeight: 14,
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: "Poppins_800ExtraBold",
     },
     routeTop: { flexDirection: "row", alignItems: "center", gap: 10 },
     routePoint: { flex: 1, gap: 1 },
@@ -465,7 +465,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       maxWidth: 112,
       fontSize: 16,
       lineHeight: 21,
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: "Poppins_800ExtraBold",
     },
     routeCity: {
       maxWidth: 112,
@@ -503,7 +503,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     etaValue: {
       fontSize: 15,
       lineHeight: 21,
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: "Poppins_800ExtraBold",
     },
     deliveryNote: {
       minHeight: 68,
@@ -564,7 +564,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       color: nwcColors.foreground,
       fontSize: 15,
       lineHeight: 20,
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: "Poppins_800ExtraBold",
     },
     updateTime: {
       color: nwcColors.muted,
@@ -583,7 +583,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       color: nwcColors.foreground,
       fontSize: 13,
       lineHeight: 18,
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: "Poppins_800ExtraBold",
     },
     timeline: { gap: 0, paddingHorizontal: 4 },
     timelineItem: { flexDirection: "row", gap: 11, minHeight: 72 },
@@ -606,7 +606,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       color: nwcColors.foreground,
       fontSize: 13,
       lineHeight: 18,
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: "Poppins_800ExtraBold",
     },
     timelineDetail: {
       color: nwcColors.muted,
@@ -637,7 +637,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       color: nwcColors.foreground,
       fontSize: 13,
       lineHeight: 18,
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: "Poppins_800ExtraBold",
     },
     statePage: {
       flex: 1,

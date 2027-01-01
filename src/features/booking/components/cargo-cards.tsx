@@ -121,6 +121,7 @@ export function ShipmentCard({
   const styles = createThemedStyles_styles(nwcColors);
 
   const presentation = statusPresentation[shipment.status];
+  const statusLabel = shipment.statusLabel || presentation.label;
   const service = serviceInfo[shipment.service];
   const isImport = shipment.service === "import";
   const isDark = !isImport;
@@ -130,7 +131,7 @@ export function ShipmentCard({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`Open shipment ${shipment.reference}`}
-      accessibilityHint={`${service.label}. ${presentation.label}. ${shipment.eta}`}
+      accessibilityHint={`${service.label}. ${statusLabel}. ${shipment.eta}`}
       onPress={onPress}
       style={({ pressed }) => [
         [styles.shipmentButton, pressed && styles.shipmentButtonPressed],
@@ -143,6 +144,10 @@ export function ShipmentCard({
           isImport ? styles.airCard : styles.seaCard,
         ]}
       >
+        <View
+          pointerEvents="none"
+          style={[styles.cardHalo, isImport ? styles.airHalo : styles.seaHalo]}
+        />
         <View style={styles.shipmentHeader}>
           <View
             style={[
@@ -176,7 +181,7 @@ export function ShipmentCard({
                 { color: isDark ? nwcColors.primaryInk : nwcColors.white },
               ]}
             >
-              {presentation.label}
+              {statusLabel}
             </Text>
           </View>
         </View>
@@ -277,6 +282,21 @@ export function ShipmentCard({
           </View>
         </View>
       </View>
+      <View
+        pointerEvents="none"
+        style={[
+          styles.cardLayer,
+          isDark ? styles.cardLayerDark : styles.cardLayerLight,
+        ]}
+      />
+      <View
+        pointerEvents="none"
+        style={[
+          styles.cardLayer,
+          styles.cardLayerBack,
+          isDark ? styles.cardLayerBackDark : styles.cardLayerBackLight,
+        ]}
+      />
     </Pressable>
   );
 }
@@ -351,7 +371,13 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       justifyContent: "center",
     },
     serviceIconPrimary: { backgroundColor: nwcColors.primary },
-    serviceCopy: { minWidth: 0, paddingRight: 0, flex: 1, gap: 8, maxWidth: "100%" },
+    serviceCopy: {
+      minWidth: 0,
+      paddingRight: 0,
+      flex: 1,
+      gap: 8,
+      maxWidth: "100%",
+    },
     serviceTitle: {
       letterSpacing: -0.7,
       color: nwcColors.foreground,
@@ -387,29 +413,17 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       lineHeight: 14,
       fontFamily: "Poppins_600SemiBold",
     },
-    shipmentButton: {
-      marginBottom: 14,
-      minHeight: 44,
-      position: "relative",
-      paddingBottom: 0,
-    },
-    shipmentButtonPressed: {
-      minHeight: 44,
-      opacity: 0.92,
-      transform: [{ scale: 0.985 }],
-    },
+    shipmentButton: { position: "relative", paddingBottom: 8 },
+    shipmentButtonPressed: { opacity: 0.92, transform: [{ scale: 0.985 }] },
     shipmentCard: {
-      borderWidth: 1,
-      borderColor: nwcColors.border,
       overflow: "hidden",
-      gap: 18,
-      padding: 20,
-      borderRadius: 12,
+      gap: 16,
+      padding: 18,
+      borderRadius: 27,
     },
-    airCard: { backgroundColor: nwcColors.surface },
+    airCard: { backgroundColor: nwcColors.primary },
     seaCard: { backgroundColor: nwcColors.brandNavy },
     cardHalo: {
-      opacity: 0,
       position: "absolute",
       right: -40,
       bottom: -45,
@@ -421,7 +435,6 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     airHalo: { borderColor: "rgba(13,13,13,0.14)" },
     seaHalo: { borderColor: "rgba(255,200,61,0.3)" },
     cardLayer: {
-      opacity: 0,
       position: "absolute",
       height: 11,
       borderBottomLeftRadius: 17,
@@ -431,12 +444,13 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       bottom: 4,
       zIndex: -1,
     },
-    cardLayerBack: { opacity: 0, left: 41, right: 41, bottom: 0 },
+    cardLayerBack: { left: 41, right: 41, bottom: 0 },
     cardLayerLight: { backgroundColor: nwcColors.tintE8B72B },
     cardLayerBackLight: { backgroundColor: nwcColors.tintC99012 },
     cardLayerDark: { backgroundColor: nwcColors.tint0A4165 },
     cardLayerBackDark: { backgroundColor: nwcColors.primary },
     shipmentHeader: {
+      flexWrap: "wrap",
       flexDirection: "row",
       justifyContent: "space-between",
       gap: 12,
@@ -445,7 +459,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     serviceTag: {
       minHeight: 27,
       alignSelf: "flex-start",
-      borderRadius: 4,
+      borderRadius: 9,
       flexDirection: "row",
       alignItems: "center",
       gap: 5,
@@ -462,81 +476,72 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       borderColor: "rgba(13,13,13,0.13)",
     },
     serviceTagText: {
+      flexShrink: 1,
       fontSize: 10,
       lineHeight: 14,
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: "Poppins_800ExtraBold",
     },
     statusChip: {
-      minHeight: 44,
+      minHeight: 27,
       alignSelf: "flex-start",
-      borderRadius: 4,
+      borderRadius: 9,
       paddingHorizontal: 8,
       gap: 5,
       flexDirection: "row",
       alignItems: "center",
     },
-    statusChipDark: { minHeight: 44, backgroundColor: nwcColors.primary },
-    statusChipLight: { minHeight: 44, backgroundColor: nwcColors.primaryInk },
+    statusChipDark: { backgroundColor: nwcColors.primary },
+    statusChipLight: { backgroundColor: nwcColors.primaryInk },
     statusText: {
+      flexShrink: 1,
       fontSize: 10,
       lineHeight: 14,
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: "Poppins_800ExtraBold",
     },
     shipmentLead: { gap: 2 },
     shipmentReference: {
       fontSize: 11,
       lineHeight: 15,
-      fontFamily: "Poppins_600SemiBold",
-      letterSpacing: 1.4,
+      fontFamily: "Poppins_800ExtraBold",
+      letterSpacing: 0.65,
     },
     shipmentTitle: {
-      fontSize: 24,
-      lineHeight: 32,
-      fontFamily: "Poppins_600SemiBold",
+      fontSize: 19,
+      lineHeight: 25,
+      fontFamily: "Poppins_800ExtraBold",
     },
     shipmentRoute: {
-      flexDirection: "column",
-      alignItems: "flex-end",
-      gap: 14,
-      borderTopWidth: 1,
-      paddingTop: 18,
-    },
-    endpoint: {
-      width: "100%",
       flexDirection: "row",
-      alignItems: "center",
-      flex: 1,
-      minWidth: 0,
-      gap: 16,
+      alignItems: "flex-end",
+      gap: 8,
+      borderTopWidth: 1,
+      paddingTop: 14,
     },
-    destinationEndpoint: { alignItems: "center" },
+    endpoint: { flex: 1, minWidth: 0, gap: 2 },
+    destinationEndpoint: { alignItems: "flex-end" },
     endpointLabel: {
-      width: 36,
       color: nwcColors.muted,
       fontSize: 10,
       lineHeight: 14,
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: "Poppins_800ExtraBold",
       letterSpacing: 0.6,
       textTransform: "uppercase",
     },
     endpointText: {
-      flex: 1,
       color: nwcColors.foreground,
-      fontSize: 16,
-      lineHeight: 24,
+      fontSize: 13,
+      lineHeight: 18,
       fontFamily: "Poppins_700Bold",
     },
     routeConnector: {
-      alignSelf: "flex-start",
-      marginLeft: 5,
-      width: 1,
-      height: 18,
+      width: 48,
+      height: 23,
       paddingBottom: 3,
-      flexDirection: "column",
+      flexDirection: "row",
       alignItems: "center",
     },
     routeStart: { width: 7, height: 7, borderRadius: 4 },
-    routeLine: { width: 1, flex: 1, height: 16 },
+    routeLine: { flex: 1, height: 1.5 },
     routeEnd: { width: 8, height: 8, borderRadius: 2, borderWidth: 1.5 },
     routeEndDark: {
       backgroundColor: nwcColors.brandNavy,
@@ -559,7 +564,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       color: nwcColors.muted,
       fontSize: 10,
       lineHeight: 14,
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: "Poppins_800ExtraBold",
       letterSpacing: 0.6,
       textTransform: "uppercase",
     },
@@ -572,7 +577,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     openControl: {
       width: 34,
       height: 34,
-      borderRadius: 8,
+      borderRadius: 12,
       alignItems: "center",
       justifyContent: "center",
     },

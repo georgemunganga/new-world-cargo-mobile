@@ -1,6 +1,10 @@
 import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
-import { InvoiceSkeleton, Skeleton, SkeletonGroup } from "@/src/shared/ui/skeleton";
+import {
+  InvoiceSkeleton,
+  Skeleton,
+  SkeletonGroup,
+} from "@/src/shared/ui/skeleton";
 import { useMobileInputStyles } from "@/src/features/forms/mobile-input";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
@@ -17,7 +21,6 @@ import { router, useLocalSearchParams, type Href } from "expo-router";
 import { AppIcon } from "@/src/shared/ui/app-icon";
 import { useFloatingNavigationClearance } from "@/src/shared/ui/navigation/use-floating-navigation-clearance";
 import { Card, Screen, StatusBadge } from "@/src/shared/ui/nwc-ui";
-import { DeskHeading } from "@/src/shared/ui/desk-heading";
 import {
   calculateDisplayOutstandingBalance,
   filterDisplayInvoices,
@@ -108,14 +111,16 @@ export default function BillsScreen() {
             styles.content,
             { paddingBottom: floatingNavigationClearance },
           ]}
+          keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.header}>
-            <DeskHeading
-              eyebrow="YOUR FINANCES / 03"
-              title="Bills & wallet"
-              detail="Every cargo charge and receipt, in one place."
-            />
+            <Text accessibilityRole="header" style={styles.title}>
+              Bills
+            </Text>
+            <Text style={styles.detail}>
+              Every cargo charge and receipt, in one place.
+            </Text>
           </View>
           <BillBalancePanel
             label={outstanding ? "Outstanding balance" : "All bills paid"}
@@ -177,7 +182,7 @@ export default function BillsScreen() {
               color={nwcColors.foreground}
             />
           </TouchableOpacity>
-          <View style={[styles.search, mobileInputStyles.frame]}>
+          <View style={[mobileInputStyles.frame, styles.search]}>
             <AppIcon name="magnify" size={20} color={nwcColors.muted} />
             <TextInput
               accessibilityLabel="Search invoices or shipments"
@@ -186,7 +191,7 @@ export default function BillsScreen() {
               placeholder="Search invoice or shipment"
               placeholderTextColor={nwcColors.tint91A0AE}
               returnKeyType="search"
-              style={[styles.searchInput, mobileInputStyles.text]}
+              style={[mobileInputStyles.text, styles.searchInput]}
             />
           </View>
           <View accessibilityRole="tablist" style={styles.filters}>
@@ -243,21 +248,27 @@ export default function BillsScreen() {
                   color={nwcColors.info}
                 />
               </View>
-              <Text style={styles.emptyTitle}>No invoices match</Text>
-              <Text style={styles.emptyDetail}>
-                Try another shipment reference, invoice number, or filter.
+              <Text style={styles.emptyTitle}>
+                {invoices.length ? "No invoices match" : "No invoices yet"}
               </Text>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel="Clear bill filters"
-                onPress={() => {
-                  setQuery("");
-                  setFilter("all");
-                }}
-                style={[styles.clearButton, minimumTouchTarget]}
-              >
-                <Text style={styles.clearText}>Clear filters</Text>
-              </TouchableOpacity>
+              <Text style={styles.emptyDetail}>
+                {invoices.length
+                  ? "Try another shipment reference, invoice number, or filter."
+                  : "Your cargo invoices will appear here."}
+              </Text>
+              {(filter !== "all" || query.length > 0) && (
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="Clear bill filters"
+                  onPress={() => {
+                    setQuery("");
+                    setFilter("all");
+                  }}
+                  style={[styles.clearButton, minimumTouchTarget]}
+                >
+                  <Text style={styles.clearText}>Clear filters</Text>
+                </TouchableOpacity>
+              )}
             </Card>
           ) : null}
         </ScrollView>
@@ -324,6 +335,7 @@ export function InvoiceSection({
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
         <View>
+          <Text style={styles.eyebrow}>{eyebrow}</Text>
           <Text style={styles.sectionTitle}>{title}</Text>
         </View>
         <Text style={styles.shown}>{invoices.length} shown</Text>
@@ -439,14 +451,14 @@ function BillsState({
 const createThemedStyles_styles = (nwcColors: NwcPalette) =>
   StyleSheet.create({
     page: { flex: 1, backgroundColor: nwcColors.background },
-    content: { paddingHorizontal: 24, paddingTop: 24, gap: 20 },
+    content: { paddingHorizontal: 20, paddingTop: 24, gap: 16 },
     header: { gap: 4 },
     title: {
       color: nwcColors.foreground,
-      fontSize: 42,
-      lineHeight: 50,
-      fontFamily: "Poppins_600SemiBold",
-      letterSpacing: -1.6,
+      fontSize: 30,
+      lineHeight: 38,
+      fontFamily: "Poppins_800ExtraBold",
+      letterSpacing: -0.5,
     },
     detail: {
       color: nwcColors.muted,
@@ -455,63 +467,57 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       fontFamily: "Poppins_500Medium",
     },
     balanceHero: {
-      borderBottomRightRadius: 40,
-      marginHorizontal: -24,
-      borderTopWidth: 4,
-      borderTopColor: nwcColors.primary,
-      minHeight: 220,
-      borderRadius: 0,
-      padding: 24,
+      gap: 8,
+      minHeight: 151,
+      borderRadius: 28,
+      padding: 19,
       backgroundColor: nwcColors.brandNavy,
       justifyContent: "space-between",
     },
     balanceTop: {
+      flexWrap: "wrap",
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
       gap: 12,
     },
     balanceLabel: {
-      letterSpacing: 1.2,
-      textTransform: "uppercase",
       color: nwcColors.tintD8E4E9,
-      fontSize: 10,
+      fontSize: 12,
       lineHeight: 16,
       fontFamily: "Poppins_700Bold",
     },
     amount: {
       color: nwcColors.white,
-      fontSize: 46,
-      lineHeight: 58,
-      fontFamily: "Poppins_600SemiBold",
-      letterSpacing: -1.8,
+      fontSize: 31,
+      lineHeight: 39,
+      fontFamily: "Poppins_800ExtraBold",
+      letterSpacing: -0.6,
     },
     balanceFooter: {
-      borderTopWidth: 0,
-      borderTopColor: nwcColors.border,
+      borderTopWidth: 1,
+      borderTopColor: nwcColors.tint31536A,
       paddingTop: 11,
       color: nwcColors.tintC9D9E1,
       fontSize: 12,
-      lineHeight: 20,
+      lineHeight: 17,
       fontFamily: "Poppins_600SemiBold",
     },
     walletCard: {
-      paddingVertical: 16,
-      borderBottomWidth: 1,
       minHeight: 64,
-      borderRadius: 0,
-      paddingHorizontal: 0,
+      borderRadius: 20,
+      paddingHorizontal: 13,
       flexDirection: "row",
       alignItems: "center",
-      gap: 16,
+      gap: 10,
       backgroundColor: nwcColors.surface,
-      borderWidth: 0,
+      borderWidth: 1,
       borderColor: nwcColors.border,
     },
     walletIcon: {
-      width: 44,
-      height: 44,
-      borderRadius: 8,
+      width: 39,
+      height: 39,
+      borderRadius: 14,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: nwcColors.primary,
@@ -521,7 +527,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       color: nwcColors.foreground,
       fontSize: 13,
       lineHeight: 18,
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: "Poppins_800ExtraBold",
     },
     walletDetail: {
       color: nwcColors.muted,
@@ -531,7 +537,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
     search: {
       minHeight: 52,
-      borderRadius: 17,
+      borderRadius: buttonRadius,
       borderWidth: 1,
       borderColor: nwcColors.border,
       backgroundColor: nwcColors.surface,
@@ -548,37 +554,33 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       fontFamily: "Poppins_600SemiBold",
     },
     filters: {
-      borderBottomWidth: 1,
-      borderBottomColor: nwcColors.border,
+      flexWrap: "wrap",
       alignSelf: "flex-start",
       flexDirection: "row",
-      gap: 4,
-      padding: 0,
-      borderRadius: 0,
-      backgroundColor: nwcColors.background,
+      gap: 3,
+      padding: 4,
+      borderRadius: 15,
+      backgroundColor: nwcColors.surfaceRaised,
     },
     filter: {
-      borderBottomWidth: 3,
-      borderBottomColor: nwcColors.background,
       minHeight: 34,
-      borderRadius: 0,
-      paddingHorizontal: 16,
+      borderRadius: 11,
+      paddingHorizontal: 15,
       alignItems: "center",
       justifyContent: "center",
     },
-    filterActive: {
-      borderBottomColor: nwcColors.primary,
-      backgroundColor: nwcColors.background,
-    },
+    filterActive: { backgroundColor: nwcColors.surface },
     filterText: {
       color: nwcColors.muted,
       fontSize: 11,
       lineHeight: 15,
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: "Poppins_800ExtraBold",
     },
     filterTextActive: { color: nwcColors.foreground },
     section: { gap: 9, marginTop: 5 },
     sectionHeader: {
+      flexWrap: "wrap",
+      gap: 5,
       flexDirection: "row",
       alignItems: "flex-end",
       justifyContent: "space-between",
@@ -596,7 +598,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       color: nwcColors.foreground,
       fontSize: 18,
       lineHeight: 24,
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: "Poppins_800ExtraBold",
     },
     shown: {
       color: nwcColors.muted,
@@ -604,19 +606,13 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       lineHeight: 14,
       fontFamily: "Poppins_600SemiBold",
     },
-    ledger: {
-      borderRadius: 0,
-      padding: 0,
-      borderWidth: 0,
-      backgroundColor: nwcColors.background,
-      paddingVertical: 0,
-    },
+    ledger: { paddingVertical: 0, paddingHorizontal: 17, borderRadius: 24 },
     invoiceRow: {
       minHeight: 76,
       flexDirection: "row",
       alignItems: "center",
-      gap: 12,
-      paddingVertical: 22,
+      gap: 10,
+      paddingVertical: 11,
     },
     invoiceDivider: {
       borderBottomWidth: 1,
@@ -625,20 +621,25 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     invoiceIcon: {
       width: 42,
       height: 42,
-      borderRadius: 6,
+      borderRadius: 14,
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: nwcColors.surfaceRaised,
+      backgroundColor: nwcColors.tintFFF1CA,
     },
-    invoiceIconPaid: { backgroundColor: nwcColors.surfaceRaised },
+    invoiceIconPaid: { backgroundColor: nwcColors.tintDDF3E9 },
     invoiceCopy: { minWidth: 0, flex: 1, gap: 3 },
-    invoiceTitleLine: { flexDirection: "row", alignItems: "center", gap: 5 },
+    invoiceTitleLine: {
+      flexWrap: "wrap",
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+    },
     invoiceTitle: {
       flexShrink: 1,
       color: nwcColors.foreground,
-      fontSize: 16,
-      lineHeight: 24,
-      fontFamily: "Poppins_600SemiBold",
+      fontSize: 13,
+      lineHeight: 18,
+      fontFamily: "Poppins_800ExtraBold",
     },
     invoiceMeta: {
       color: nwcColors.muted,
@@ -659,12 +660,12 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       lineHeight: 13,
       fontFamily: "Poppins_700Bold",
     },
-    invoiceAmount: { alignItems: "flex-end", gap: 1 },
+    invoiceAmount: { maxWidth: "40%", alignItems: "flex-end", gap: 1 },
     invoiceAmountText: {
       color: nwcColors.foreground,
       fontSize: 12,
       lineHeight: 17,
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: "Poppins_800ExtraBold",
     },
     empty: { alignItems: "center", gap: 7, paddingVertical: 24 },
     emptyIcon: {
@@ -673,13 +674,13 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       borderRadius: 16,
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: nwcColors.surfaceRaised,
+      backgroundColor: nwcColors.tintEDF3F5,
     },
     emptyTitle: {
       color: nwcColors.foreground,
       fontSize: 16,
       lineHeight: 22,
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: "Poppins_800ExtraBold",
     },
     emptyDetail: {
       maxWidth: 270,
@@ -691,7 +692,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
     clearButton: {
       marginTop: 4,
-      minHeight: 44,
+      minHeight: 34,
       paddingHorizontal: 12,
       borderRadius: buttonRadius,
       alignItems: "center",
@@ -702,7 +703,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       color: nwcColors.primaryInk,
       fontSize: 11,
       lineHeight: 15,
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: "Poppins_800ExtraBold",
     },
     statePage: {
       flex: 1,
@@ -725,7 +726,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       color: nwcColors.foreground,
       fontSize: 23,
       lineHeight: 29,
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: "Poppins_800ExtraBold",
       textAlign: "center",
     },
     stateDetail: {
@@ -748,6 +749,6 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       color: nwcColors.primaryInk,
       fontSize: 13,
       lineHeight: 18,
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: "Poppins_800ExtraBold",
     },
   });

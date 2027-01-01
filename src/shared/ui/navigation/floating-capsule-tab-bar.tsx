@@ -20,7 +20,6 @@ import { AppIcon, type AppIconName } from "@/src/shared/ui/app-icon";
 const navigationItems: Record<string, { label: string; icon: AppIconName }> = {
   index: { label: "Home", icon: "home-variant-outline" },
   shipments: { label: "Shipments", icon: "package-variant-closed" },
-  send: { label: "Send", icon: "map-marker-outline" },
   bills: { label: "Bills", icon: "receipt-text-outline" },
   account: { label: "Account", icon: "account-circle-outline" },
 };
@@ -46,6 +45,7 @@ export function FloatingCapsuleTabBar({
           styles.dock,
           {
             gap,
+            justifyContent: "space-evenly",
             width: Math.min(width, 512) - 2 * margin,
             marginBottom: Math.max(
               insets.bottom + floatingNavigationSafeGap,
