@@ -1,5 +1,5 @@
 import Constants from "expo-constants";
-import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
+import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { MapSkeleton } from "@/src/shared/ui/skeleton";
 import { BrandedMapPin } from "@/src/features/navigation/maps/branded-map-pin";
@@ -599,7 +599,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     button: {
       width: 44,
       minHeight: 44,
-      borderRadius: 13,
+      borderRadius: buttonRadius,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: nwcColors.surfaceAccent,

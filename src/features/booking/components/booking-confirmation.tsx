@@ -1,4 +1,4 @@
-import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
+import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
@@ -282,7 +282,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     referenceAction: {
       minHeight: 44,
       flex: 1,
-      borderRadius: 14,
+      borderRadius: buttonRadius,
       backgroundColor: nwcColors.surfaceRaised,
       flexDirection: "row",
       alignItems: "center",
@@ -297,7 +297,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
     revealAction: {
       minHeight: 44,
-      borderRadius: 14,
+      borderRadius: buttonRadius,
       backgroundColor: nwcColors.primary,
       flexDirection: "row",
       alignItems: "center",

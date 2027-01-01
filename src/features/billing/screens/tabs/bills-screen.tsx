@@ -1,4 +1,4 @@
-import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
+import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { InvoiceSkeleton, Skeleton, SkeletonGroup } from "@/src/shared/ui/skeleton";
 import { useMobileInputStyles } from "@/src/features/forms/mobile-input";
@@ -693,7 +693,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       marginTop: 4,
       minHeight: 44,
       paddingHorizontal: 12,
-      borderRadius: 11,
+      borderRadius: buttonRadius,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: nwcColors.primary,
@@ -738,7 +738,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     stateButton: {
       minHeight: 45,
       marginTop: 8,
-      borderRadius: 15,
+      borderRadius: buttonRadius,
       paddingHorizontal: 18,
       alignItems: "center",
       justifyContent: "center",

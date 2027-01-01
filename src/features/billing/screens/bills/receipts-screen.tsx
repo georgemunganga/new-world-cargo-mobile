@@ -1,4 +1,4 @@
-import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
+import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { ListSkeleton } from "@/src/shared/ui/skeleton";
 import {
@@ -243,7 +243,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     documentAction: {
       minHeight: 44,
       paddingHorizontal: 8,
-      borderRadius: 10,
+      borderRadius: buttonRadius,
       flexDirection: "row",
       alignItems: "center",
       gap: 5,

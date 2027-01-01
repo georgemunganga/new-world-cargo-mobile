@@ -1,4 +1,4 @@
-import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
+import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import {
   ScrollView,
@@ -113,7 +113,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     back: {
       width: 44,
       height: 44,
-      borderRadius: 15,
+      borderRadius: buttonRadius,
       backgroundColor: nwcColors.surfaceElevated,
       borderWidth: 1,
       borderColor: nwcColors.border,

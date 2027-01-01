@@ -1,4 +1,4 @@
-import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
+import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { ListSkeleton } from "@/src/shared/ui/skeleton";
 import { useMobileInputStyles } from "@/src/features/forms/mobile-input";
@@ -326,7 +326,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       width: 44,
       minHeight: 44,
       marginLeft: "auto",
-      borderRadius: 999,
+      borderRadius: buttonRadius,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: nwcColors.primary,
@@ -376,7 +376,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     emptyReset: {
       minHeight: 40,
       paddingHorizontal: 14,
-      borderRadius: 12,
+      borderRadius: buttonRadius,
       backgroundColor: nwcColors.primary,
       alignItems: "center",
       justifyContent: "center",

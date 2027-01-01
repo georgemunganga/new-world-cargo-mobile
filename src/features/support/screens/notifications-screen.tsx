@@ -1,4 +1,4 @@
-import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
+import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { ListSkeleton } from "@/src/shared/ui/skeleton";
 import {
@@ -186,7 +186,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     settingsButton: {
       width: 44,
       minHeight: 44,
-      borderRadius: 22,
+      borderRadius: buttonRadius,
       alignItems: "center",
       justifyContent: "center",
       borderWidth: 1,

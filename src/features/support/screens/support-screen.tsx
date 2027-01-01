@@ -1,4 +1,4 @@
-import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
+import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { MobileInput } from "@/src/features/forms/mobile-input";
 import { CustomerBottomDrawer } from "@/src/shared/ui/customer-bottom-drawer";
@@ -508,7 +508,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     evidenceAction: {
       minHeight: 44,
       paddingHorizontal: 9,
-      borderRadius: 13,
+      borderRadius: buttonRadius,
       alignItems: "center",
       flexDirection: "row",
       gap: 7,

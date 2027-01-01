@@ -1,4 +1,4 @@
-import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
+import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { useMobileInputStyles } from "@/src/features/forms/mobile-input";
 import { useState } from "react";
@@ -727,7 +727,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     circleAction: {
       width: 44,
       minHeight: 44,
-      borderRadius: 16,
+      borderRadius: buttonRadius,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: nwcColors.surfaceRaised,
@@ -970,7 +970,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       flex: 1,
       minHeight: 47,
       paddingHorizontal: 12,
-      borderRadius: 16,
+      borderRadius: buttonRadius,
       backgroundColor: nwcColors.surfaceRaised,
       flexDirection: "row",
       alignItems: "center",
@@ -1056,7 +1056,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     instructionsButton: {
       alignSelf: "flex-start",
       minHeight: 44,
-      borderRadius: 12,
+      borderRadius: buttonRadius,
       paddingHorizontal: 11,
       flexDirection: "row",
       alignItems: "center",

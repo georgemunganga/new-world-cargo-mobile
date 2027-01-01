@@ -1,4 +1,4 @@
-import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
+import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { InvoiceSkeleton } from "@/src/shared/ui/skeleton";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
@@ -242,7 +242,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
     documentAction: {
       minHeight: 48,
-      borderRadius: 16,
+      borderRadius: buttonRadius,
       paddingHorizontal: 14,
       flexDirection: "row",
       alignItems: "center",

@@ -1,5 +1,5 @@
 import { bookingRouteReady } from "@/src/domain/booking/booking-validation";
-import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
+import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { LocalLocationPicker } from "@/src/features/navigation/maps/local-location-picker";
 import {
@@ -807,7 +807,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       minHeight: 44,
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 12,
+      borderRadius: buttonRadius,
       backgroundColor: nwcColors.surfaceElevated,
       borderWidth: 1,
       borderColor: nwcColors.border,

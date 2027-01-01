@@ -1,4 +1,4 @@
-import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
+import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { useMobileInputStyles } from "@/src/features/forms/mobile-input";
 import { useEffect, useState } from "react";
@@ -422,7 +422,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       minHeight: 44,
       justifyContent: "center",
       alignItems: "center",
-      borderRadius: 11,
+      borderRadius: buttonRadius,
     },
     targetButtonSelected: { minHeight: 44, backgroundColor: nwcColors.surface },
     targetText: {
@@ -455,7 +455,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     locationButton: {
       minHeight: 50,
       paddingHorizontal: 14,
-      borderRadius: 16,
+      borderRadius: buttonRadius,
       flexDirection: "row",
       alignItems: "center",
       gap: 9,

@@ -124,9 +124,8 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
     splashContent: { alignItems: "center", justifyContent: "center" },
     splashLogo: {
-      width: "64%",
-      maxWidth: 300,
-      height: 120,
+      width: 168,
+      height: 67.2,
       tintColor: nwcColors.brandNavy,
     },
   });

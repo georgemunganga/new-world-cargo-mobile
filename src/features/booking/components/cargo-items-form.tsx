@@ -1,5 +1,5 @@
 import { MAX_CARGO_ITEMS, parseCargoQuantity, validCargoQuantity } from "@/src/domain/booking/booking-validation";
-import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
+import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { cameraService } from "@/src/infrastructure/device/camera-service";
 import { useMobileInputStyles } from "@/src/features/forms/mobile-input";
@@ -447,7 +447,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       minHeight: 44,
       justifyContent: "center",
       paddingHorizontal: 9,
-      borderRadius: 11,
+      borderRadius: buttonRadius,
       backgroundColor: nwcColors.surfaceElevated,
       borderWidth: 1,
       borderColor: nwcColors.border,

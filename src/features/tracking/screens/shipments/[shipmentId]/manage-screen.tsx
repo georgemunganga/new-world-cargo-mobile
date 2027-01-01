@@ -1,3 +1,4 @@
+import { buttonRadius } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { ListSkeleton } from "@/src/shared/ui/skeleton";
 import { useState } from "react";
@@ -334,7 +335,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
     actionButton: {
       minHeight: 44,
-      borderRadius: 11,
+      borderRadius: buttonRadius,
       paddingHorizontal: 10,
       alignItems: "center",
       justifyContent: "center",

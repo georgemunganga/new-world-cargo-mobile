@@ -8,7 +8,7 @@ import { bookingReviewQuery } from "@/src/infrastructure/laravel/pending-booking
 import { recentShipments, accessDenied } from "../../recent-shipments";
 import { customerQueries } from "@/src/features/data/customer-queries";
 import { useCustomerQuery } from "@/src/features/data/use-customer-query";
-import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
+import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { ListSkeleton } from "@/src/shared/ui/skeleton";
 import {
@@ -552,7 +552,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
     retryButton: {
       minHeight: 44,
-      borderRadius: 12,
+      borderRadius: buttonRadius,
       paddingHorizontal: 12,
       alignItems: "center",
       justifyContent: "center",

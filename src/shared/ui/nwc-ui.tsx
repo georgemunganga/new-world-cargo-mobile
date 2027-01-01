@@ -1,4 +1,4 @@
-import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
+import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import {
   useRef,
@@ -368,7 +368,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     primaryButton: {
       paddingVertical: 14,
       minHeight: 56,
-      borderRadius: 10,
+      borderRadius: buttonRadius,
       backgroundColor: nwcColors.primary,
       alignItems: "center",
       justifyContent: "center",
@@ -387,7 +387,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     secondaryButton: {
       paddingVertical: 14,
       minHeight: 56,
-      borderRadius: 10,
+      borderRadius: buttonRadius,
       borderWidth: 1,
       borderColor: nwcColors.border,
       backgroundColor: nwcColors.surfaceElevated,
@@ -405,11 +405,11 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       lineHeight: 20,
       fontFamily: "Poppins_700Bold",
     },
-    disabledButton: { minHeight: 44, opacity: 0.48 },
+    disabledButton: { opacity: 0.48 },
     iconButton: {
       width: 44,
       height: 44,
-      borderRadius: 10,
+      borderRadius: buttonRadius,
       borderWidth: 1,
       borderColor: nwcColors.border,
       backgroundColor: nwcColors.surfaceElevated,

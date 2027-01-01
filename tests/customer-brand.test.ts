@@ -39,3 +39,14 @@ it("bounds each wordmark instead of inheriting the PNG height on Android", () =>
     expect(style, file).toContain("tintColor:");
   }
 });
+
+it("keeps Customer action buttons rounded without changing form fields", () => {
+  const ui = readFileSync("src/shared/ui/nwc-ui.tsx", "utf8");
+  for (const key of ["primaryButton", "secondaryButton", "iconButton"]) {
+    const style = ui.match(new RegExp(key + ":\\s*\\{([^}]+)\\}"))?.[1];
+    expect(style).toContain("borderRadius: buttonRadius");
+  }
+  expect(readFileSync("src/shared/ui/touch-target.ts", "utf8")).toMatch(
+    /buttonRadius = 999/,
+  );
+});

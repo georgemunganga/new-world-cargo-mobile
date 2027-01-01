@@ -1,4 +1,4 @@
-import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
+import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { InvoiceSkeleton } from "@/src/shared/ui/skeleton";
 import {
@@ -701,7 +701,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     documentAction: {
       flex: 1,
       minHeight: 48,
-      borderRadius: 16,
+      borderRadius: buttonRadius,
       paddingHorizontal: 11,
       flexDirection: "row",
       alignItems: "center",
@@ -720,7 +720,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     bottomActions: { gap: 9 },
     disputeAction: {
       minHeight: 44,
-      borderRadius: 15,
+      borderRadius: buttonRadius,
       paddingHorizontal: 13,
       flexDirection: "row",
       alignItems: "center",

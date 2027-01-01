@@ -93,5 +93,5 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       lineHeight: 25,
       fontFamily: "Poppins_500Medium",
     },
-    continueButton: { minHeight: 44, width: "100%" },
+    continueButton: { minHeight: 52, width: "100%" },
   });

@@ -1,5 +1,5 @@
 import { NwcWordmark } from "@/src/shared/ui/nwc-wordmark";
-import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
+import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { useCustomerNotifications } from "@/src/features/notifications/hooks/use-customer-notifications";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
@@ -142,7 +142,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       gap: 12,
       paddingHorizontal: 16,
       paddingVertical: 14,
-      borderRadius: 10,
+      borderRadius: buttonRadius,
     },
     trackLabel: {
       flex: 1,
@@ -172,7 +172,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       alignItems: "center",
       gap: 9,
     },
-    wordmark: { width: 152, height: 60.8, tintColor: nwcColors.white },
+    wordmark: { width: 116, height: 46.4, tintColor: nwcColors.primary },
     actions: { flexDirection: "row", alignItems: "center", gap: 6 },
     avatar: {
       width: 38,

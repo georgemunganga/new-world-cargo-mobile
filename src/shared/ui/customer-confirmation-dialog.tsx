@@ -1,4 +1,4 @@
-import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
+import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { Modal, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -134,7 +134,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     approve: {
       flex: 1,
       minHeight: 50,
-      borderRadius: 20,
+      borderRadius: buttonRadius,
       alignItems: "center",
       justifyContent: "center",
       paddingHorizontal: 12,

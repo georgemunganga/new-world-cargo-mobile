@@ -1,4 +1,4 @@
-import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
+import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { useRef, useState } from "react";
 import {
@@ -73,7 +73,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     action: {
       width: 44,
       minHeight: 44,
-      borderRadius: 13,
+      borderRadius: buttonRadius,
       backgroundColor: nwcColors.surfaceAccent,
       alignItems: "center",
       justifyContent: "center",

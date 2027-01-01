@@ -1,3 +1,4 @@
+import { buttonRadius } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { LocalLocationPicker } from "@/src/features/navigation/maps/local-location-picker";
 import { useAppToast } from "@/src/shared/ui/app-toast";
@@ -303,7 +304,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
     resultCopy: { flex: 1 },
     resultLabelRow: { flex: 1 },
-    useAction: { minHeight: 44, borderRadius: 13 },
+    useAction: { minHeight: 44, borderRadius: buttonRadius },
     actions: { flexDirection: "row", gap: 9 },
     action: { minHeight: 44, flex: 1 },
   });
