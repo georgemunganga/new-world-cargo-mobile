@@ -64,7 +64,7 @@ function PaymentPicker({ onClose }: { onClose: () => void }) {
   );
   const [error, setError] = useState(false);
   const saved = billing.paymentMethods
-    .map(savedPayer)
+    .map((method) => ({ ...savedPayer(method), id: method.id }))
     .filter((item) => !!item.phone);
   const choose = (next?: MobileMoneyDetails) => {
     setError(false);
@@ -77,8 +77,16 @@ function PaymentPicker({ onClose }: { onClose: () => void }) {
       return;
     }
     Keyboard.dismiss();
-    billing.setSelectedPaymentMethod("mobile");
-    billing.setMobileMoney(choice ? { ...choice, phone } : savedPayer());
+    const selected = saved.find(
+      (item) =>
+        item.provider === choice?.provider &&
+        accountMobile(item.phone) === phone,
+    );
+    if (selected) billing.selectSavedPaymentMethod(selected.id);
+    else
+      billing.setMobileMoney(
+        choice ? { provider: choice.provider, phone } : savedPayer(),
+      );
     onClose();
   };
   const option = (
@@ -86,9 +94,10 @@ function PaymentPicker({ onClose }: { onClose: () => void }) {
     selected: boolean,
     onPress: () => void,
     detail?: string,
+    key = label,
   ) => (
     <TouchableOpacity
-      key={label}
+      key={key}
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
       onPress={onPress}
@@ -153,17 +162,26 @@ function PaymentPicker({ onClose }: { onClose: () => void }) {
       }
     >
       <Text style={{ color: colors.muted, lineHeight: 19, fontSize: 13 }}>
-        Choose a number for invoice payments in this session. You approve
-        payment separately in Bills.
+        Prefill mobile money for this session. Approve payments in Bills.
       </Text>
+      {choice && (
+        <MobileInput
+          label={choice.provider + " number"}
+          keyboardType="phone-pad"
+          placeholder="07 or 09"
+          value={choice.phone}
+          onChangeText={(phone) => choose({ ...choice, phone })}
+        />
+      )}
       <View>
         {option("Choose when paying", !choice, () => choose())}
         {saved.map((item) =>
           option(
-            item.provider + " .... " + item.phone.slice(-4),
+            item.provider + " •••• " + item.phone.slice(-4),
             choice?.phone === item.phone && choice.provider === item.provider,
             () => choose(item),
             "Saved mobile money",
+            item.id,
           ),
         )}
         {(["MTN", "Airtel", "Zamtel"] as const).map((provider) =>
@@ -187,15 +205,6 @@ function PaymentPicker({ onClose }: { onClose: () => void }) {
           ),
         )}
       </View>
-      {choice && (
-        <MobileInput
-          label={choice.provider + " number"}
-          keyboardType="phone-pad"
-          placeholder="07 or 09"
-          value={choice.phone}
-          onChangeText={(phone) => choose({ ...choice, phone })}
-        />
-      )}
     </DeliverySheet>
   );
 }

@@ -35,6 +35,7 @@ type RoutePoint = { value: string; detail: string };
 type RouteTarget = "from" | "to";
 
 export function RouteEntryCard({
+  savedPlaces,
   from,
   to,
   scope,
@@ -58,6 +59,7 @@ export function RouteEntryCard({
     suggestion: RouteSuggestion,
   ) => void;
   onManualEntryPress?: (target: RouteTarget) => void;
+  savedPlaces?: React.ReactNode;
   editingTarget?: RouteTarget | null;
   onActiveTargetChange?: (target: RouteTarget | null) => void;
   accessibilityHint?: string;
@@ -400,6 +402,7 @@ export function RouteEntryCard({
             ) : null}
           </View>
         )}
+        {(!query.trim() || (!searching && !results.length)) && savedPlaces}
       </View>
     );
   }

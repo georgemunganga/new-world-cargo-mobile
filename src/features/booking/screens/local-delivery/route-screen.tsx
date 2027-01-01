@@ -301,9 +301,6 @@ export default function LocalDeliveryRouteScreen() {
     localDraft.pickup.longitude === localDraft.destination.longitude
       ? "Choose different pickup and delivery points."
       : "") ||
-    (!localCity && locationError
-      ? "Search for a pickup address or choose a saved place."
-      : "") ||
     (!localCity && locating ? "Finding your location..." : "") ||
     (localCity &&
     [localDraft.pickup, localDraft.destination].some(
@@ -424,6 +421,34 @@ export default function LocalDeliveryRouteScreen() {
               </Text>
             )}
             <RouteEntryCard
+              savedPlaces={
+                isEditing &&
+                savedPlaces.length > 0 && (
+                  <View style={styles.savedLine}>
+                    <Text style={styles.savedTitle}>Saved places</Text>
+                    {savedPlaces.map((place) => (
+                      <TouchableOpacity
+                        key={place.id}
+                        accessibilityRole="button"
+                        style={[styles.savedOption, minimumTouchTarget]}
+                        onPress={() =>
+                          applySaved(
+                            place,
+                            activeTarget === "from" ? "pickup" : "destination",
+                          )
+                        }
+                      >
+                        <AppIcon
+                          name="bookmark-outline"
+                          size={19}
+                          color={nwcColors.muted}
+                        />
+                        <Text style={styles.savedChipText}>{place.label}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                )
+              }
               scope="local"
               editingTarget={activeTarget}
               localCity={activeTarget === "from" ? undefined : pickupCity}
@@ -456,31 +481,6 @@ export default function LocalDeliveryRouteScreen() {
               manualEntryLabel="Use map"
               accessibilityHint="Search nearby local pickup and destination locations"
             />
-            {isEditing && savedPlaces.length > 0 && (
-              <View style={styles.savedLine}>
-                <Text style={styles.savedTitle}>Saved places</Text>
-                {savedPlaces.map((place) => (
-                  <TouchableOpacity
-                    key={place.id}
-                    accessibilityRole="button"
-                    style={[styles.savedOption, minimumTouchTarget]}
-                    onPress={() =>
-                      applySaved(
-                        place,
-                        activeTarget === "from" ? "pickup" : "destination",
-                      )
-                    }
-                  >
-                    <AppIcon
-                      name="bookmark-outline"
-                      size={19}
-                      color={nwcColors.muted}
-                    />
-                    <Text style={styles.savedChipText}>{place.label}</Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            )}
             {locationError && !localDraft.pickup && !isEditing && (
               <TouchableOpacity
                 accessibilityRole="button"
