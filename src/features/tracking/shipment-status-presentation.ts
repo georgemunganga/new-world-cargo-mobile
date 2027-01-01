@@ -18,12 +18,7 @@ export const statusPresentation: Record<ShipmentStatus, { label: string; tone: "
   cancelled: { label: "Cancelled", tone: "neutral", icon: "close-circle-outline" },
 };
 
-/** Terminal states. A shipment in one of these is no longer moving. */
-const terminalStatuses: ShipmentStatus[] = ["delivered", "cancelled", "failed"];
-
-export function isTerminalStatus(status: ShipmentStatus) {
-  return terminalStatuses.includes(status);
-}
+export { isTerminalStatus } from "@/src/domain/shipment";
 
 /** True while the shipment can still be cancelled by the customer. */
 export function isCancellableStatus(status: ShipmentStatus) {

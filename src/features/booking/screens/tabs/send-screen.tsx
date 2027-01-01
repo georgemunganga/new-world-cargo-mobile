@@ -1,6 +1,3 @@
-import { useBookingDraft } from "../../state/booking-draft";
-import { useFocusEffect } from "expo-router";
-import { useCallback } from "react";
 import { useStartBooking } from "@/src/features/booking/hooks/use-start-booking";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
@@ -21,12 +18,6 @@ export default function SendScreen() {
   const styles = createThemedStyles_styles(nwcColors);
 
   const floatingNavigationClearance = useFloatingNavigationClearance();
-  const { savedDrafts, refreshSavedDrafts } = useBookingDraft();
-  useFocusEffect(
-    useCallback(() => {
-      void refreshSavedDrafts();
-    }, [refreshSavedDrafts]),
-  );
   const startBooking = useStartBooking();
   const openLocalRoute = () => void startBooking("local");
   return (
@@ -39,17 +30,24 @@ export default function SendScreen() {
           ]}
           showsVerticalScrollIndicator={false}
         >
-          <View>
+          <View style={styles.headingRow}>
             <Text
-              style={{
-                color: nwcColors.foreground,
-                fontFamily: "Poppins_700Bold",
-                fontSize: 26,
-              }}
               accessibilityRole="header"
+              style={{
+                fontFamily: "Poppins_700Bold",
+                fontSize: 24,
+                color: nwcColors.foreground,
+              }}
             >
               Send cargo
             </Text>
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={() => router.push("/bookings/drafts" as Href)}
+              style={[minimumTouchTarget, styles.ordersAction]}
+            >
+              <Text style={styles.ordersText}>Current orders</Text>
+            </TouchableOpacity>
           </View>
           <View style={styles.services}>
             <ServiceCard
@@ -75,18 +73,6 @@ export default function SendScreen() {
           >
             <Text style={styles.footerTitle}>Custom request</Text>
           </TouchableOpacity>
-          {savedDrafts.length > 0 && (
-            <View style={styles.headingRow}>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel="Open saved booking drafts"
-                onPress={() => router.push("/bookings/drafts" as Href)}
-                style={[styles.draftsAction, minimumTouchTarget]}
-              >
-                <Text style={styles.draftsText}>Saved drafts</Text>
-              </TouchableOpacity>
-            </View>
-          )}
         </ScrollView>
       </View>
     </Screen>
@@ -99,20 +85,21 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     content: { paddingHorizontal: 24, paddingTop: 22, gap: 28 },
     headingRow: {
       flexDirection: "row",
+      flexWrap: "wrap",
+      justifyContent: "space-between",
       alignItems: "center",
-      justifyContent: "flex-end",
+      gap: 6,
     },
-    draftsAction: {
-      alignSelf: "flex-end",
-      minHeight: 44,
+    ordersAction: {
+      backgroundColor: nwcColors.surfaceRaised,
+      borderRadius: 26,
+      paddingHorizontal: 15,
       justifyContent: "center",
-      paddingHorizontal: 4,
     },
-    draftsText: {
-      color: nwcColors.info,
-      fontSize: 11,
-      lineHeight: 15,
+    ordersText: {
       fontFamily: "Poppins_600SemiBold",
+      color: nwcColors.foreground,
+      fontSize: 13,
     },
     services: { gap: 0 },
     footerTitle: {

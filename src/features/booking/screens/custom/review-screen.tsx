@@ -32,7 +32,7 @@ export default function CustomReviewScreen() {
   const draftSave = useSaveBookingDraft();
   const saveDraft = async () => {
     if (await draftSave.save("custom", customDraft))
-      router.replace("/bookings/drafts" as Href);
+      router.replace("/bookings/drafts?saved=1" as Href);
   };
   const [requestEditOpen, setRequestEditOpen] = useState(false);
   const summary = {

@@ -73,7 +73,7 @@ export function BookingConfirmation({
       onReset();
       router.replace(href);
     } catch {
-      if(isActive()) setFeedback("Your booking is safe. Open Saved drafts to check this request before booking again.");
+      if(isActive()) setFeedback("Your booking is safe. Check Current orders before booking again.");
     } finally {leaving.current=false;if(isActive()) setAcknowledging(false);}
   };
   const copy = async () => {

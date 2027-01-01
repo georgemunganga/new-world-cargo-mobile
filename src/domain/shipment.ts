@@ -89,3 +89,10 @@ export type CustomerShipment = {
   amountDue?: string;
   branchId?: string;
 };
+
+/** Terminal states. A shipment in one of these is no longer moving. */
+const terminalStatuses: ShipmentStatus[] = ["delivered", "cancelled", "failed"];
+
+export function isTerminalStatus(status: ShipmentStatus) {
+  return terminalStatuses.includes(status);
+}

@@ -33,7 +33,14 @@ import {
 import { BookingRecoveryPanel } from "@/src/features/booking/components/booking-recovery-panel";
 import { useBookingDraft } from "@/src/features/booking/state/booking-draft";
 
-export default function BookingDraftsScreen() {
+import {CurrentOrdersScreen} from "./current-orders-screen";
+
+export default function BookingEntryScreen(){
+ const {recover,saved}=useLocalSearchParams<{recover?:string;saved?:string}>();
+ return isBookingService(recover)||saved==="1"?<BookingDraftsScreen/>:<CurrentOrdersScreen/>;
+}
+
+function BookingDraftsScreen() {
   const nwcColors = useNwcColors();
   const styles = createThemedStyles_styles(nwcColors);
 
