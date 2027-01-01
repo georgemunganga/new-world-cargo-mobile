@@ -1,3 +1,4 @@
+import { localRouteCamera } from "@/src/domain/navigation/local-route-camera";
 import Constants from "expo-constants";
 import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
@@ -135,7 +136,7 @@ function ConfiguredNativeMapSurface({
   );
   const selectionKey = coordinates
     .map((point) => `${point.latitude}:${point.longitude}`)
-    .join("|") + (bottomInset == null ? "" : ":" + Math.round(bottomInset));
+    .join("|");
   const lastFramedSelection = useRef("");
   const visibleOffices = origin || destination ? [] : overviewPoints;
   const [routeCoordinates, setRouteCoordinates] =
@@ -177,9 +178,22 @@ function ConfiguredNativeMapSurface({
     };
   }, [coordinates, origin, destination, routeMode]);
 
+  const localCamera = useMemo(() => {
+    if (bottomInset == null || international || !coordinates.length) return;
+    const points=coordinates.length>1 ? [...coordinates,...routeCoordinates] : coordinates;
+    return localRouteCamera(points, viewport.width, viewport.height-bottomInset);
+  },[coordinates,routeCoordinates,viewport.width,viewport.height,bottomInset,international]);
+  useEffect(()=>{
+    if(!localCamera || !mapReady) return;
+    // Wait until the native view has applied the sheet padding.
+    const timer=setTimeout(()=>map.current?.animateCamera(localCamera,{duration:300}),100);
+    return ()=>clearTimeout(timer);
+  },[mapReady,localCamera,tilesReady]);
+
   useEffect(() => {
     if (
       !mapReady ||
+      bottomInset != null ||
       international ||
       selectionKey === lastFramedSelection.current
     )
@@ -195,7 +209,7 @@ function ConfiguredNativeMapSurface({
         { ...coordinates[0], latitudeDelta: 0.22, longitudeDelta: 0.22 },
         350,
       );
-  }, [coordinates, international, mapReady, selectionKey]);
+  }, [coordinates, international, mapReady, selectionKey,bottomInset]);
 
   useEffect(() => {
     if (
@@ -312,6 +326,7 @@ function ConfiguredNativeMapSurface({
   };
 
   const fitMap = () => {
+    if(localCamera){map.current?.animateCamera(localCamera,{duration:300}); return;}
     if (international && coordinates.length < 2) {
       resetInternationalOverview();
       return;

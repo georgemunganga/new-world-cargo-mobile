@@ -1,3 +1,4 @@
+import { MobileApiError } from "@/src/infrastructure/api/errors";
 import { bookingRouteReady } from "@/src/domain/booking/booking-validation";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
@@ -63,6 +64,7 @@ export default function LocalDeliveryRouteScreen() {
     "pickup" | "destination" | null
   >(null);
 
+  const [invalidStop, setInvalidStop] = useState<LocalDeliveryRouteTarget>();
   const [quoteError, setQuoteError] = useState("");
   const [quoteLoading, setQuoteLoading] = useState(false);
   const [quoteRequestVersion, setQuoteRequestVersion] = useState(0);
@@ -153,6 +155,7 @@ export default function LocalDeliveryRouteScreen() {
   useEffect(() => {
     let active = true;
     const { localDraft, updateLocalDraft } = currentDraft.current;
+    setInvalidStop(undefined);
     if (!routeReady) {
       setQuoteError("");
       setQuoteLoading(false);
@@ -175,8 +178,23 @@ export default function LocalDeliveryRouteScreen() {
           error instanceof Error
             ? error.message
             : "We could not load a server quote. Check your connection and try again.";
-        setQuoteError(message);
-        toast.error(message);
+        const fields =
+          error instanceof MobileApiError
+            ? error.options.fieldErrors
+            : undefined;
+        const stop = fields?.pickup?.length
+          ? "from"
+          : fields?.destination?.length
+            ? "to"
+            : undefined;
+        setInvalidStop(stop);
+        setQuoteError(
+          stop
+            ? (stop === "from"
+                ? fields?.pickup?.[0]
+                : fields?.destination?.[0]) || message
+            : message,
+        );
         errorReporter.capture(error, {
           workflow: "local_booking_quote",
           service: "local",
@@ -480,26 +498,32 @@ export default function LocalDeliveryRouteScreen() {
             >
               <PrimaryButton
                 label={
-                  !localDraft.pickup
-                    ? "Choose pickup"
-                    : !localDraft.destination
-                      ? "Choose destination"
-                      : !routeReady
-                        ? "Change destination"
-                        : quote
-                          ? editingReview
-                            ? "Back to review"
-                            : "Continue to parcel"
-                          : quoteError
-                            ? "Retry price"
-                            : "Get price"
+                  invalidStop
+                    ? invalidStop === "from"
+                      ? "Change pickup"
+                      : "Change destination"
+                    : !localDraft.pickup
+                      ? "Choose pickup"
+                      : !localDraft.destination
+                        ? "Choose destination"
+                        : !routeReady
+                          ? "Change destination"
+                          : quote
+                            ? editingReview
+                              ? "Back to review"
+                              : "Continue to parcel"
+                            : quoteError
+                              ? "Retry price"
+                              : "Get price"
                 }
                 icon="arrow-right"
                 loading={quoteLoading}
                 disabled={quoteLoading}
                 onPress={() => {
-                  if (!routeReady) {
-                    setActiveTarget(localDraft.pickup ? "to" : "from");
+                  if (invalidStop || !routeReady) {
+                    setActiveTarget(
+                      invalidStop ?? (localDraft.pickup ? "to" : "from"),
+                    );
                     setSnap("full");
                     scroll.current?.scrollTo({ y: 0, animated: false });
                   } else if (quote) continueBooking();
@@ -534,9 +558,7 @@ function RoutePreview({
     : "Distance pending";
   const eta = quote.estimatedDurationMinutes
     ? `${quote.estimatedDurationMinutes} min`
-    : quote.source === "server"
-      ? "Delivery price"
-      : "Estimate only";
+    : "";
   return (
     <View style={styles.routePreview}>
       <View style={styles.routePreviewTop}>
@@ -558,7 +580,7 @@ function RoutePreview({
             {pending ? "Price pending" : quote.formattedTotal}
           </Text>
           <Text style={styles.quoteMeta}>
-            {distance} · {eta}
+            {[distance, eta].filter(Boolean).join(" · ")}
           </Text>
         </View>
       </View>
