@@ -73,6 +73,8 @@ for (const profileName of ["preview", "staging", "device-qa", "production"]) {
   assert(env?.EXPO_PUBLIC_PAYMENTS_PROVIDER === "laravel", `${profileName} build must use Laravel payments.`);
 }
 
+await run(process.execPath, ["--test", "scripts/tests/qa-publication-evidence.test.cjs"]);
+
 const [qualityCommand, qualityArgs] = packageManagerCommand("quality");
 await run(qualityCommand, qualityArgs);
 
