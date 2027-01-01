@@ -1,3 +1,4 @@
+import { SecondaryButton } from "@/src/shared/ui/nwc-ui";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { useEffect, useState } from "react";
@@ -71,23 +72,27 @@ export default function SignInScreen() {
       primaryDisabled={!identifier.trim() || !password || busy}
       afterActions={
         <>
+          {footer}
           <TouchableOpacity
-            accessibilityLabel="Track a shipment"
+            accessibilityLabel="Forgot password?"
+            style={[minimumTouchTarget, styles.footerLink]}
             accessibilityRole="link"
-            style={[
-              {
-                alignSelf: "center",
-                minHeight: 44,
-                justifyContent: "center",
-              },
-              minimumTouchTarget,
-            ]}
+            disabled={busy}
+            onPress={() => router.push("/auth/forgot-password" as Href)}
+          >
+            <Text style={styles.linkText}>Forgot password?</Text>
+          </TouchableOpacity>
+          <View style={styles.divider}>
+            <View style={styles.line} />
+            <Text style={styles.promptText}>OR</Text>
+            <View style={styles.line} />
+          </View>
+          <SecondaryButton
+            label="Track a shipment"
+            icon="barcode-scan"
             disabled={busy}
             onPress={() => router.push("/tracking" as Href)}
-          >
-            <Text style={styles.linkText}>Track a shipment</Text>
-          </TouchableOpacity>
-          {footer}
+          />
         </>
       }
     >
@@ -109,25 +114,23 @@ export default function SignInScreen() {
         onSubmitEditing={signIn}
         returnKeyType="go"
       />
-      <TouchableOpacity
-        accessibilityLabel="Forgot password?"
-        style={[minimumTouchTarget, styles.recovery]}
-        accessibilityRole="link"
-        disabled={busy}
-        onPress={() => router.push("/auth/forgot-password" as Href)}
-      >
-        <Text style={styles.linkText}>Forgot password?</Text>
-      </TouchableOpacity>
     </AuthScreen>
   );
 }
 
 const createThemedStyles_styles = (nwcColors: NwcPalette) =>
   StyleSheet.create({
-    recovery: {
-      alignSelf: "flex-end",
-      justifyContent: "center",
-      marginTop: -12,
+    footerLink: { alignSelf: "center", justifyContent: "center" },
+    divider: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      marginVertical: 4,
+    },
+    line: {
+      flex: 1,
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: nwcColors.border,
     },
     accountPrompt: {
       flexDirection: "row",
