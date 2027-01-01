@@ -12,6 +12,7 @@ export type DeliveryStage = {
   shipmentId: string;
   stage: keyof typeof labels;
   expiresAt: number | null;
+  startedAt?: number | null;
 };
 export function deliveryStages(input: unknown): DeliveryStage[] {
   if (!Array.isArray(input)) return [];
@@ -40,28 +41,33 @@ export function currentStage(
     label: labels[phase],
     searching: phase === "searching" || phase === "matching",
     expiresAt: row.expiresAt,
+    startedAt: row.startedAt,
   };
 }
 
-export function searchDetail(
-  phase: DeliveryStage["stage"],
-  expiresAt: number | null,
+// The duration belongs to the dispatch round, even if tracking opens mid-search.
+export function searchClock(
+  startedAt: number | null | undefined,
+  expiresAt: number,
   now: number,
 ) {
-  if (phase === "timed_out")
-    return "No courier accepted in time. Your order is still open.";
-  if (phase !== "matching" && phase !== "searching") return;
-  const seconds = Math.max(
-    0,
-    Math.ceil((Number(expiresAt) * 1000 - now) / 1000),
-  );
+  const remaining = Math.max(0, expiresAt * 1000 - now);
+  const seconds = Math.ceil(remaining / 1000);
   const time =
     Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
-  return (
-    (phase === "matching"
-      ? "Checking nearby couriers"
-      : "Waiting for acceptance") +
-    "  \u00b7  " +
-    time
-  );
+  const fraction =
+    typeof startedAt === "number" &&
+    Number.isSafeInteger(startedAt) &&
+    startedAt > 0 &&
+    startedAt < expiresAt
+      ? Math.min(1, remaining / ((expiresAt - startedAt) * 1000))
+      : undefined;
+  return { time, fraction };
+}
+
+export function searchDetail(phase: DeliveryStage["stage"]) {
+  if (phase === "timed_out")
+    return "No courier accepted in time. Your order is still open.";
+  if (phase === "matching") return "Checking nearby couriers";
+  if (phase === "searching") return "Waiting for acceptance";
 }

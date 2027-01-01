@@ -19,6 +19,7 @@ import { useCustomerQuery } from "@/src/features/data/use-customer-query";
 import { customerDashboardQuery } from "@/src/infrastructure/laravel/customer-dashboard";
 import {
   currentStage,
+  searchClock,
   searchDetail,
 } from "@/src/domain/tracking/delivery-stages";
 import { useEffect, useState } from "react";
@@ -55,10 +56,6 @@ export function LocalWaitingMap({
   const colors = useNwcColors();
   const { localDraft: draft } = useBookingDraft();
   const insets = useSafeAreaInsets();
-  const { snap, setSnap, panHandlers, sheetStyle, mapInset } =
-    useLocalRouteSheet(false, () => {}, "compact", 338 + insets.bottom);
-  const hidden = snap === "hidden",
-    full = snap === "full";
   const state = useCustomerShipment(shipmentId, { pollIntervalMs: 15000 });
   const { title: fallback, terminal } = waitingStatus(state.shipment);
   const { customer } = useCustomerAuth();
@@ -94,25 +91,34 @@ export function LocalWaitingMap({
     return () => clearTimeout(timer);
   }, [stage?.expiresAt, stage?.searching]);
   const expired = stage?.phase === "timed_out";
+  const { snap, setSnap, panHandlers, sheetStyle, mapInset } =
+    useLocalRouteSheet(
+      false,
+      () => {},
+      "compact",
+      (expired ? 350 : 286) + insets.bottom,
+    );
+  const hidden = snap === "hidden",
+    full = snap === "full";
   const eta = state.shipment?.etaLabel?.trim();
   const arrival =
     eta && !/^(to be confirmed|pending|unknown)$/i.test(eta)
       ? "ETA " + eta
       : undefined;
   const detail =
-    stage && (stage.searching || expired) ? (
-      <SearchStatus phase={stage.phase} expiresAt={stage.expiresAt} />
-    ) : stage?.phase === "assigned" ? (
-      (arrival ?? "Your courier will collect the parcel.")
-    ) : stage?.phase === "in_transit" ? (
-      (arrival ?? "Your parcel is on the way.")
-    ) : stage?.phase === "collected" ? (
-      "Your parcel has been picked up."
-    ) : stage?.phase === "handover" ? (
-      "Your parcel is being transferred to the driver."
-    ) : stage?.phase === "awaiting_customer" ? (
-      "Confirm only after receiving your parcel."
-    ) : undefined;
+    stage && (stage.searching || expired)
+      ? searchDetail(stage.phase)
+      : stage?.phase === "assigned"
+        ? (arrival ?? "Your courier will collect the parcel.")
+        : stage?.phase === "in_transit"
+          ? (arrival ?? "Your parcel is on the way.")
+          : stage?.phase === "collected"
+            ? "Your parcel has been picked up."
+            : stage?.phase === "handover"
+              ? "Your parcel is being transferred to the driver."
+              : stage?.phase === "awaiting_customer"
+                ? "Confirm only after receiving your parcel."
+                : undefined;
   const refresh = () => {
     void dashboard.refresh();
     void state.refresh();
@@ -227,61 +233,76 @@ export function LocalWaitingMap({
           key={snap}
           contentContainerStyle={{
             paddingHorizontal: 20,
-            gap: 14,
-            paddingBottom: 16,
+            gap: 10,
+            paddingBottom: 8,
           }}
         >
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text
-                accessibilityLiveRegion="polite"
-                style={{
-                  fontFamily: "Poppins_700Bold",
-                  fontSize: 21,
-                  color: colors.foreground,
-                }}
-              >
-                {title}
-              </Text>
-              <Text
-                style={{ color: colors.muted, fontSize: 14, lineHeight: 20 }}
-              >
-                {offline
-                  ? "Updates unavailable. Showing the last known status."
-                  : terminal
-                    ? "Open your booking for details."
-                    : detail
-                      ? detail
-                      : schedule &&
-                          (!state.shipment ||
-                            state.shipment.status === "pending" ||
-                            state.shipment.status === "pickup_scheduled")
-                        ? "Pickup: " + schedule
-                        : id.startsWith("booking-")
-                          ? "Tracking starts when dispatch begins."
-                          : (arrival ?? "This screen updates automatically.")}
-              </Text>
+          {stage?.searching && stage.expiresAt ? (
+            <SearchStatus
+              title={title}
+              phase={stage.phase}
+              startedAt={stage.startedAt}
+              expiresAt={stage.expiresAt}
+            />
+          ) : (
+            <View
+              style={{ flexDirection: "row", alignItems: "center", gap: 10 }}
+            >
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text
+                  accessibilityLiveRegion="polite"
+                  style={{
+                    fontFamily: "Poppins_700Bold",
+                    fontSize: 21,
+                    color: colors.foreground,
+                  }}
+                >
+                  {title}
+                </Text>
+                <Text
+                  style={{
+                    color: colors.muted,
+                    fontSize: 14,
+                    lineHeight: 20,
+                  }}
+                >
+                  {offline
+                    ? "Updates unavailable. Showing the last known status."
+                    : terminal
+                      ? "Open your booking for details."
+                      : detail
+                        ? detail
+                        : schedule &&
+                            (!state.shipment ||
+                              state.shipment.status === "pending" ||
+                              state.shipment.status === "pickup_scheduled")
+                          ? "Pickup: " + schedule
+                          : id.startsWith("booking-")
+                            ? "Tracking starts when dispatch begins."
+                            : (arrival ?? "This screen updates automatically.")}
+                </Text>
+              </View>
+              {offline ? (
+                <IconButton
+                  label="Retry status"
+                  icon="refresh"
+                  onPress={refresh}
+                />
+              ) : (
+                !resumed &&
+                draft.vehicle && (
+                  <View style={{ width: 76 }}>
+                    <VehicleArt vehicle={draft.vehicle} />
+                  </View>
+                )
+              )}
             </View>
-            {offline ? (
-              <IconButton
-                label="Retry status"
-                icon="refresh"
-                onPress={refresh}
-              />
-            ) : (
-              !resumed &&
-              draft.vehicle && (
-                <View style={{ width: 76 }}>
-                  <VehicleArt vehicle={draft.vehicle} />
-                </View>
-              )
-            )}
-          </View>
+          )}
           <View
             style={{
-              borderTopWidth: 1,
+              borderTopWidth: stage?.searching ? 0 : 1,
               borderColor: colors.border,
-              paddingTop: 12,
+              paddingTop: stage?.searching ? 0 : 8,
               gap: 0,
             }}
           >
@@ -364,39 +385,35 @@ export function LocalWaitingMap({
             </View>
           )}
           {full && live.control}
-          {full ? (
-            children
-          ) : expired ? null : (
-            <TouchableOpacity
-              accessibilityRole="button"
-              onPress={() => setSnap("full")}
-              style={{
-                borderRadius: 24,
-                backgroundColor: colors.surfaceRaised,
-                minHeight: 48,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Text
-                style={{
-                  color: colors.foreground,
-                  fontFamily: "Poppins_600SemiBold",
-                }}
-              >
-                {live.control
-                  ? "Live location and details"
-                  : "View tracking details"}
-              </Text>
-            </TouchableOpacity>
-          )}
+          {full && children}
         </ScrollView>
-        <View style={{ paddingHorizontal: 18, paddingTop: 8 }}>
-          <PrimaryButton
-            disabled={busy}
-            label={id.startsWith("booking-") ? "Open booking" : "Open shipment"}
-            onPress={onOpen}
-          />
+        <View
+          style={{
+            paddingHorizontal: 18,
+            paddingTop: 8,
+            flexDirection: "row",
+            gap: 10,
+            alignItems: "center",
+          }}
+        >
+          {!full && !expired && (
+            <View style={{ flex: 1 }}>
+              <SecondaryButton
+                label={live.control ? "Live tracking" : "Details"}
+                icon="view-grid-outline"
+                onPress={() => setSnap("full")}
+              />
+            </View>
+          )}
+          <View style={{ flex: 1.2 }}>
+            <PrimaryButton
+              disabled={busy}
+              label={
+                id.startsWith("booking-") ? "Open booking" : "Open shipment"
+              }
+              onPress={onOpen}
+            />
+          </View>
         </View>
       </Animated.View>
     </View>
@@ -405,19 +422,79 @@ export function LocalWaitingMap({
 
 // Keep the once-per-second update out of the native map's render path.
 function SearchStatus({
+  title,
   phase,
+  startedAt,
   expiresAt,
 }: {
+  title: string;
   phase: Parameters<typeof searchDetail>[0];
-  expiresAt: number | null;
+  startedAt?: number | null;
+  expiresAt: number;
 }) {
+  const colors = useNwcColors();
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
-    if (phase === "timed_out") return;
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
-  }, [phase, expiresAt]);
-  return <Text>{searchDetail(phase, expiresAt, now)}</Text>;
+  }, [expiresAt]);
+  const { time, fraction } = searchClock(startedAt, expiresAt, now);
+  return (
+    <View style={{ gap: 12 }}>
+      <View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>
+        <View style={{ flex: 1, gap: 3 }}>
+          <Text
+            accessibilityRole="header"
+            style={{
+              fontFamily: "Poppins_700Bold",
+              fontSize: 19,
+              color: colors.foreground,
+            }}
+          >
+            {title}
+          </Text>
+          <Text style={{ fontSize: 14, color: colors.muted }}>
+            {searchDetail(phase)}
+          </Text>
+        </View>
+        <Text
+          accessibilityLabel={"Search time remaining " + time}
+          style={{
+            backgroundColor: colors.foreground,
+            color: colors.background,
+            paddingHorizontal: 11,
+            paddingVertical: 5,
+            borderRadius: 13,
+            overflow: "hidden",
+            fontSize: 17,
+            fontFamily: "Poppins_600SemiBold",
+            fontVariant: ["tabular-nums"],
+          }}
+        >
+          {time}
+        </Text>
+      </View>
+      {fraction !== undefined && (
+        <View
+          style={{
+            height: 5,
+            backgroundColor: colors.homeCard,
+            borderRadius: 4,
+            overflow: "hidden",
+          }}
+        >
+          <View
+            style={{
+              height: 5,
+              width: (fraction * 100 + "%") as `${number}%`,
+              backgroundColor: colors.primary,
+              borderRadius: 4,
+            }}
+          />
+        </View>
+      )}
+    </View>
+  );
 }
 
 function PickupAfterTimeout({ shipmentId }: { shipmentId: string }) {
