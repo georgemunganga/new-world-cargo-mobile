@@ -20,6 +20,7 @@ describe("Google map services", () => {
     const body = JSON.parse(fetchMock.mock.calls[0]![1]!.body as string);
     expect(body).toMatchObject({ includedRegionCodes: ["zm"] });
     expect(body.locationRestriction).toBeUndefined();
+    expect(body.origin).toBeUndefined();
   });
   it("restricts local autocomplete to the Lusaka service area and resolves coordinates", async () => {
     process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY = "test-key";
@@ -32,6 +33,7 @@ describe("Google map services", () => {
               {
                 placePrediction: {
                   placeId: "place-1",
+                  distanceMeters: 1890,
                   structuredFormat: {
                     mainText: { text: "Manda Hill" },
                     secondaryText: { text: "Great East Road, Lusaka" },
@@ -73,7 +75,9 @@ describe("Google map services", () => {
     ).toMatchObject({
       includedRegionCodes: ["zm"],
       locationRestriction: { circle: { radius: 50000 } },
+      origin: { latitude: -15.4, longitude: 28.3 },
     });
+    expect(suggestions[0]?.distanceMeters).toBe(1890);
     const resolved = await service.resolveGooglePlace(suggestions[0]!);
     expect(resolved).toMatchObject({
       placeId: "place-1",
