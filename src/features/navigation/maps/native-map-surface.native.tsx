@@ -9,12 +9,14 @@ import { locationService } from "@/src/infrastructure/device/location-service";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
+  AccessibilityInfo,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
 import MapView, {
+  Circle,
   Marker,
   Polyline,
   PROVIDER_GOOGLE,
@@ -63,6 +65,7 @@ export function NativeMapSurface(props: NativeMapSurfaceProps) {
 }
 
 function ConfiguredNativeMapSurface({
+  searching,
   operatorPosition,
   showControls = true,
   requestCurrentLocation = true,
@@ -432,7 +435,8 @@ function ConfiguredNativeMapSurface({
               <BrandedMapPin kind="current" />
             </Marker>
           ) : null}
-          {operatorPosition ? <Marker coordinate={{latitude:operatorPosition.latitude,longitude:operatorPosition.longitude}} title="Approximate service position" zIndex={5} /> : null}
+          {searching && origin ? <PickupPulse center={origin}/> : null}
+          {operatorPosition ? <Marker coordinate={{latitude:operatorPosition.latitude,longitude:operatorPosition.longitude}} title="Approximate service position" anchor={{x:0.5,y:0.92}} zIndex={5}><BrandedMapPin kind="vehicle"/></Marker> : null}
           {origin ? (
             <Marker
               coordinate={origin}
@@ -642,3 +646,24 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       fontFamily: "Poppins_700Bold",
     },
   });
+
+function PickupPulse({center}:{center:{latitude:number;longitude:number}}) {
+  const [phase,setPhase]=useState(0);
+  const [reduce,setReduce]=useState(true);
+  useEffect(()=>{
+    let active=true;
+    void AccessibilityInfo.isReduceMotionEnabled().then(value=>{if(active)setReduce(value);});
+    const listener=AccessibilityInfo.addEventListener("reduceMotionChanged",setReduce);
+    return ()=>{active=false;listener.remove();};
+  },[]);
+  useEffect(()=>{
+    if(reduce)return;
+    const start=Date.now();
+    const timer=setInterval(()=>setPhase(((Date.now()-start)%2200)/2200),80);
+    return ()=>clearInterval(timer);
+  },[reduce]);
+  const t=reduce?0.45:phase;
+  return <Circle center={center} radius={50+310*t} strokeWidth={2}
+    strokeColor={"rgba(224,148,0,"+(0.85*(1-t))+")"}
+    fillColor={"rgba(255,193,7,"+(0.28*(1-t))+")"}/>;
+}

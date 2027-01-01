@@ -1,7 +1,17 @@
+import { LocalWaitingMap } from "@/src/features/booking/components/local-waiting-map";
+import {
+  TrackingReferenceActions,
+  TrackingContactCard,
+  TrackingActionList,
+  TrackingHistoryPanel,
+} from "@/src/features/tracking/components/tracking-cards";
+import { getLiveTrackingHistory } from "@/src/domain/tracking/live-tracking-history";
+import { useState } from "react";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { TrackingSkeleton } from "@/src/shared/ui/skeleton";
 import {
+  Linking,
   ScrollView,
   StyleSheet,
   Text,
@@ -18,6 +28,7 @@ import { useCustomerShipment } from "@/src/features/tracking/hooks/use-customer-
 
 export default function LiveTrackingScreen() {
   const { shipmentId } = useLocalSearchParams<{ shipmentId: string }>();
+  const [history, setHistory] = useState(true);
   const shipmentState = useCustomerShipment(shipmentId, {
     pollIntervalMs: 15000,
   });
@@ -32,6 +43,58 @@ export default function LiveTrackingScreen() {
         onRetry={shipmentState.refresh}
       />
     );
+  if (
+    shipmentState.shipment?.service === "local" &&
+    !["delivered", "cancelled", "failed"].includes(shipment.status)
+  ) {
+    return (
+      <LocalWaitingMap
+        shipmentId={shipmentId}
+        resumed={shipment}
+        busy={false}
+        onHome={() =>
+          router.canGoBack() ? router.back() : router.replace("/" as never)
+        }
+        onOpen={() => router.push(("/shipments/" + shipment.id) as never)}
+      >
+        <TrackingReferenceActions reference={shipment.reference} />
+        {shipment.trackingContact && (
+          <TrackingContactCard
+            contact={shipment.trackingContact}
+            onCall={() =>
+              void Linking.openURL("tel:" + shipment.trackingContact?.phone)
+            }
+            onMessage={() => router.push("/support" as never)}
+          />
+        )}
+        <TrackingActionList
+          onOrder={() => router.push(("/orders/" + shipment.id) as never)}
+          onPayment={() => router.push("/bills" as never)}
+          onSupport={() => router.push("/support" as never)}
+          onPickup={
+            shipment.status === "pending" && !shipment.id.startsWith("booking-")
+              ? () => router.push(("/pickups/" + shipment.id) as never)
+              : undefined
+          }
+          onDelivery={
+            shipment.status === "out_for_delivery"
+              ? () =>
+                  router.push(
+                    ("/shipments/" + shipment.id + "/manage") as never,
+                  )
+              : undefined
+          }
+        />
+        {shipment.trackingEvents?.length ? (
+          <TrackingHistoryPanel
+            events={getLiveTrackingHistory(shipment)}
+            open={history}
+            onToggle={() => setHistory(!history)}
+          />
+        ) : null}
+      </LocalWaitingMap>
+    );
+  }
   return (
     <ShipmentTrackingScreen
       shipment={shipment}

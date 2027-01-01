@@ -1,3 +1,6 @@
+import { useCustomerShipment } from "@/src/features/tracking/hooks/use-customer-shipment";
+import { toUiShipment } from "@/src/features/tracking/shipment-ui-mapper";
+import { currentStage } from "@/src/domain/tracking/delivery-stages";
 import { statusPresentation } from "@/src/features/tracking/shipment-status-presentation";
 import { DeliveryMessages } from "../../components/delivery-messages";
 import { useIsFocused } from "@react-navigation/native";
@@ -31,7 +34,7 @@ import { AppIcon } from "@/src/shared/ui/app-icon";
 import { Card, Screen } from "@/src/shared/ui/nwc-ui";
 import { toUiShipments } from "@/src/features/tracking/shipment-ui-mapper";
 import {
-  firstActiveShipment,
+  isActiveShipment,
   shipmentDestination,
 } from "@/src/features/tracking/shipment-navigation";
 
@@ -48,18 +51,31 @@ export default function HomeScreen() {
   const focused = useIsFocused();
   const { customer } = useCustomerAuth();
   const startBooking = useStartBooking();
-  const shipmentState = useCustomerShipments();
+  const shipmentState = useCustomerShipments(focused ? 30000 : undefined);
   const profile = useCustomerQuery(customerQueries.profile);
   const alerts = useCustomerQuery(customerQueries.notifications);
   const invoices = useCustomerQuery(customerQueries.invoices);
-  const bookings = useCustomerQuery(bookingReviewQuery);
+  const bookings = useCustomerQuery({
+    ...bookingReviewQuery,
+    refetchInterval: focused ? 30000 : false,
+  });
   const [expanded, expand] = useState(false);
-  const pending = bookings.data ?? [];
+  const requests = bookings.data ?? [];
+  const newest = requests.find((item) => item.local);
+  const request = useCustomerShipment(
+    newest ? "booking-" + newest.bookingId : undefined,
+    { pollIntervalMs: focused ? 15000 : undefined },
+  );
+  const latest = request.shipment ? toUiShipment(request.shipment) : undefined;
+  const pending = requests.filter((item) => !latest || item !== newest);
   const unpaid =
     invoices.data?.filter(
       (invoice) => invoice.status === "unpaid" || invoice.status === "overdue",
     ) ?? [];
-  const dashboard = useCustomerQuery(customerDashboardQuery(customer?.id));
+  const dashboard = useCustomerQuery({
+    ...customerDashboardQuery(customer?.id),
+    refetchInterval: focused ? 15000 : false,
+  });
   const totals = dashboard.data;
   const queries = [
     profile,
@@ -124,9 +140,19 @@ export default function HomeScreen() {
     );
   }
   const shipments = toUiShipments(shipmentState.shipments);
-  const activeShipment = firstActiveShipment(shipments);
+  const current = (
+    latest
+      ? [latest, ...shipments.filter((s) => s.id !== latest.id)]
+      : shipments
+  ).filter(isActiveShipment);
+  const stages = dashboard.isStale ? undefined : totals?.stages;
+  const activeShipment =
+    current.find((s) => currentStage(stages, s.id)) ??
+    current.find((s) => s.service === "local") ??
+    current[0];
+  const activeStage = activeShipment && currentStage(stages, activeShipment.id);
   const summary = recentShipments(shipments);
-  const orders = shipments.slice(0, 2);
+  const orders = current.filter((item) => item !== activeShipment);
   return (
     <Screen>
       <View style={styles.page}>
@@ -194,10 +220,17 @@ export default function HomeScreen() {
               <View style={styles.sectionHeader}>
                 <View style={styles.headingCopy}>
                   <Text style={styles.sectionEyebrow}>
-                    {activeShipment.statusLabel ||
+                    {activeStage?.label ||
+                      (activeShipment.statusLabel === "Awaiting review"
+                        ? "Delivery requested"
+                        : activeShipment.statusLabel) ||
                       statusPresentation[activeShipment.status].label}
                   </Text>
-                  <Text style={styles.sectionTitle}>Track your shipment</Text>
+                  <Text style={styles.sectionTitle}>
+                    {activeShipment.service === "local"
+                      ? "Current delivery"
+                      : "Track your shipment"}
+                  </Text>
                 </View>
                 <TouchableOpacity
                   accessibilityRole="button"
@@ -223,6 +256,51 @@ export default function HomeScreen() {
               />
             </View>
           ) : null}
+          {pending.length > 0 && (
+            <View style={styles.activeSection}>
+              <Text style={styles.sectionTitle}>Current requests</Text>
+              <Card style={styles.overview}>
+                {pending.slice(0, expanded ? pending.length : 2).map((item) => (
+                  <TouchableOpacity
+                    key={item.bookingId}
+                    style={minimumTouchTarget}
+                    accessibilityRole="button"
+                    onPress={() =>
+                      router.push(
+                        ((item.local
+                          ? "/tracking/booking-"
+                          : "/shipments/booking-") + item.bookingId) as Href,
+                      )
+                    }
+                  >
+                    <Text style={styles.sectionActionText}>
+                      {item.packageName}
+                    </Text>
+                    <Text style={styles.stateDetail}>
+                      {item.reference} · Requested
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+                {pending.length > 2 && (
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded }}
+                    style={[styles.sectionAction, minimumTouchTarget]}
+                    onPress={() => expand(!expanded)}
+                  >
+                    <Text style={styles.sectionActionText}>
+                      {expanded ? "Show less" : "Show more requests"}
+                    </Text>
+                  </TouchableOpacity>
+                )}
+              </Card>
+            </View>
+          )}
+          {bookings.isError && (
+            <Text style={styles.stateDetail}>
+              Booking requests are unavailable.
+            </Text>
+          )}
           <View style={styles.servicesSection}>
             <View style={styles.sectionHeader}>
               <View style={styles.headingCopy}>
@@ -270,47 +348,51 @@ export default function HomeScreen() {
               />
             </View>
           </View>
-          <View style={styles.ordersSection}>
-            <View style={styles.sectionHeader}>
-              <View style={styles.headingCopy}>
-                <Text style={styles.sectionEyebrow}>Recent</Text>
-                <Text style={styles.sectionTitle}>Your shipments</Text>
-              </View>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel="View all shipments"
-                onPress={() => router.push("/shipments" as Href)}
-                style={[styles.sectionAction, minimumTouchTarget]}
-              >
-                <Text style={styles.sectionActionText}>View all</Text>
-                <AppIcon
-                  name="chevron-right"
-                  size={18}
-                  color={nwcColors.info}
-                />
-              </TouchableOpacity>
-            </View>
-            {orders.length ? (
-              <View style={styles.ordersList}>
-                {orders.map((shipment) => (
-                  <MyOrderRow
-                    key={shipment.id}
-                    shipment={shipment}
-                    onPress={() =>
-                      router.push(shipmentDestination(shipment) as Href)
-                    }
+          {!!orders.length && (
+            <View style={styles.ordersSection}>
+              <View style={styles.sectionHeader}>
+                <View style={styles.headingCopy}>
+                  <Text style={styles.sectionEyebrow}>In progress</Text>
+                  <Text style={styles.sectionTitle}>
+                    Other active shipments
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="View all shipments"
+                  onPress={() => router.push("/shipments" as Href)}
+                  style={[styles.sectionAction, minimumTouchTarget]}
+                >
+                  <Text style={styles.sectionActionText}>View all</Text>
+                  <AppIcon
+                    name="chevron-right"
+                    size={18}
+                    color={nwcColors.info}
                   />
-                ))}
+                </TouchableOpacity>
               </View>
-            ) : (
-              <HomeStateCard
-                status={shipmentState.status}
-                message={shipmentState.errorMessage}
-                onRetry={shipmentState.refresh}
-                compact
-              />
-            )}
-          </View>
+              {orders.length ? (
+                <View style={styles.ordersList}>
+                  {orders.map((shipment) => (
+                    <MyOrderRow
+                      key={shipment.id}
+                      shipment={shipment}
+                      onPress={() =>
+                        router.push(shipmentDestination(shipment) as Href)
+                      }
+                    />
+                  ))}
+                </View>
+              ) : (
+                <HomeStateCard
+                  status={shipmentState.status}
+                  message={shipmentState.errorMessage}
+                  onRetry={shipmentState.refresh}
+                  compact
+                />
+              )}
+            </View>
+          )}
           {totals || summary.recent > 0 ? (
             <Card style={styles.overview}>
               <Text style={styles.sectionEyebrow}>
@@ -360,67 +442,6 @@ export default function HomeScreen() {
           {focused && totals && customer && !offline && !dashboard.isError && (
             <DeliveryMessages key={customer.id} />
           )}
-          <View style={styles.activeSection}>
-            <Text style={styles.sectionTitle}>Booking requests</Text>
-            <Card style={styles.overview}>
-              {totals && (
-                <Text style={styles.sectionEyebrow}>
-                  {totals.pendingBookings} awaiting review in total
-                </Text>
-              )}
-              {bookings.status === "loading" ? (
-                <ListSkeleton count={1} />
-              ) : bookings.isError ? (
-                <Text style={styles.stateDetail}>
-                  Booking requests are unavailable.
-                </Text>
-              ) : pending.length ? (
-                <>
-                  <Text style={styles.sectionEyebrow}>
-                    {totals
-                      ? "Recent requests"
-                      : pending.length + " awaiting review in recent requests"}
-                  </Text>
-                  {pending
-                    .slice(0, expanded ? pending.length : 2)
-                    .map((item) => (
-                      <TouchableOpacity
-                        key={item.bookingId}
-                        accessibilityRole="button"
-                        onPress={() =>
-                          router.push(
-                            ("/shipments/booking-" + item.bookingId) as Href,
-                          )
-                        }
-                      >
-                        <Text style={styles.sectionActionText}>
-                          {item.packageName}
-                        </Text>
-                        <Text style={styles.stateDetail}>
-                          {item.reference} · Awaiting review
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  {pending.length > 2 && (
-                    <TouchableOpacity
-                      accessibilityRole="button"
-                      accessibilityState={{ expanded }}
-                      style={[styles.sectionAction, minimumTouchTarget]}
-                      onPress={() => expand(!expanded)}
-                    >
-                      <Text style={styles.sectionActionText}>
-                        {expanded ? "Show less" : "Show more requests"}
-                      </Text>
-                    </TouchableOpacity>
-                  )}
-                </>
-              ) : (
-                <Text style={styles.stateDetail}>
-                  No recent requests awaiting review.
-                </Text>
-              )}
-            </Card>
-          </View>
           <Card style={styles.overview}>
             <TouchableOpacity
               accessibilityRole="button"

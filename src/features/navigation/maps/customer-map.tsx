@@ -33,6 +33,7 @@ type Props = {
   adjustingTarget?: "pickup" | "destination" | null;
   routeReady?: boolean;
   routeProgress?: number;
+  searching?:boolean;
   operatorPosition?: {latitude:number;longitude:number};
   height?: number;
   fill?: boolean;
@@ -48,6 +49,7 @@ export function CustomerMap({
   shipment,
   deliveryService,
   routeProgress,
+  searching,
   operatorPosition,
   height = 328,
   fill = false,
@@ -86,6 +88,7 @@ export function CustomerMap({
   return (
     <NativeMapSurface
       requestCurrentLocation={mode === "location-picker"}
+      searching={searching}
       operatorPosition={operatorPosition}
       origin={origin}
       destination={endpoint}

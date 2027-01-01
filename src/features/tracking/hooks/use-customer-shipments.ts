@@ -1,8 +1,8 @@
 import { customerQueries } from "@/src/features/data/customer-queries";
 import { useCustomerQuery } from "@/src/features/data/use-customer-query";
 
-export function useCustomerShipments() {
-  const query = useCustomerQuery(customerQueries.shipments);
+export function useCustomerShipments(poll?:number) {
+  const query = useCustomerQuery({...customerQueries.shipments,refetchInterval:poll});
   return {
     ...query,
     shipments: query.data ?? [],

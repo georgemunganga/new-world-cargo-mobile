@@ -30,7 +30,7 @@ export function DeliverySnapshot({
     destination = point(route.destination);
   return (
     <View style={styles.card}>
-      <NativeMapSurface
+      <View pointerEvents="none"><NativeMapSurface
         height={220}
         origin={origin}
         destination={destination}
@@ -39,7 +39,8 @@ export function DeliverySnapshot({
         routeMode={shipment.service === "import" ? "direct" : "road"}
         requestCurrentLocation={false}
         showControls={false}
-      />
+      /></View>
+      <TouchableOpacity accessible={false} style={StyleSheet.absoluteFill} onPress={onPress}/>
       <TouchableOpacity
         accessibilityRole="button"
         accessibilityLabel={"Open shipment " + shipment.reference}

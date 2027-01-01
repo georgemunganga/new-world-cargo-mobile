@@ -10,7 +10,15 @@ import {
 import { useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCustomerShipment } from "@/src/features/tracking/hooks/use-customer-shipment";
-import { LocalDeliveryMapBackdrop } from "@/src/features/navigation/maps/local-delivery-map-backdrop";
+import { CustomerMap } from "@/src/features/navigation/maps/customer-map";
+import { useLivePosition } from "@/src/features/tracking/components/use-live-position";
+import { useCustomerAuth } from "@/src/features/auth/state/customer-auth";
+import { useCustomerQuery } from "@/src/features/data/use-customer-query";
+import { customerDashboardQuery } from "@/src/infrastructure/laravel/customer-dashboard";
+import { currentStage } from "@/src/domain/tracking/delivery-stages";
+import { useEffect, useState } from "react";
+import type { Shipment } from "@/src/domain/cargo";
+import { useIsFocused } from "@react-navigation/native";
 import { IconButton, PrimaryButton } from "@/src/shared/ui/nwc-ui";
 import { useNwcColors } from "@/src/shared/ui/use-nwc-colors";
 import { useBookingDraft } from "../state/booking-draft";
@@ -21,12 +29,14 @@ import { VehicleArt } from "./vehicle-art";
 import { pickupTimeLabel } from "@/src/domain/booking/pickup-schedule";
 
 export function LocalWaitingMap({
+  resumed,
   shipmentId,
   busy,
   onHome,
   onOpen,
   children,
 }: {
+  resumed?: Shipment;
   shipmentId: string;
   busy: boolean;
   onHome: () => void;
@@ -41,11 +51,42 @@ export function LocalWaitingMap({
   const hidden = snap === "hidden",
     full = snap === "full";
   const state = useCustomerShipment(shipmentId, { pollIntervalMs: 15000 });
-  const { title, terminal } = waitingStatus(state.shipment);
+  const { title: fallback, terminal } = waitingStatus(state.shipment);
+  const { customer } = useCustomerAuth();
+  const focused = useIsFocused();
+  const dashboard = useCustomerQuery({
+    ...customerDashboardQuery(customer?.id),
+    enabled: focused && !!customer && !terminal,
+    refetchInterval: 15000,
+  });
+  const id = state.shipment?.id ?? shipmentId;
+  const pickup = resumed ? resumed.pickup : draft.pickup;
+  const destination = resumed ? resumed.destination : draft.destination;
   const offline =
     state.isStale || state.status === "error" || state.status === "not-found";
-  const schedule =
-    draft.schedule === "scheduled" && draft.scheduledAt
+  const [now, tick] = useState(Date.now);
+  const stage =
+    offline || terminal || !focused || dashboard.isStale
+      ? undefined
+      : currentStage(dashboard.data?.stages, id, Math.max(now, Date.now()));
+  useEffect(() => {
+    if (!stage?.searching || !stage.expiresAt) return;
+    const timer = setTimeout(
+      () => tick(Date.now()),
+      Math.max(0, stage.expiresAt * 1000 - Date.now() + 10),
+    );
+    return () => clearTimeout(timer);
+  }, [stage?.expiresAt, stage?.searching]);
+  const live = useLivePosition(
+    id,
+    !offline && !terminal && !id.startsWith("booking-"),
+  );
+  const title =
+    stage?.label ??
+    (fallback === "Awaiting review" ? "Delivery requested" : fallback);
+  const schedule = resumed
+    ? undefined
+    : draft.schedule === "scheduled" && draft.scheduledAt
       ? pickupTimeLabel(draft.scheduledAt)
       : draft.schedule === "later_today"
         ? "Later today"
@@ -66,10 +107,14 @@ export function LocalWaitingMap({
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <View style={{ flex: 1, marginTop: insets.top }}>
-        <LocalDeliveryMapBackdrop
-          pickup={draft.pickup}
-          destination={draft.destination}
-          routeReady={!!draft.pickup && !!draft.destination}
+        <CustomerMap
+          fill
+          deliveryService="local"
+          mode="route-preview"
+          searching={stage?.searching}
+          operatorPosition={live.point}
+          pickup={pickup}
+          destination={destination}
           bottomInset={mapInset}
         />
       </View>
@@ -156,13 +201,15 @@ export function LocalWaitingMap({
                   ? "Updates unavailable. Showing the last known status."
                   : terminal
                     ? "Open your booking for details."
-                    : schedule &&
-                        (!state.shipment ||
-                          state.shipment.status === "pending" ||
-                          state.shipment.status === "pickup_scheduled")
-                      ? "Pickup: " + schedule
-                      : state.shipment?.etaLabel ||
-                        "This screen updates automatically."}
+                    : stage?.searching
+                      ? "Waiting for a courier to accept."
+                      : schedule &&
+                          (!state.shipment ||
+                            state.shipment.status === "pending" ||
+                            state.shipment.status === "pickup_scheduled")
+                        ? "Pickup: " + schedule
+                        : state.shipment?.etaLabel ||
+                          "This screen updates automatically."}
               </Text>
             </View>
             {offline ? (
@@ -172,6 +219,7 @@ export function LocalWaitingMap({
                 onPress={() => void state.refresh()}
               />
             ) : (
+              !resumed &&
               draft.vehicle && (
                 <View style={{ width: 76 }}>
                   <VehicleArt vehicle={draft.vehicle} />
@@ -187,7 +235,7 @@ export function LocalWaitingMap({
               gap: 12,
             }}
           >
-            {[draft.pickup, draft.destination].map((point, i) => (
+            {[pickup, destination].map((point, i) => (
               <View
                 key={i}
                 style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
@@ -218,6 +266,7 @@ export function LocalWaitingMap({
               </View>
             ))}
           </View>
+          {full && live.control}
           {full ? (
             children
           ) : (
@@ -238,7 +287,9 @@ export function LocalWaitingMap({
                   fontFamily: "Poppins_600SemiBold",
                 }}
               >
-                View tracking details
+                {live.control
+                  ? "Live location and details"
+                  : "View tracking details"}
               </Text>
             </TouchableOpacity>
           )}
@@ -246,11 +297,7 @@ export function LocalWaitingMap({
         <View style={{ paddingHorizontal: 18, paddingTop: 8 }}>
           <PrimaryButton
             disabled={busy}
-            label={
-              shipmentId.startsWith("booking-")
-                ? "Open booking"
-                : "Open shipment"
-            }
+            label={id.startsWith("booking-") ? "Open booking" : "Open shipment"}
             onPress={onOpen}
           />
         </View>

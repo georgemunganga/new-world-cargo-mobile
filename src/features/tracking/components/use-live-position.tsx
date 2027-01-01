@@ -19,9 +19,10 @@ export function useLivePosition(shipmentId: string, enabled: boolean) {
     ...customerDashboardQuery(customer?.id),
     enabled: visible,
     staleTime: 0,
+    refetchInterval: visible ? 15000 : false,
   });
   const match =
-    visible && !dashboard.isError
+    visible && !dashboard.isStale && !dashboard.isError
       ? dashboard.data?.stops.find(
           (row) => String(row.shipmentId) === shipmentId,
         )

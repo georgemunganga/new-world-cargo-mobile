@@ -2,6 +2,7 @@ import type { CustomerShipment } from "@/src/domain/shipment";
 
 export type PortalShipment = {
   id: number | string;
+  routePoints?: Record<"pickup"|"destination",{latitude:number;longitude:number}>;
   trackingNumber?: string;
   confirmationCode?: string | null;
   code?: string;
@@ -63,8 +64,8 @@ export function mapPortalShipment(item: PortalShipment): CustomerShipment {
     status,
     ...(item.statusLabel ? { statusLabel: item.statusLabel } : {}),
     ...(item.allowedActions?.length ? { allowedActions: item.allowedActions as CustomerShipment["allowedActions"] } : {}),
-    origin: addressFrom(item.origin, "Origin"),
-    destination: addressFrom(item.destination, "Destination"),
+    origin: {...addressFrom(item.origin, "Origin"),...item.routePoints?.pickup},
+    destination: {...addressFrom(item.destination, "Destination"),...item.routePoints?.destination},
     etaLabel: item.etaLabel ?? item.eta_label,
     dateLabel: item.date_label,
     trackingProgress: {

@@ -1,6 +1,8 @@
 import { apiClient } from "@/src/infrastructure/api/client";
 
+import { deliveryStages } from "@/src/domain/tracking/delivery-stages";
 type Totals = {
+  deliveryStages?: unknown;
   shipments: number;
   delivered: number;
   pendingBookings: number;
@@ -41,6 +43,7 @@ export const customerDashboardQuery = (id?: string | number) => ({
     );
     return {
       ...dashboardTotals(response.data),
+      stages: deliveryStages(response.data.deliveryStages),
       receipts: pendingReceipts(response.data),
       stops: Array.isArray(response.data.locationAssignments)
         ? response.data.locationAssignments
