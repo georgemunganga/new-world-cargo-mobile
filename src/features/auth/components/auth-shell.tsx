@@ -212,7 +212,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
     identity: { alignItems: "center", justifyContent: "center" },
     back: { position: "absolute", left: 0 },
-    logo: { width: 130, height: 52, tintColor: nwcColors.primary },
+    logo: { width: 140, height: 56, marginVertical: -2, tintColor: nwcColors.primary },
     copy: { gap: 6, alignItems: "center" },
     title: {
       color: nwcColors.foreground,
