@@ -310,7 +310,10 @@ export default function LocalDeliveryRouteScreen() {
       ? LOCAL_AREA_MESSAGE
       : "") ||
     quoteError ||
-    "";
+    (quote?.breakdown?.courierAvailability === "unavailable" &&
+    localDraft.schedule !== "scheduled"
+      ? "No couriers available now. You can schedule pickup in Delivery details."
+      : "");
 
   return (
     <Screen>

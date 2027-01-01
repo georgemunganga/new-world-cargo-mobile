@@ -54,6 +54,11 @@ export default function LocalDeliveryReviewScreen() {
   const quote = localDraft.quote;
   const manual =
     quote?.breakdown?.pricingStatus === "pending_operations_pricing";
+  const unavailable =
+    !pricing.loading &&
+    !pricing.error &&
+    localDraft.schedule !== "scheduled" &&
+    quote?.breakdown?.courierAvailability === "unavailable";
   const amount = pricing.loading
     ? "Updating price..."
     : pricing.error
@@ -101,7 +106,9 @@ export default function LocalDeliveryReviewScreen() {
       }[missing]
     : pricing.error
       ? "Retry price"
-      : "Confirm delivery request";
+      : unavailable
+        ? "Request when available"
+        : "Confirm delivery request";
   const handleAction = () => {
     if (missing === "route") return changeRoute();
     if (missing === "schedule") return;
@@ -247,6 +254,30 @@ export default function LocalDeliveryReviewScreen() {
             () => setEditor("instructions"),
           )}
         </View>
+        {unavailable && (
+          <View style={[styles.card, { paddingVertical: 14, gap: 6 }]}>
+            <Text accessibilityLiveRegion="polite" style={styles.value}>
+              No couriers available right now
+            </Text>
+            <Text style={styles.note}>
+              Pickup may be delayed. Schedule a time below or check again.
+            </Text>
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={pricing.refresh}
+              style={{
+                minHeight: 44,
+                justifyContent: "center",
+                alignSelf: "flex-start",
+                paddingHorizontal: 16,
+                backgroundColor: colors.homeCard,
+                borderRadius: 24,
+              }}
+            >
+              <Text style={styles.value}>Check again</Text>
+            </TouchableOpacity>
+          </View>
+        )}
         <PickupScheduleControl
           value={
             localDraft.schedule === "scheduled"

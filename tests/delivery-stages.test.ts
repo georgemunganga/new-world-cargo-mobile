@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import {
   deliveryStages,
+  searchDetail,
   currentStage,
 } from "../src/domain/tracking/delivery-stages";
 it("only pulses for a current offer on this shipment", () => {
@@ -8,7 +9,10 @@ it("only pulses for a current offer on this shipment", () => {
     { shipmentId: "23", stage: "searching", expiresAt: 10 },
   ]);
   expect(currentStage(rows, "23", 9000)?.searching).toBe(true);
-  expect(currentStage(rows, "23", 10000)).toBeUndefined();
+  expect(currentStage(rows, "23", 10000)).toMatchObject({
+    phase: "timed_out",
+    searching: false,
+  });
   expect(currentStage(rows, "24", 9000)).toBeUndefined();
   expect(
     deliveryStages([
@@ -45,4 +49,26 @@ it("retains booked pins when the customer opens tracking again", () => {
   });
   expect(row.origin).toMatchObject({ city: "Roma", latitude: -15.36 });
   expect(row.destination.longitude).toBe(28.3);
+});
+
+it("distinguishes a paid search from a pending booking and stops at expiry", () => {
+  const rows = deliveryStages([
+    { shipmentId: "8", stage: "matching", expiresAt: 125 },
+  ]);
+  expect(currentStage(rows, "booking-8", 1000)).toBeUndefined();
+  expect(currentStage(rows, "8", 1000)?.searching).toBe(true);
+  expect(searchDetail("matching", 125, 1000)).toContain("2:04");
+  expect(searchDetail("searching", 125, 124999)).toContain("0:01");
+  expect(currentStage(rows, "8", 125000)).toMatchObject({
+    phase: "timed_out",
+    searching: false,
+  });
+  expect(
+    currentStage(deliveryStages([{ shipmentId: "8", stage: "timed_out" }]), "8")
+      ?.searching,
+  ).toBe(false);
+  expect(
+    deliveryStages([{ shipmentId: "8", stage: "matching", expiresAt: null }]),
+  ).toEqual([]);
+  expect(searchDetail("assigned", null, 200)).toBeUndefined();
 });

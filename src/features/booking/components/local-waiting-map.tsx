@@ -1,3 +1,4 @@
+import { usePickupManagement } from "@/src/features/pickups/hooks/use-pickup-management";
 import { useCallback, type ReactNode } from "react";
 import {
   Animated,
@@ -7,7 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { useFocusEffect } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCustomerShipment } from "@/src/features/tracking/hooks/use-customer-shipment";
 import { CustomerMap } from "@/src/features/navigation/maps/customer-map";
@@ -15,11 +16,18 @@ import { useLivePosition } from "@/src/features/tracking/components/use-live-pos
 import { useCustomerAuth } from "@/src/features/auth/state/customer-auth";
 import { useCustomerQuery } from "@/src/features/data/use-customer-query";
 import { customerDashboardQuery } from "@/src/infrastructure/laravel/customer-dashboard";
-import { currentStage } from "@/src/domain/tracking/delivery-stages";
+import {
+  currentStage,
+  searchDetail,
+} from "@/src/domain/tracking/delivery-stages";
 import { useEffect, useState } from "react";
 import type { Shipment } from "@/src/domain/cargo";
 import { useIsFocused } from "@react-navigation/native";
-import { IconButton, PrimaryButton } from "@/src/shared/ui/nwc-ui";
+import {
+  IconButton,
+  PrimaryButton,
+  SecondaryButton,
+} from "@/src/shared/ui/nwc-ui";
 import { useNwcColors } from "@/src/shared/ui/use-nwc-colors";
 import { useBookingDraft } from "../state/booking-draft";
 import { useLocalRouteSheet } from "../hooks/use-local-route-sheet";
@@ -57,29 +65,64 @@ export function LocalWaitingMap({
   const dashboard = useCustomerQuery({
     ...customerDashboardQuery(customer?.id),
     enabled: focused && !!customer && !terminal,
-    refetchInterval: 15000,
+    refetchInterval: 10000,
   });
   const id = state.shipment?.id ?? shipmentId;
   const pickup = resumed ? resumed.pickup : draft.pickup;
   const destination = resumed ? resumed.destination : draft.destination;
   const offline =
-    state.isStale || state.status === "error" || state.status === "not-found";
+    dashboard.isStale ||
+    dashboard.status === "error" ||
+    state.isStale ||
+    state.status === "error" ||
+    state.status === "not-found";
   const [now, tick] = useState(Date.now);
   const stage =
-    offline || terminal || !focused || dashboard.isStale
+    offline || terminal || !focused
       ? undefined
       : currentStage(dashboard.data?.stages, id, Math.max(now, Date.now()));
   useEffect(() => {
     if (!stage?.searching || !stage.expiresAt) return;
     const timer = setTimeout(
-      () => tick(Date.now()),
+      () => {
+        tick(Date.now());
+        void dashboard.refresh();
+      },
       Math.max(0, stage.expiresAt * 1000 - Date.now() + 10),
     );
     return () => clearTimeout(timer);
   }, [stage?.expiresAt, stage?.searching]);
+  const expired = stage?.phase === "timed_out";
+  const eta = state.shipment?.etaLabel?.trim();
+  const arrival =
+    eta && !/^(to be confirmed|pending|unknown)$/i.test(eta)
+      ? "ETA " + eta
+      : undefined;
+  const detail =
+    stage && (stage.searching || expired) ? (
+      <SearchStatus phase={stage.phase} expiresAt={stage.expiresAt} />
+    ) : stage?.phase === "assigned" ? (
+      (arrival ?? "Your courier will collect the parcel.")
+    ) : stage?.phase === "in_transit" ? (
+      (arrival ?? "Your parcel is on the way.")
+    ) : stage?.phase === "collected" ? (
+      "Your parcel has been picked up."
+    ) : stage?.phase === "handover" ? (
+      "Your parcel is being transferred to the driver."
+    ) : stage?.phase === "awaiting_customer" ? (
+      "Confirm only after receiving your parcel."
+    ) : undefined;
+  const refresh = () => {
+    void dashboard.refresh();
+    void state.refresh();
+  };
   const live = useLivePosition(
     id,
-    !offline && !terminal && !id.startsWith("booking-"),
+    !offline &&
+      !terminal &&
+      !expired &&
+      !stage?.searching &&
+      !id.startsWith("booking-"),
   );
   const title =
     stage?.label ??
@@ -201,22 +244,23 @@ export function LocalWaitingMap({
                   ? "Updates unavailable. Showing the last known status."
                   : terminal
                     ? "Open your booking for details."
-                    : stage?.searching
-                      ? "Waiting for a courier to accept."
+                    : detail
+                      ? detail
                       : schedule &&
                           (!state.shipment ||
                             state.shipment.status === "pending" ||
                             state.shipment.status === "pickup_scheduled")
                         ? "Pickup: " + schedule
-                        : state.shipment?.etaLabel ||
-                          "This screen updates automatically."}
+                        : id.startsWith("booking-")
+                          ? "Tracking starts when dispatch begins."
+                          : (arrival ?? "This screen updates automatically.")}
               </Text>
             </View>
             {offline ? (
               <IconButton
                 label="Retry status"
                 icon="refresh"
-                onPress={() => void state.refresh()}
+                onPress={refresh}
               />
             ) : (
               !resumed &&
@@ -266,10 +310,24 @@ export function LocalWaitingMap({
               </View>
             ))}
           </View>
+          {expired && (
+            <View
+              style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
+            >
+              <View style={{ flex: 1 }}>
+                <SecondaryButton
+                  label={dashboard.isFetching ? "Checking..." : "Check again"}
+                  onPress={refresh}
+                  disabled={dashboard.isFetching}
+                />
+              </View>
+              <PickupAfterTimeout shipmentId={id} />
+            </View>
+          )}
           {full && live.control}
           {full ? (
             children
-          ) : (
+          ) : expired ? null : (
             <TouchableOpacity
               accessibilityRole="button"
               onPress={() => setSnap("full")}
@@ -303,5 +361,55 @@ export function LocalWaitingMap({
         </View>
       </Animated.View>
     </View>
+  );
+}
+
+// Keep the once-per-second update out of the native map's render path.
+function SearchStatus({
+  phase,
+  expiresAt,
+}: {
+  phase: Parameters<typeof searchDetail>[0];
+  expiresAt: number | null;
+}) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (phase === "timed_out") return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [phase, expiresAt]);
+  return <Text>{searchDetail(phase, expiresAt, now)}</Text>;
+}
+
+function PickupAfterTimeout({ shipmentId }: { shipmentId: string }) {
+  const colors = useNwcColors();
+  const { pickups, status, errorMessage } = usePickupManagement();
+  const canSchedule =
+    status === "success" &&
+    !errorMessage &&
+    pickups.some(
+      (pickup) =>
+        pickup.shipmentId === shipmentId &&
+        ["requested", "scheduled", "rescheduled"].includes(pickup.status),
+    );
+  return (
+    <TouchableOpacity
+      accessibilityRole="button"
+      style={{ minHeight: 48, justifyContent: "center", paddingHorizontal: 8 }}
+      onPress={() =>
+        canSchedule
+          ? router.push({
+              pathname: "/pickups/[shipmentId]",
+              params: { shipmentId },
+            })
+          : router.push("/support")
+      }
+    >
+      <Text
+        style={{ fontFamily: "Poppins_600SemiBold", color: colors.foreground }}
+      >
+        {canSchedule ? "Manage pickup" : "Contact support"}
+      </Text>
+    </TouchableOpacity>
   );
 }
