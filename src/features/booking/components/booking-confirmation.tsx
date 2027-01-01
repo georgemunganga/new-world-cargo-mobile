@@ -1,3 +1,4 @@
+import { LocalWaitingMap } from "./local-waiting-map";
 import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -84,17 +85,7 @@ export function BookingConfirmation({
     setFeedback((await shareTrackingNumber(reference)).message);
   };
 
-  return (
-    <Screen>
-      <View style={styles.screen}>
-        <View style={styles.hero}>
-          <View style={styles.successIcon}>
-            <AppIcon name={icon} size={34} color={nwcColors.primaryInk} />
-          </View>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.detail}>{detail}</Text>
-        </View>
-
+  const receipt = (<>
         {reference ? (
           <Card style={styles.card}>
             <Text style={styles.cardLabel}>Tracking ID</Text>
@@ -180,6 +171,26 @@ export function BookingConfirmation({
           </Card>
         ) : null}
 
+  </>);
+  if (service === "local" && shipmentId) {
+    return <LocalWaitingMap shipmentId={shipmentId} busy={acknowledging}
+      onHome={() => void leave("/" as Href)}
+      onOpen={() => void leave(("/shipments/" + shipmentId) as Href)}>
+      {receipt}
+    </LocalWaitingMap>;
+  }
+  return (
+    <Screen>
+      <View style={styles.screen}>
+        <View style={styles.hero}>
+          <View style={styles.successIcon}>
+            <AppIcon name={icon} size={34} color={nwcColors.primaryInk} />
+          </View>
+          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.detail}>{detail}</Text>
+        </View>
+
+        {receipt}
         {children}
 
         <View style={styles.actions}>
