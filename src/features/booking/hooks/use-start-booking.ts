@@ -1,3 +1,5 @@
+import { newBookingEntry } from "../new-booking-entry";
+import { useNavigation } from "expo-router";
 import { useLayoutEffect, useRef } from "react";
 import { router, type Href } from "expo-router";
 import { useCustomerAuth } from "@/src/features/auth/state/customer-auth";
@@ -11,6 +13,7 @@ export const bookingRoute = (svc: BookingService) =>
 
 /** New service entry never silently forks an unresolved submission or edits a saved draft. */
 export function useStartBooking() {
+  const navigation = useNavigation();
   const { customer } = useCustomerAuth(),
     draft = useBookingDraft(),
     toast = useAppToast();
@@ -26,21 +29,30 @@ export function useStartBooking() {
     };
   }, []);
   const active = () =>
-    mounted.current && !!accountId && current.current === accountId;
+    mounted.current &&
+    navigation.isFocused() &&
+    !!accountId &&
+    current.current === accountId;
   return async (service: BookingService) => {
     if (busy.current || !active()) return;
     busy.current = true;
     try {
-      const pending =
-        (await repositories.bookings.pendingSubmissions?.(
-          accountId!,
-          active,
-        )) ?? [];
-      if (!active()) return;
-      if (pending.includes(service)) {
-        router.push("/bookings/drafts" as Href);
+      const entry = await newBookingEntry(
+        repositories.bookings,
+        accountId!,
+        service,
+        active,
+      );
+      if (!active() || entry === "stop") return;
+      if (entry === "recover") {
+        router.push({
+          pathname: "/bookings/drafts",
+          params: { recover: service },
+        } as Href);
         return;
       }
+      if (entry === "confirmed")
+        toast.info("Your previous booking is in Shipments.");
       // Only an explicit resume may reuse input. Editing inside a booking
       // stays on its own navigation stack and never calls this entry point.
       if (service === "local") draft.resetLocalDraft();
@@ -51,7 +63,7 @@ export function useStartBooking() {
     } catch {
       if (active())
         toast.error(
-          "Booking recovery could not be checked. Open Saved drafts and try again.",
+          "Could not check your previous booking. Reconnect and try again.",
         );
     } finally {
       busy.current = false;

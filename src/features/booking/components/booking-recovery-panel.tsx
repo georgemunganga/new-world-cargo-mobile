@@ -14,7 +14,7 @@ import type {BookingRecoveryStatus,BookingService} from "@/src/domain/booking";
 const labels={local:"Local delivery",intercity:"City-to-City",import:"International import",custom:"Custom request"} as const;
 
 /** A read-only recovery action; resubmission always goes through a reviewed form. */
-export function BookingRecoveryPanel(){
+export function BookingRecoveryPanel({serviceFilter}:{serviceFilter?:BookingService}={}){
   const {customer}=useCustomerAuth();
   const draft=useBookingDraft();
   const colors=useNwcColors();
@@ -30,9 +30,13 @@ export function BookingRecoveryPanel(){
     const isActive=()=>focused.current && current.current===accountId;
     try{
       const next=await repositories.bookings.pendingSubmissions(accountId,isActive);
-      if(isActive())setPending(next);
+      if(isActive()){
+        const relevant=next.filter(item=>!serviceFilter||serviceFilter===item);
+        setPending(relevant);
+        if(serviceFilter && !relevant.length && !locked.current)router.back();
+      }
     }catch{if(isActive())setError("Booking recovery could not be checked. Reconnect and try again.");}
-  },[accountId]);
+  },[accountId,serviceFilter]);
   useFocusEffect(useCallback(()=>{
     focused.current=true;setBusy(locked.current);setPending([]);setStates({});setError("");void refresh();
     return ()=>{focused.current=false;};
@@ -60,7 +64,10 @@ export function BookingRecoveryPanel(){
       throw Error("Check the request again before continuing.");
     if(!active())return;
     reset(service);setStates(row=>({...row,[service]:undefined}));await refresh();
-    if(active() && id!=="deleted")router.push(("/shipments/"+id) as Href);
+    if(!active())return;
+    if(id==="deleted"){if(serviceFilter)router.back();return;}
+    const href=("/shipments/"+id) as Href;
+    if(serviceFilter)router.replace(href);else router.push(href);
   });
   const textStyle={color:colors.foreground,fontSize:14,lineHeight:20};
   if(!pending.length && !error)return null;

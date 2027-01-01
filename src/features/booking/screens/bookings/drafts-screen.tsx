@@ -1,3 +1,5 @@
+import {isBookingService} from "@/src/domain/booking/draft-resume";
+import {useLocalSearchParams} from "expo-router";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { useCallback, useRef, useState } from "react";
@@ -36,14 +38,16 @@ export default function BookingDraftsScreen() {
   const styles = createThemedStyles_styles(nwcColors);
 
   const { savedDrafts, draftStatus, draftError, refreshSavedDrafts, resumeSavedDraft, deleteSavedDraft } = useBookingDraft();
+  const {recover} = useLocalSearchParams<{recover?: string}>();
+  const recovering = isBookingService(recover) ? recover : undefined;
   const toast = useAppToast();
   const [busy, setBusy] = useState(false);
   const focused = useRef(false);
   useFocusEffect(useCallback(() => {
     focused.current = true;
-    void refreshSavedDrafts();
+    if(!recovering) void refreshSavedDrafts();
     return () => { focused.current = false; };
-  }, [refreshSavedDrafts]));
+  }, [refreshSavedDrafts,recovering]));
   const [removing, setRemoving] = useState<MockBookingDraftRecord | null>(null);
   const removal = getCustomerApprovalPresentation(
     "remove-directory-item",
@@ -62,6 +66,16 @@ export default function BookingDraftsScreen() {
       if (focused.current) toast.error(customerSafeMessageFor(error));
     } finally { setBusy(false); }
   };
+  if(recovering)return <Screen><View style={styles.page}>
+      <View style={styles.header}>
+        <IconButton label="Go back" icon="arrow-left" onPress={()=>router.back()}/>
+        <Text style={styles.headerTitle}>Previous booking</Text>
+        <View style={styles.headerSpacer}/>
+      </View>
+      <ScrollView contentContainerStyle={styles.content}>
+        <BookingRecoveryPanel serviceFilter={recovering}/>
+      </ScrollView>
+    </View></Screen>;
   return (
     <Screen>
       <View style={styles.page}>
