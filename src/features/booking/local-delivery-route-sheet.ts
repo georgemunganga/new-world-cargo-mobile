@@ -1,15 +1,36 @@
 export type LocalDeliveryRouteTarget = "from" | "to";
-export type LocalDeliverySheetMode = "compact" | "editing" | "adjusting-pin";
+const localDeliveryCompactSheetHeight = 414;
 
-export const localDeliveryCompactSheetHeight = 414;
-export const localDeliveryPinAdjustmentSheetHeight = 458;
+export type RouteSnap = "hidden" | "compact" | "full";
 
-export function getLocalDeliveryRouteSheetState(activeTarget: LocalDeliveryRouteTarget | null, viewportHeight: number, isAdjustingPin = false) {
-  const expandedHeight = Math.min(Math.max(viewportHeight * 0.72, 440), 600);
-  const mode: LocalDeliverySheetMode = activeTarget ? "editing" : isAdjustingPin ? "adjusting-pin" : "compact";
-  return {
-    mode,
-    target: activeTarget,
-    height: mode === "editing" ? expandedHeight : mode === "adjusting-pin" ? localDeliveryPinAdjustmentSheetHeight : localDeliveryCompactSheetHeight,
-  };
+export function settleRouteSheet(
+  snap: RouteSnap,
+  distance: number,
+  velocity: number,
+  editing: boolean,
+): RouteSnap {
+  if (distance < -44 || (distance < -10 && velocity < -0.5)) return "full";
+  if (distance > 110 || (distance > 12 && velocity > 0.85)) return "hidden";
+  if (distance > 44)
+    return editing || snap === "compact" ? "hidden" : "compact";
+  return snap;
+}
+
+export function routeSheetHeight(
+  snap: RouteSnap,
+  viewport: number,
+  top: number,
+  keyboardTop?: number,
+) {
+  const available = Math.max(
+    0,
+    Math.min(viewport, keyboardTop ?? viewport) - top - 8,
+  );
+  if (snap === "hidden") return 0;
+  return snap === "full"
+    ? available
+    : Math.min(
+        available,
+        Math.max(localDeliveryCompactSheetHeight, Math.round(viewport * 0.56)),
+      );
 }

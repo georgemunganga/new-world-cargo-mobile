@@ -1,7 +1,9 @@
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
+  Animated,
+  BackHandler,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -12,11 +14,12 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import { router } from "expo-router";
+import { useLocalRouteSheet } from "../hooks/use-local-route-sheet";
+import { useFocusEffect, router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CustomerMap } from "@/src/features/navigation/maps/customer-map";
-import { IconButton, Screen } from "@/src/shared/ui/nwc-ui";
+import { IconButton, PrimaryButton, Screen } from "@/src/shared/ui/nwc-ui";
 import {
   deliveryMapModeForService,
   type DeliveryMapService,
@@ -40,7 +43,161 @@ type BookingMapDrawerFrameProps = {
   children: ReactNode;
 };
 
-export function BookingMapDrawerFrame({
+export function BookingMapDrawerFrame(props: BookingMapDrawerFrameProps) {
+  return props.service === "local" ? (
+    <LocalDeliveryForm {...props} />
+  ) : (
+    <StandardBookingFrame {...props} />
+  );
+}
+
+function LocalDeliveryForm({
+  service,
+  pickup,
+  destination,
+  routeReady,
+  stepLabel,
+  stepPosition,
+  title,
+  detail,
+  children,
+  footer,
+}: BookingMapDrawerFrameProps) {
+  const colors = useNwcColors();
+  const styles = createThemedStyles_styles(colors);
+  const insets = useSafeAreaInsets();
+  const { snap, setSnap, sheetStyle, panHandlers, keyboardOpen } =
+    useLocalRouteSheet(false, Keyboard.dismiss, "full");
+  const hidden = snap === "hidden";
+  useFocusEffect(
+    useCallback(() => {
+      if (!hidden) return;
+      const back = BackHandler.addEventListener("hardwareBackPress", () => {
+        setSnap("full");
+        return true;
+      });
+      return () => back.remove();
+    }, [hidden, setSnap]),
+  );
+  return (
+    <Screen>
+      <View style={styles.page}>
+        <CustomerMap
+          fill
+          deliveryService={service}
+          mode={deliveryMapModeForService(service, routeReady)}
+          pickup={pickup}
+          destination={destination}
+          routeReady={routeReady}
+        />
+        <View style={[styles.topBar, { top: 12 }]}>
+          <IconButton
+            label="Go back"
+            icon="arrow-left"
+            onPress={() => router.back()}
+          />
+        </View>
+        {hidden && (
+          <View
+            style={{
+              position: "absolute",
+              left: 20,
+              right: 20,
+              bottom: Math.max(insets.bottom, 16),
+              zIndex: 4,
+            }}
+          >
+            <PrimaryButton
+              label={`Resume ${stepLabel.toLowerCase()}`}
+              onPress={() => setSnap("full")}
+            />
+          </View>
+        )}
+        <Animated.View
+          accessibilityElementsHidden={hidden}
+          importantForAccessibility={hidden ? "no-hide-descendants" : "auto"}
+          pointerEvents={hidden ? "none" : "auto"}
+          style={[
+            styles.sheet,
+            { borderTopLeftRadius: 30, borderTopRightRadius: 30 },
+            sheetStyle,
+          ]}
+        >
+          <View
+            {...panHandlers}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              paddingHorizontal: 12,
+            }}
+          >
+            <IconButton
+              label="Go back"
+              icon="arrow-left"
+              onPress={() => router.back()}
+            />
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={
+                snap === "full" ? "Collapse form" : "Expand form"
+              }
+              style={[styles.handleArea, { flex: 1 }]}
+              onPress={() => {
+                Keyboard.dismiss();
+                setSnap(snap === "full" ? "compact" : "full");
+              }}
+            >
+              <View style={styles.grabber} />
+            </TouchableOpacity>
+            <IconButton
+              label="Hide form"
+              icon="chevron-down"
+              onPress={() => {
+                Keyboard.dismiss();
+                setSnap("hidden");
+              }}
+            />
+          </View>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{
+              paddingHorizontal: 20,
+              paddingBottom: 20,
+              gap: 16,
+            }}
+          >
+            <View style={{ gap: 4 }}>
+              <Text style={styles.stepPosition}>{stepPosition}</Text>
+              <Text
+                accessibilityRole="header"
+                style={[styles.title, { fontSize: 24, lineHeight: 31 }]}
+              >
+                {title}
+              </Text>
+              <Text style={styles.detail}>{detail}</Text>
+            </View>
+            {children}
+          </ScrollView>
+          <View
+            style={[
+              styles.footer,
+              {
+                paddingTop: 12,
+                paddingBottom: keyboardOpen ? 8 : Math.max(insets.bottom, 16),
+              },
+            ]}
+          >
+            {footer}
+          </View>
+        </Animated.View>
+      </View>
+    </Screen>
+  );
+}
+
+function StandardBookingFrame({
   service,
   serviceLabel,
   stepLabel,

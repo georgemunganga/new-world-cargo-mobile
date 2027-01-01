@@ -1,7 +1,7 @@
-import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
+import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { isValidPhoneInput } from "@/src/domain/auth/auth-flow";
-import { router, type Href } from "expo-router";
+import { useLocalSearchParams, router, type Href } from "expo-router";
 import {
   BookingScreen,
   BookingSection,
@@ -19,6 +19,8 @@ export default function LocalDeliveryContactsScreen() {
   const nwcColors = useNwcColors();
   const styles = createThemedStyles_styles(nwcColors);
 
+  const { fromReview } = useLocalSearchParams<{ fromReview?: string }>();
+  const editingReview = fromReview === "1" && router.canGoBack();
   const { localDraft, updateLocalDraft, setBookingStep } = useBookingDraft();
   const { recipients } = useAddressBook();
   const sender = localDraft.sender ?? { name: "", phone: "" };
@@ -29,15 +31,20 @@ export default function LocalDeliveryContactsScreen() {
     isValidPhoneInput(receiver.phone) &&
     Boolean(sender.name.trim() && receiver.name.trim());
   const continueBooking = () => {
+    if (editingReview) {
+      setBookingStep("review");
+      router.back();
+      return;
+    }
     setBookingStep("review");
     router.push("/local-delivery/review" as Href);
   };
   return (
     <BookingScreen
       activeStep="contacts"
-      title="Who sends and receives it?"
-      detail="We use these essentials to coordinate pickup and delivery."
-      continueLabel="Review delivery"
+      title="Delivery contacts"
+      detail="Who should the driver call at each stop?"
+      continueLabel={editingReview ? "Back to review" : "Review delivery"}
       onContinue={continueBooking}
       continueDisabled={!ready}
     >
@@ -202,7 +209,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     recipientChip: {
       minHeight: 44,
       paddingHorizontal: 10,
-      borderRadius: 11,
+      borderRadius: buttonRadius,
       justifyContent: "center",
       backgroundColor: nwcColors.surfaceNavyTint,
     },

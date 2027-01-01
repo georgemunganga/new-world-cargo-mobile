@@ -1,4 +1,4 @@
-import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
+import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { MobileInput } from "@/src/features/forms/mobile-input";
 import { useEffect, useState, type PropsWithChildren } from "react";
@@ -96,7 +96,14 @@ export function BookingScreen({
         </>
       }
     >
-      <View style={styles.content}>{children}</View>
+      <View
+        style={[
+          styles.content,
+          resolvedService === "local" && { marginTop: 0 },
+        ]}
+      >
+        {children}
+      </View>
     </BookingMapDrawerFrame>
   );
 }
@@ -561,7 +568,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
     inputFrame: {
       minHeight: 58,
-      borderRadius: 19,
+      borderRadius: buttonRadius,
       borderWidth: 1,
       borderColor: nwcColors.border,
       backgroundColor: nwcColors.surface,
@@ -678,7 +685,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     optionalToggle: {
       minHeight: 48,
       paddingHorizontal: 15,
-      borderRadius: 17,
+      borderRadius: buttonRadius,
       backgroundColor: nwcColors.surfaceRaised,
       flexDirection: "row",
       alignItems: "center",

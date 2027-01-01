@@ -156,27 +156,6 @@ export default function ShipmentsScreen() {
                   </TouchableOpacity>
                 ))}
               </View>
-              <View style={styles.listCaption}>
-                <Text style={styles.listCaptionText}>
-                  {displayedShipments.length === 1
-                    ? "1 shipment"
-                    : `${displayedShipments.length} shipments`}
-                </Text>
-                {filter !== "all" || query ? (
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    accessibilityLabel="Clear shipment search and filters"
-                    onPress={resetFilters}
-                    style={[styles.resetButton, minimumTouchTarget]}
-                  >
-                    <AppIcon
-                      name="refresh"
-                      size={18}
-                      color={nwcColors.primaryInk}
-                    />
-                  </TouchableOpacity>
-                ) : null}
-              </View>
               {customerShipments.status !== "loading" &&
                 customerShipments.status !== "error" && (
                   <View style={styles.listCaption}>
@@ -185,6 +164,20 @@ export default function ShipmentsScreen() {
                         ? "1 shipment"
                         : `${displayedShipments.length} shipments`}
                     </Text>
+                    {filter !== "all" || query ? (
+                      <TouchableOpacity
+                        accessibilityRole="button"
+                        accessibilityLabel="Clear shipment search and filters"
+                        onPress={resetFilters}
+                        style={[styles.resetButton, minimumTouchTarget]}
+                      >
+                        <AppIcon
+                          name="refresh"
+                          size={18}
+                          color={nwcColors.primaryInk}
+                        />
+                      </TouchableOpacity>
+                    ) : null}
                   </View>
                 )}
             </View>

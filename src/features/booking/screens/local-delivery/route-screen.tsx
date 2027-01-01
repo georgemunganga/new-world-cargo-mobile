@@ -1,5 +1,5 @@
 import { bookingRouteReady } from "@/src/domain/booking/booking-validation";
-import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
+import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { LocalLocationPicker } from "@/src/features/navigation/maps/local-location-picker";
 import {
@@ -8,20 +8,23 @@ import {
   type LocalCity,
 } from "@/src/domain/navigation/local-city";
 import { locationService } from "@/src/infrastructure/device/location-service";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  KeyboardAvoidingView,
-  LayoutAnimation,
-  Platform,
+  Animated,
+  BackHandler,
+  Keyboard,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
-  UIManager,
   View,
-  useWindowDimensions,
 } from "react-native";
-import { router, type Href } from "expo-router";
+import {
+  useLocalSearchParams,
+  router,
+  useFocusEffect,
+  type Href,
+} from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { RouteEntryCard } from "@/src/features/booking/components/route-entry-card";
@@ -31,11 +34,8 @@ import { IconButton, PrimaryButton, Screen } from "@/src/shared/ui/nwc-ui";
 import { useAppToast } from "@/src/shared/ui/app-toast";
 import { estimateBookingQuote } from "@/src/infrastructure/laravel/booking-pricing";
 import { errorReporter } from "@/src/infrastructure/observability/error-reporter";
-import {
-  getLocalDeliveryRouteSheetState,
-  type LocalDeliveryRouteTarget,
-} from "@/src/features/booking/local-delivery-route-sheet";
-import { useBookingDrawerSnap } from "@/src/features/booking/hooks/use-booking-drawer-snap";
+import { type LocalDeliveryRouteTarget } from "@/src/features/booking/local-delivery-route-sheet";
+import { useLocalRouteSheet } from "@/src/features/booking/hooks/use-local-route-sheet";
 import { savedPlaceToAddress } from "@/src/domain/booking/account-directory-booking";
 
 import { routeSuggestionToAddress } from "@/src/infrastructure/maps/route-autocomplete";
@@ -47,8 +47,10 @@ export default function LocalDeliveryRouteScreen() {
   const nwcColors = useNwcColors();
   const styles = createThemedStyles_styles(nwcColors);
 
-  const { height } = useWindowDimensions();
+  const scroll = useRef<ScrollView>(null);
   const insets = useSafeAreaInsets();
+  const { fromReview } = useLocalSearchParams<{ fromReview?: string }>();
+  const editingReview = fromReview === "1" && router.canGoBack();
   const { localDraft, updateLocalDraft, setBookingStep } = useBookingDraft();
   const toast = useAppToast();
   const currentDraft = useRef({ localDraft, updateLocalDraft });
@@ -65,10 +67,12 @@ export default function LocalDeliveryRouteScreen() {
   const [quoteLoading, setQuoteLoading] = useState(false);
   const [quoteRequestVersion, setQuoteRequestVersion] = useState(0);
   const [deviceCity, setLocalCity] = useState<LocalCity>();
+  const pickupCity = useMemo(
+    () => cityForPoint(localDraft.pickup),
+    [localDraft.pickup],
+  );
   const localCity =
-    cityForPoint(localDraft.pickup) ??
-    cityForPoint(localDraft.destination) ??
-    deviceCity;
+    pickupCity ?? cityForPoint(localDraft.destination) ?? deviceCity;
   const [locationVersion, setLocationVersion] = useState(0);
   const [locating, setLocating] = useState(true);
   const [locationError, setLocationError] = useState("");
@@ -113,30 +117,39 @@ export default function LocalDeliveryRouteScreen() {
       clearTimeout(timeout);
     };
   }, [locationVersion]);
-  const routeReady = bookingRouteReady("local",localDraft);
+  const routeReady = bookingRouteReady("local", localDraft);
   const vehicle = localDraft.vehicle ?? "scooter";
   const quote = localDraft.quote ?? null;
-  const sheetState = getLocalDeliveryRouteSheetState(
-    activeTarget,
-    height - insets.top,
-    Boolean(adjustingTarget),
+  const closeEditor = () => {
+    Keyboard.dismiss();
+    setActiveTarget(null);
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  };
+  const [contentHeight, setContentHeight] = useState(0);
+  const [footerHeight, setFooterHeight] = useState(0);
+  const { snap, setSnap, sheetStyle, panHandlers, keyboardOpen } =
+    useLocalRouteSheet(
+      !!activeTarget,
+      closeEditor,
+      "compact",
+      contentHeight && footerHeight
+        ? contentHeight + footerHeight + 44
+        : undefined,
+    );
+  const expanded = snap === "full";
+  const hidden = snap === "hidden";
+  useFocusEffect(
+    useCallback(() => {
+      const back = BackHandler.addEventListener("hardwareBackPress", () => {
+        if (adjustingTarget) return false;
+        if (snap === "compact" && !activeTarget) return false;
+        closeEditor();
+        setSnap("compact");
+        return true;
+      });
+      return () => back.remove();
+    }, [snap, activeTarget, adjustingTarget, setSnap]),
   );
-  const {
-    expanded,
-    setExpanded,
-    sheetHeight,
-    drawerTransform,
-    panHandlers,
-    toggleExpanded,
-  } = useBookingDrawerSnap(height, insets.top, sheetState.height);
-  useEffect(() => {
-    if (
-      Platform.OS === "android" &&
-      UIManager.setLayoutAnimationEnabledExperimental
-    )
-      UIManager.setLayoutAnimationEnabledExperimental(true);
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-  }, [sheetHeight]);
   useEffect(() => {
     let active = true;
     const { localDraft, updateLocalDraft } = currentDraft.current;
@@ -185,6 +198,8 @@ export default function LocalDeliveryRouteScreen() {
     localDraft.destination?.latitude,
     localDraft.destination?.longitude,
     localDraft.destination?.area,
+    localDraft.pickup?.detail,
+    localDraft.destination?.detail,
     quoteRequestVersion,
     toast,
   ]);
@@ -206,7 +221,10 @@ export default function LocalDeliveryRouteScreen() {
       );
       return;
     }
+    setQuoteRequestVersion((v) => v + 1);
     updateLocalDraft({ [key]: address, quote: undefined });
+    closeEditor();
+    setSnap("compact");
   };
   const continueBooking = () => {
     if (!routeReady) return;
@@ -217,26 +235,26 @@ export default function LocalDeliveryRouteScreen() {
       );
       return;
     }
-    updateLocalDraft({vehicle, schedule:localDraft.schedule ?? "as_soon_as_possible"});
+    updateLocalDraft({
+      vehicle,
+      schedule: localDraft.schedule ?? "as_soon_as_possible",
+    });
+    if (editingReview) {
+      setBookingStep("review");
+      router.back();
+      return;
+    }
     setBookingStep("parcel");
     router.push("/local-delivery/parcel" as Href);
   };
   const openPinAdjustment = (target: "pickup" | "destination") => {
-    setActiveTarget(null);
-
     if (!localCity) {
       toast.error("Search for a pickup address with a city first.");
       return;
     }
     setAdjustingTarget(target);
-    setExpanded(false);
   };
   const isEditing = Boolean(activeTarget);
-  const sheetTitle = isEditing
-    ? "Where should we look?"
-    : adjustingTarget
-      ? `Adjust ${adjustingTarget} pin`
-      : "Set your route";
   const sheetDetail =
     (localDraft.pickup &&
     localDraft.destination &&
@@ -255,13 +273,7 @@ export default function LocalDeliveryRouteScreen() {
       ? `Select map locations within ${localCity.city} for pickup and delivery.`
       : "") ||
     quoteError ||
-    (isEditing
-      ? "Search in your city or choose a location on the map."
-      : adjustingTarget
-        ? "Use the controls to nudge the map pin, then confirm its position."
-        : localCity
-          ? `Pickup and delivery within ${localCity.city}.`
-          : "Search for your pickup address.");
+    "";
 
   return (
     <Screen>
@@ -277,15 +289,15 @@ export default function LocalDeliveryRouteScreen() {
           initial={localDraft[adjustingTarget]}
           onClose={() => setAdjustingTarget(null)}
           onConfirm={(address) => {
+            setQuoteRequestVersion((v) => v + 1);
             updateLocalDraft({ [adjustingTarget]: address, quote: undefined });
             setAdjustingTarget(null);
+            closeEditor();
+            setSnap("compact");
           }}
         />
       ) : null}
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={styles.page}
-      >
+      <View style={styles.page}>
         <LocalDeliveryMapBackdrop
           pickup={localDraft.pickup}
           destination={localDraft.destination}
@@ -298,146 +310,203 @@ export default function LocalDeliveryRouteScreen() {
             icon="arrow-left"
             onPress={() => router.back()}
           />
-          <View style={styles.topPill}>
-            <View style={styles.topPillDot} />
-            <Text style={styles.topPillText}>Local Delivery</Text>
-          </View>
-          <View style={{ width: 44 }} />
         </View>
-        <View style={[styles.sheet, { height: sheetHeight }, drawerTransform]}>
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel={`${expanded ? "Collapse" : "Expand"} local delivery drawer`}
-            accessibilityHint="You can also drag this handle"
-            onPress={toggleExpanded}
-            {...panHandlers}
-            style={[styles.handleArea, minimumTouchTarget]}
+        {hidden && (
+          <View
+            style={[styles.reopen, { bottom: Math.max(insets.bottom, 16) }]}
           >
-            <View style={styles.grabber} />
-          </TouchableOpacity>
+            <PrimaryButton
+              label="Edit route"
+              icon="map-marker-outline"
+              onPress={() => setSnap("compact")}
+            />
+          </View>
+        )}
+        <Animated.View
+          pointerEvents={hidden ? "none" : "auto"}
+          accessibilityElementsHidden={hidden}
+          importantForAccessibility={hidden ? "no-hide-descendants" : "auto"}
+          style={[styles.sheet, sheetStyle]}
+        >
+          <View {...panHandlers} style={styles.grip}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={
+                expanded ? "Collapse route editor" : "Expand route editor"
+              }
+              accessibilityHint="Drag down to hide the sheet and view the map"
+              onPress={() => {
+                if (expanded) closeEditor();
+                setSnap(expanded ? "compact" : "full");
+              }}
+              style={styles.handleArea}
+            >
+              <View style={styles.grabber} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Hide route sheet"
+              onPress={() => {
+                closeEditor();
+                setSnap("hidden");
+              }}
+              style={[styles.close, minimumTouchTarget]}
+            >
+              <AppIcon
+                name="chevron-down"
+                size={22}
+                color={nwcColors.foreground}
+              />
+            </TouchableOpacity>
+          </View>
           <ScrollView
+            ref={scroll}
+            onContentSizeChange={(_, h) => {
+              if (!isEditing) setContentHeight(h);
+            }}
             keyboardDismissMode="on-drag"
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
             contentContainerStyle={[
               styles.sheetContent,
-              { paddingBottom: Math.max(insets.bottom, 18) + 10 },
+              {
+                paddingBottom:
+                  isEditing && !keyboardOpen ? Math.max(insets.bottom, 16) : 8,
+              },
             ]}
           >
-            <View>
-              <Text style={styles.title}>{sheetTitle}</Text>
-              <Text style={styles.detail}>{sheetDetail}</Text>
-            </View>
-            {
-              <>
-                {locationError ? (
-                  <PrimaryButton
-                    label="Retry current location"
-                    icon="crosshairs-gps"
-                    loading={locating}
-                    onPress={() => setLocationVersion((v) => v + 1)}
-                  />
-                ) : null}
-                <RouteEntryCard
-                  scope="local"
-                  localCity={
-                    activeTarget === "from"
-                      ? undefined
-                      : cityForPoint(localDraft.pickup)
-                  }
-                  from={{
-                    value: localDraft.pickup?.detail ?? "",
-                    detail: localDraft.pickup?.area ?? "",
-                  }}
-                  to={{
-                    value: localDraft.destination?.detail ?? "",
-                    detail: localDraft.destination?.area ?? "",
-                  }}
-                  onSuggestionSelect={(target, suggestion) =>
-                    updateLocalDraft({
-                      [target === "from" ? "pickup" : "destination"]:
-                        routeSuggestionToAddress(suggestion),
-                      quote: undefined,
-                    })
-                  }
-                  onActiveTargetChange={(target) => {
-                    setActiveTarget(target);
-                    setExpanded(Boolean(target));
-                    if (target) setAdjustingTarget(null);
-                  }}
-                  onManualEntryPress={(target) =>
-                    openPinAdjustment(
-                      target === "from" ? "pickup" : "destination",
-                    )
-                  }
-                  manualEntryLabel="Use map"
-                  accessibilityHint="Search nearby local pickup and destination locations"
+            {!isEditing && <Text style={styles.title}>Local delivery</Text>}
+            {!isEditing && !!sheetDetail && (
+              <Text accessibilityLiveRegion="polite" style={styles.detail}>
+                {sheetDetail}
+              </Text>
+            )}
+            <RouteEntryCard
+              scope="local"
+              editingTarget={activeTarget}
+              localCity={activeTarget === "from" ? undefined : pickupCity}
+              from={{
+                value: localDraft.pickup?.detail ?? "",
+                detail: localDraft.pickup?.area ?? "",
+              }}
+              to={{
+                value: localDraft.destination?.detail ?? "",
+                detail: localDraft.destination?.area ?? "",
+              }}
+              onSuggestionSelect={(target, suggestion) => {
+                setQuoteRequestVersion((v) => v + 1);
+                updateLocalDraft({
+                  [target === "from" ? "pickup" : "destination"]:
+                    routeSuggestionToAddress(suggestion),
+                  quote: undefined,
+                });
+              }}
+              onActiveTargetChange={(target) => {
+                setActiveTarget(target);
+                scroll.current?.scrollTo({ y: 0, animated: false });
+                setSnap(target ? "full" : "compact");
+                if (!target) Keyboard.dismiss();
+                if (target) setAdjustingTarget(null);
+              }}
+              onManualEntryPress={(target) =>
+                openPinAdjustment(target === "from" ? "pickup" : "destination")
+              }
+              manualEntryLabel="Use map"
+              accessibilityHint="Search nearby local pickup and destination locations"
+            />
+            {isEditing && savedPlaces.length > 0 && (
+              <View style={styles.savedLine}>
+                <Text style={styles.savedTitle}>Saved places</Text>
+                {savedPlaces.map((place) => (
+                  <TouchableOpacity
+                    key={place.id}
+                    accessibilityRole="button"
+                    style={[styles.savedOption, minimumTouchTarget]}
+                    onPress={() =>
+                      applySaved(
+                        place,
+                        activeTarget === "from" ? "pickup" : "destination",
+                      )
+                    }
+                  >
+                    <AppIcon
+                      name="bookmark-outline"
+                      size={19}
+                      color={nwcColors.muted}
+                    />
+                    <Text style={styles.savedChipText}>{place.label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
+            {locationError && !localDraft.pickup && !isEditing && (
+              <TouchableOpacity
+                accessibilityRole="button"
+                onPress={() => setLocationVersion((v) => v + 1)}
+                style={[styles.savedOption, minimumTouchTarget]}
+              >
+                <AppIcon
+                  name="crosshairs-gps"
+                  size={20}
+                  color={nwcColors.foreground}
                 />
-                {isEditing ? null : (
-                  <>
-                    <RoutePreview
-                      quote={quote}
-                      vehicle={vehicle}
-                      onSelectVehicle={(nextVehicle) =>
-                        updateLocalDraft({ vehicle: nextVehicle })
-                      }
-                      onAdjustPickup={() => openPinAdjustment("pickup")}
-                      onAdjustDestination={() =>
-                        openPinAdjustment("destination")
-                      }
-                    />
-                    {savedPlaces.length > 0 ? (
-                      <View style={styles.savedLine}>
-                        <Text style={styles.savedTitle}>Saved places</Text>
-                        <View style={styles.savedChips}>
-                          {savedPlaces.slice(0, 3).map((place) => (
-                            <TouchableOpacity
-                              key={place.id}
-                              accessibilityRole="button"
-                              accessibilityLabel={`Use ${place.label} as ${localDraft.pickup ? "destination" : "pickup"}`}
-                              onPress={() =>
-                                applySaved(
-                                  place,
-                                  localDraft.pickup ? "destination" : "pickup",
-                                )
-                              }
-                              style={[styles.savedChip, minimumTouchTarget]}
-                            >
-                              <Text style={styles.savedChipText}>
-                                {place.label}
-                              </Text>
-                            </TouchableOpacity>
-                          ))}
-                        </View>
-                      </View>
-                    ) : null}
-                    <PrimaryButton
-                      label={
-                        routeReady
-                          ? quote
-                            ? "Continue to parcel"
-                            : quoteError
-                              ? "Retry price"
-                              : "Get price"
-                          : "Add pickup and destination"
-                      }
-                      icon="arrow-right"
-                      loading={quoteLoading}
-                      disabled={!routeReady || quoteLoading}
-                      onPress={
-                        quote
-                          ? continueBooking
-                          : () =>
-                              setQuoteRequestVersion((version) => version + 1)
-                      }
-                    />
-                  </>
-                )}
-              </>
-            }
+                <Text style={styles.savedChipText}>Retry current location</Text>
+              </TouchableOpacity>
+            )}
+            {!isEditing && (
+              <RoutePreview
+                quote={quote}
+                vehicle={vehicle}
+                onSelectVehicle={(nextVehicle) => {
+                  if (nextVehicle !== vehicle)
+                    updateLocalDraft({
+                      vehicle: nextVehicle,
+                      quote: undefined,
+                    });
+                }}
+              />
+            )}
           </ScrollView>
-        </View>
-      </KeyboardAvoidingView>
+          {!isEditing && (
+            <View
+              onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}
+              style={[
+                styles.actionBar,
+                { paddingBottom: Math.max(insets.bottom, 16) },
+              ]}
+            >
+              <PrimaryButton
+                label={
+                  !localDraft.pickup
+                    ? "Choose pickup"
+                    : !localDraft.destination
+                      ? "Choose destination"
+                      : !routeReady
+                        ? "Change destination"
+                        : quote
+                          ? editingReview
+                            ? "Back to review"
+                            : "Continue to parcel"
+                          : quoteError
+                            ? "Retry price"
+                            : "Get price"
+                }
+                icon="arrow-right"
+                loading={quoteLoading}
+                disabled={quoteLoading}
+                onPress={() => {
+                  if (!routeReady) {
+                    setActiveTarget(localDraft.pickup ? "to" : "from");
+                    setSnap("full");
+                    scroll.current?.scrollTo({ y: 0, animated: false });
+                  } else if (quote) continueBooking();
+                  else setQuoteRequestVersion((v) => v + 1);
+                }}
+              />
+            </View>
+          )}
+        </Animated.View>
+      </View>
     </Screen>
   );
 }
@@ -446,14 +515,10 @@ function RoutePreview({
   quote,
   vehicle,
   onSelectVehicle,
-  onAdjustPickup,
-  onAdjustDestination,
 }: {
   quote: BookingQuote | null;
   vehicle: LocalDeliveryVehicle;
   onSelectVehicle: (vehicle: LocalDeliveryVehicle) => void;
-  onAdjustPickup: () => void;
-  onAdjustDestination: () => void;
 }) {
   const nwcColors = useNwcColors();
   const styles = createThemedStyles_styles(nwcColors);
@@ -471,15 +536,27 @@ function RoutePreview({
     <View style={styles.routePreview}>
       <View style={styles.routePreviewTop}>
         <View style={styles.quoteIcon}>
-          <AppIcon name="bike-fast" size={20} color={nwcColors.primaryInk} />
+          <AppIcon
+            name={
+              vehicle === "scooter"
+                ? "bike-fast"
+                : vehicle === "small_van"
+                  ? "van-utility"
+                  : "truck-outline"
+            }
+            size={20}
+            color={nwcColors.primaryInk}
+          />
         </View>
         <View style={styles.quoteCopy}>
-          <Text style={styles.quoteLabel}>Local delivery estimate</Text>
+          <Text style={styles.quoteLabel}>Delivery estimate</Text>
           <Text style={styles.quoteMeta}>
             {distance} · {eta}
           </Text>
         </View>
-        <Text style={styles.quotePrice}>{quote.formattedTotal}</Text>
+        <Text accessibilityLiveRegion="polite" style={styles.quotePrice}>
+          {quote.formattedTotal}
+        </Text>
       </View>
       <View style={styles.vehicleChoices}>
         {(["scooter", "small_van", "cargo_van"] as LocalDeliveryVehicle[]).map(
@@ -530,30 +607,6 @@ function RoutePreview({
             ? `Valid until ${new Date(quote.expiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
             : "Final price is confirmed by Newworld Cargo before payment."}
         </Text>
-        <View style={styles.pinLinks}>
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel="Adjust pickup pin"
-            onPress={onAdjustPickup}
-            style={[styles.adjustLink, minimumTouchTarget]}
-          >
-            <AppIcon name="crosshairs-gps" size={16} color={nwcColors.info} />
-            <Text style={styles.adjustLinkText}>Pickup</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel="Adjust destination pin"
-            onPress={onAdjustDestination}
-            style={[styles.adjustLink, minimumTouchTarget]}
-          >
-            <AppIcon
-              name="map-marker-radius-outline"
-              size={16}
-              color={nwcColors.info}
-            />
-            <Text style={styles.adjustLinkText}>Destination</Text>
-          </TouchableOpacity>
-        </View>
       </View>
     </View>
   );
@@ -572,27 +625,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       alignItems: "center",
       justifyContent: "space-between",
     },
-    topPill: {
-      minHeight: 40,
-      paddingHorizontal: 13,
-      borderRadius: 14,
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 7,
-      backgroundColor: "rgba(255,255,255,0.95)",
-    },
-    topPillDot: {
-      height: 8,
-      width: 8,
-      borderRadius: 4,
-      backgroundColor: nwcColors.primary,
-    },
-    topPillText: {
-      color: nwcColors.foreground,
-      fontSize: 12,
-      lineHeight: 17,
-      fontFamily: "Poppins_600SemiBold",
-    },
+    actionBar: { paddingHorizontal: 20, paddingTop: 12 },
     sheet: {
       position: "absolute",
       zIndex: 5,
@@ -609,7 +642,12 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       shadowRadius: 18,
       elevation: 2,
     },
+    savedOption: { flexDirection: "row", alignItems: "center", gap: 10 },
+    reopen: { position: "absolute", left: 20, right: 20, zIndex: 4 },
+    grip: { flexDirection: "row", alignItems: "center", paddingLeft: 44 },
+    close: { alignItems: "center", justifyContent: "center" },
     handleArea: {
+      flex: 1,
       minHeight: 44,
       alignItems: "center",
       justifyContent: "center",
@@ -621,15 +659,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       borderRadius: 3,
       backgroundColor: nwcColors.tintC5D1D6,
     },
-    sheetContent: { flexGrow: 1, paddingHorizontal: 20, gap: 14 },
-    overline: {
-      color: nwcColors.info,
-      fontSize: 11,
-      lineHeight: 15,
-      letterSpacing: 0.8,
-      textTransform: "uppercase",
-      fontFamily: "Poppins_600SemiBold",
-    },
+    sheetContent: { paddingHorizontal: 20, gap: 14 },
     title: {
       color: nwcColors.foreground,
       fontSize: 25,
@@ -656,7 +686,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     quoteIcon: {
       width: 38,
       height: 38,
-      borderRadius: 13,
+      borderRadius: 20,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: nwcColors.primary,
@@ -684,7 +714,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     vehicleChoice: {
       flex: 1,
       minHeight: 55,
-      borderRadius: 13,
+      borderRadius: 20,
       borderWidth: 1,
       borderColor: nwcColors.border,
       backgroundColor: nwcColors.surfaceElevated,
@@ -694,7 +724,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
     vehicleChoiceActive: {
       borderColor: nwcColors.primary,
-      backgroundColor: nwcColors.surfaceRaised,
+      backgroundColor: nwcColors.primary,
     },
     vehicleName: {
       color: nwcColors.info,
@@ -725,40 +755,6 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       lineHeight: 16,
       fontFamily: "Poppins_700Bold",
     },
-    pinLinks: { flexDirection: "row", gap: 5 },
-    adjustLink: {
-      minHeight: 32,
-      borderRadius: 10,
-      paddingHorizontal: 8,
-      alignItems: "center",
-      justifyContent: "center",
-      flexDirection: "row",
-      gap: 4,
-      backgroundColor: nwcColors.surfaceElevated,
-    },
-    adjustLinkText: {
-      color: nwcColors.info,
-      fontSize: 11,
-      lineHeight: 15,
-      fontFamily: "Poppins_600SemiBold",
-    },
-    manualToggle: {
-      minHeight: 42,
-      borderRadius: 14,
-      paddingHorizontal: 12,
-      backgroundColor: nwcColors.surfaceRaised,
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 8,
-    },
-    manualToggleText: {
-      flex: 1,
-      color: nwcColors.info,
-      fontSize: 12,
-      lineHeight: 17,
-      fontFamily: "Poppins_600SemiBold",
-    },
-    manualArea: { gap: 11 },
     savedLine: { gap: 8 },
     savedTitle: {
       color: nwcColors.foreground,
@@ -766,56 +762,11 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       lineHeight: 17,
       fontFamily: "Poppins_600SemiBold",
     },
-    savedChips: { minHeight: 44, flexDirection: "row", gap: 7 },
-    savedChip: {
-      minHeight: 44,
-      borderRadius: 12,
-      paddingHorizontal: 11,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: nwcColors.surface,
-      borderWidth: 1,
-      borderColor: nwcColors.border,
-    },
     savedChipText: {
       color: nwcColors.foreground,
       fontSize: 12,
       lineHeight: 16,
       fontFamily: "Poppins_700Bold",
-    },
-    pinPanel: { gap: 12 },
-    pinHint: {
-      minHeight: 43,
-      paddingHorizontal: 11,
-      borderRadius: 14,
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 8,
-      backgroundColor: nwcColors.surfaceRaised,
-    },
-    pinHintText: {
-      flex: 1,
-      color: nwcColors.info,
-      fontSize: 12,
-      lineHeight: 17,
-      fontFamily: "Poppins_700Bold",
-    },
-    nudgeGrid: { alignItems: "center", gap: 7 },
-    nudgeMiddle: { flexDirection: "row", gap: 7 },
-    nudgeButton: {
-      width: 44,
-      minHeight: 44,
-      alignItems: "center",
-      justifyContent: "center",
-      borderRadius: buttonRadius,
-      backgroundColor: nwcColors.surfaceElevated,
-      borderWidth: 1,
-      borderColor: nwcColors.border,
-    },
-    nudgeButtonActive: {
-      minHeight: 44,
-      borderColor: nwcColors.primary,
-      backgroundColor: nwcColors.surfaceRaised,
     },
   });
 

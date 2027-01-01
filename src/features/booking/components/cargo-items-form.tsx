@@ -1,4 +1,8 @@
-import { MAX_CARGO_ITEMS, parseCargoQuantity, validCargoQuantity } from "@/src/domain/booking/booking-validation";
+import {
+  MAX_CARGO_ITEMS,
+  parseCargoQuantity,
+  validCargoQuantity,
+} from "@/src/domain/booking/booking-validation";
 import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { cameraService } from "@/src/infrastructure/device/camera-service";
@@ -13,10 +17,16 @@ import {
 } from "react-native";
 
 import { AppIcon } from "@/src/shared/ui/app-icon";
-import { type CargoService, supportingDocumentCopy } from "@/src/domain/booking/booking-cargo";
+import {
+  type CargoService,
+  supportingDocumentCopy,
+} from "@/src/domain/booking/booking-cargo";
 
 import { fileService } from "@/src/infrastructure/device/file-service";
-import type { BookingCargoAttachment, BookingCargoItem } from "@/src/domain/cargo";
+import type {
+  BookingCargoAttachment,
+  BookingCargoItem,
+} from "@/src/domain/cargo";
 
 type Props = {
   service: CargoService;
@@ -151,7 +161,14 @@ export function CargoItemsForm({
                 />
               </View>
             </View>
-            {!validCargoQuantity(item.quantity) ? <Text accessibilityRole="alert" style={{color:nwcColors.error,fontSize:12}}>Enter a whole quantity from 1 to 100,000.</Text> : null}
+            {!validCargoQuantity(item.quantity) ? (
+              <Text
+                accessibilityRole="alert"
+                style={{ color: nwcColors.error, fontSize: 12 }}
+              >
+                Enter a whole quantity from 1 to 100,000.
+              </Text>
+            ) : null}
           </View>
         ))}
       </View>
@@ -344,7 +361,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     remove: {
       minHeight: 44,
       paddingHorizontal: 8,
-      borderRadius: 11,
+      borderRadius: buttonRadius,
       flexDirection: "row",
       alignItems: "center",
       gap: 3,
@@ -385,7 +402,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
     addItem: {
       minHeight: 48,
-      borderRadius: 16,
+      borderRadius: buttonRadius,
       paddingHorizontal: 14,
       flexDirection: "row",
       alignItems: "center",
@@ -402,7 +419,12 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       fontFamily: "Poppins_600SemiBold",
     },
     descriptionBlock: { gap: 5 },
-    multiline: { borderRadius: 16, minHeight: 82, paddingTop: 12, textAlignVertical: "top" },
+    multiline: {
+      borderRadius: 16,
+      minHeight: 82,
+      paddingTop: 12,
+      textAlignVertical: "top",
+    },
     attachment: {
       minHeight: 105,
       padding: 13,
@@ -459,9 +481,9 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       fontFamily: "Poppins_600SemiBold",
     },
     removeAttachment: {
-      width: 32,
-      height: 28,
-      borderRadius: 10,
+      width: 44,
+      height: 44,
+      borderRadius: buttonRadius,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: nwcColors.surfaceRaised,

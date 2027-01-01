@@ -58,7 +58,8 @@ export function ShipmentReviewScreen({
         </ScrollView>
         <View
           style={{
-            padding: 16,
+            paddingHorizontal: 20,
+            paddingTop: 12,
             paddingBottom: Math.max(insets.bottom, 16),
             borderTopWidth: 1,
             borderColor: nwcColors.border,

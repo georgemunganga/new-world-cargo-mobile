@@ -9,7 +9,6 @@ import { useReviewedBookingQuote } from "@/src/features/booking/hooks/use-review
 import { StyleSheet, Text, View } from "react-native";
 import { router, type Href } from "expo-router";
 
-
 import { useSubmitBooking } from "@/src/features/booking/hooks/use-submit-booking";
 import { useBookingDraft } from "@/src/features/booking/state/booking-draft";
 
@@ -37,7 +36,7 @@ export default function LocalDeliveryReviewScreen() {
     step: "route" | "parcel" | "contacts",
   ) => {
     setBookingStep(step);
-    router.push(route as Href);
+    router.push({ pathname: route, params: { fromReview: "1" } } as Href);
   };
   const submit = async () => {
     if (!detailsComplete || !pricing.confirmable()) return;
@@ -62,7 +61,7 @@ export default function LocalDeliveryReviewScreen() {
     <ShipmentReviewScreen
       activeStep="review"
       title="Review delivery"
-      detail="Check the details before you submit the booking request."
+      detail="Check the stops, pickup time and price."
       continueLabel={
         pricing.loading
           ? "Updating price..."

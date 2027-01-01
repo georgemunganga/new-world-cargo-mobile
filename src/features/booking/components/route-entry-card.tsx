@@ -2,8 +2,12 @@ import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { ListSkeleton } from "@/src/shared/ui/skeleton";
 import { useMobileInputStyles } from "@/src/features/forms/mobile-input";
-import { cityForPoint, isInLocalCity, type LocalCity } from "@/src/domain/navigation/local-city";
-import { useEffect, useState } from "react";
+import {
+  cityForPoint,
+  isInLocalCity,
+  type LocalCity,
+} from "@/src/domain/navigation/local-city";
+import { useEffect, useRef, useState } from "react";
 import {
   Keyboard,
   StyleSheet,
@@ -34,6 +38,7 @@ export function RouteEntryCard({
   onSuggestionSelect,
   onManualEntryPress,
   onActiveTargetChange,
+  editingTarget,
   accessibilityHint,
   fromLabel = "From where?",
   toLabel = "To where?",
@@ -49,6 +54,7 @@ export function RouteEntryCard({
     suggestion: RouteSuggestion,
   ) => void;
   onManualEntryPress?: (target: RouteTarget) => void;
+  editingTarget?: RouteTarget | null;
   onActiveTargetChange?: (target: RouteTarget | null) => void;
   accessibilityHint?: string;
   fromLabel?: string;
@@ -59,7 +65,21 @@ export function RouteEntryCard({
   const nwcColors = useNwcColors();
   const styles = createThemedStyles_styles(nwcColors);
 
-  const [active, setActive] = useState<RouteTarget | null>(null);
+  const [internalTarget, setActive] = useState<RouteTarget | null>(null);
+  const active = editingTarget === undefined ? internalTarget : editingTarget;
+  const version = useRef(0);
+  const field = useRef<TextInput>(null);
+  useEffect(() => {
+    version.current++;
+    if (!active) {
+      setSearchError("");
+      setQuery("");
+      setSearching(false);
+    }
+    return () => {
+      version.current++;
+    };
+  }, [active]);
   const [query, setQuery] = useState("");
   const [referenceVersion, setReferenceVersion] = useState(0);
   const [results, setResults] = useState<RouteSuggestion[]>([]);
@@ -131,19 +151,29 @@ export function RouteEntryCard({
     };
   }, [active, query, scope, referenceVersion, requireBranch, localCity]);
   const open = (target: RouteTarget) => {
+    version.current++;
     const next = active === target ? null : target;
     setActive(next);
-    setQuery("");
+    setQuery(
+      scope === "local" ? (target === "from" ? from.value : to.value) : "",
+    );
+    setResults([]);
+    setSearchError("");
     onActiveTargetChange?.(next);
     if (!next) Keyboard.dismiss();
   };
   const select = async (suggestion: RouteSuggestion) => {
     if (!active) return;
+    const request = ++version.current;
     setSearching(true);
     setSearchError("");
     try {
       const resolved = await resolveRouteSuggestion(suggestion);
-      if (scope === "local" && !isInLocalCity(resolved, localCity ?? cityForPoint(resolved)))
+      if (request !== version.current) return;
+      if (
+        scope === "local" &&
+        !isInLocalCity(resolved, localCity ?? cityForPoint(resolved))
+      )
         throw new Error(
           localCity
             ? `Choose a location within ${localCity.city}. Use City-to-City for another city.`
@@ -162,19 +192,21 @@ export function RouteEntryCard({
         resolved.country !== "Zambia"
       )
         throw new Error("Choose a receiving address within Zambia.");
-      const next = active === "from" ? "to" : null;
+      const next =
+        active === "from" && (scope !== "local" || !to.value) ? "to" : null;
       onSuggestionSelect(active, resolved);
       setQuery("");
       setActive(next);
       onActiveTargetChange?.(next);
     } catch (error) {
+      if (request !== version.current) return;
       setSearchError(
         error instanceof Error
           ? error.message
           : "We could not confirm that location.",
       );
     } finally {
-      setSearching(false);
+      if (request === version.current) setSearching(false);
     }
   };
   const openManualEntry = (target: RouteTarget) => {
@@ -184,6 +216,151 @@ export function RouteEntryCard({
     onActiveTargetChange?.(null);
     onManualEntryPress?.(target);
   };
+  if (scope === "local" && editingTarget !== undefined) {
+    const change = (value: string) => {
+      version.current++;
+      setQuery(value);
+      setResults([]);
+      setSearchError("");
+    };
+    return (
+      <View style={styles.editor}>
+        <View style={styles.card}>
+          {(["from", "to"] as const).map((target) => {
+            const pickup = target === "from";
+            const label = pickup ? "Pickup" : "Destination";
+            const point = pickup ? from : to;
+            const selected = active === target;
+            const placeholder = pickup ? "Where from?" : "Where to?";
+            return (
+              <View key={target}>
+                {!pickup && <View style={styles.localDivider} />}
+                <View style={styles.localRow}>
+                  <View
+                    style={[
+                      styles.localIcon,
+                      selected && { backgroundColor: nwcColors.primary },
+                    ]}
+                  >
+                    <AppIcon
+                      name={pickup ? "circle-outline" : "map-marker"}
+                      size={19}
+                      color={
+                        selected ? nwcColors.primaryInk : nwcColors.foreground
+                      }
+                    />
+                  </View>
+                  {selected ? (
+                    <>
+                      <View style={styles.copy}>
+                        <Text style={styles.label}>{label}</Text>
+                        <TextInput
+                          ref={field}
+                          accessibilityLabel={label}
+                          autoFocus
+                          selectTextOnFocus
+                          placeholder={placeholder}
+                          placeholderTextColor={nwcColors.muted}
+                          value={query}
+                          onChangeText={change}
+                          autoCorrect={false}
+                          returnKeyType="search"
+                          style={styles.searchInput}
+                        />
+                      </View>
+                      {query.length > 0 && (
+                        <TouchableOpacity
+                          accessibilityRole="button"
+                          accessibilityLabel={`Clear ${label} search`}
+                          style={[styles.clear, minimumTouchTarget]}
+                          onPress={() => {
+                            change("");
+                            field.current?.focus();
+                          }}
+                        >
+                          <AppIcon
+                            name="close"
+                            size={19}
+                            color={nwcColors.foreground}
+                          />
+                        </TouchableOpacity>
+                      )}
+                      {onManualEntryPress && (
+                        <TouchableOpacity
+                          accessibilityRole="button"
+                          accessibilityLabel={`Choose ${label} on map`}
+                          style={[styles.mapAction, minimumTouchTarget]}
+                          onPress={() => {
+                            version.current++;
+                            setSearching(false);
+                            Keyboard.dismiss();
+                            onManualEntryPress(target);
+                          }}
+                        >
+                          <Text style={styles.mapText}>Map</Text>
+                        </TouchableOpacity>
+                      )}
+                    </>
+                  ) : (
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      hitSlop={{ left: 44, right: 8, top: 4, bottom: 4 }}
+                      accessibilityLabel={`Edit ${label}, ${point.value || placeholder}`}
+                      style={[
+                        styles.copy,
+                        styles.localField,
+                        minimumTouchTarget,
+                      ]}
+                      onPress={() => open(target)}
+                    >
+                      <Text style={styles.label}>{label}</Text>
+                      <Text
+                        style={[
+                          styles.value,
+                          !point.value && styles.placeholder,
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {point.value || placeholder}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+              </View>
+            );
+          })}
+        </View>
+        {active && (
+          <View>
+            {results.map((suggestion) => (
+              <SuggestionRow
+                key={suggestion.id}
+                suggestion={suggestion}
+                onPress={() => select(suggestion)}
+              />
+            ))}
+            {searching && <ListSkeleton count={2} />}
+            {!searching &&
+            (searchError || (!results.length && query.trim())) ? (
+              <Text
+                style={[
+                  styles.hint,
+                  !!searchError && styles.emptySuggestionWarning,
+                ]}
+                accessibilityLiveRegion="polite"
+              >
+                {searchError ||
+                  (query.trim().length < 3
+                    ? "Type at least 3 characters to search."
+                    : routeGuardForSearch(scope, query).reason ||
+                      "No matching places. Try the map.")}
+              </Text>
+            ) : null}
+          </View>
+        )}
+      </View>
+    );
+  }
   return (
     <View accessibilityLabel={accessibilityHint} style={styles.card}>
       <RouteField
@@ -460,6 +637,49 @@ function SuggestionRow({
 
 const createThemedStyles_styles = (nwcColors: NwcPalette) =>
   StyleSheet.create({
+    editor: { gap: 8 },
+    localDivider: {
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: nwcColors.border,
+      marginLeft: 54,
+      marginRight: 12,
+    },
+    localRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      minHeight: 62,
+      paddingVertical: 5,
+      paddingHorizontal: 10,
+    },
+    localIcon: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      overflow: "hidden",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    localField: { justifyContent: "center" },
+    clear: { alignItems: "center", justifyContent: "center" },
+    mapAction: {
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: nwcColors.surfaceRaised,
+      borderRadius: 22,
+      paddingHorizontal: 12,
+    },
+    mapText: {
+      fontFamily: "Poppins_600SemiBold",
+      fontSize: 13,
+      color: nwcColors.foreground,
+    },
+    hint: {
+      padding: 12,
+      fontSize: 13,
+      fontFamily: "Poppins_500Medium",
+      color: nwcColors.muted,
+    },
     card: {
       borderRadius: 20,
       overflow: "visible",
