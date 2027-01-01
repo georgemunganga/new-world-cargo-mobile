@@ -1,3 +1,4 @@
+import { localStopLabel } from "@/src/features/booking/local-stop-label";
 import { MobileApiError } from "@/src/infrastructure/api/errors";
 import { bookingRouteReady } from "@/src/domain/booking/booking-validation";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
@@ -407,11 +408,11 @@ export default function LocalDeliveryRouteScreen() {
               editingTarget={activeTarget}
               localCity={activeTarget === "from" ? undefined : pickupCity}
               from={{
-                value: localDraft.pickup?.detail ?? "",
+                value: localStopLabel(localDraft.pickup),
                 detail: localDraft.pickup?.area ?? "",
               }}
               to={{
-                value: localDraft.destination?.detail ?? "",
+                value: localStopLabel(localDraft.destination),
                 detail: localDraft.destination?.area ?? "",
               }}
               onSuggestionSelect={(target, suggestion) => {

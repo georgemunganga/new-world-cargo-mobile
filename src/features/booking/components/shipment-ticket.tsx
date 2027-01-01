@@ -1,3 +1,4 @@
+import { localStopLabel } from "@/src/features/booking/local-stop-label";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { Skeleton, SkeletonGroup } from "@/src/shared/ui/skeleton";
@@ -34,14 +35,14 @@ export function ShipmentTicket({
   const local = draft.service === "local";
   const international = draft.service === "import";
   const origin = local
-    ? draft.pickup?.detail
+    ? localStopLabel(draft.pickup, true)
     : !international && draft.originAddress
       ? draft.originAddress.detail
       : [draft.originCity, international ? draft.originCountry : ""]
           .filter(Boolean)
           .join(", ");
   const destination = local
-    ? draft.destination?.detail
+    ? localStopLabel(draft.destination, true)
     : (draft.destinationAddress?.detail ?? draft.destinationCity);
   const sender = international ? draft.supplier : draft.sender;
   const receiver = international ? draft.consignee : draft.receiver;
