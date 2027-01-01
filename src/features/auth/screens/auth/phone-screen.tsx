@@ -1,5 +1,6 @@
 import { SecondaryButton } from "@/src/shared/ui/nwc-ui";
-import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
+import { AppIcon } from "@/src/shared/ui/app-icon";
+import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
@@ -87,6 +88,19 @@ export default function SignInScreen() {
             <Text style={styles.promptText}>OR</Text>
             <View style={styles.line} />
           </View>
+          <View style={styles.googleOption}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Sign in with Google"
+              accessibilityState={{ disabled: true }}
+              disabled
+              style={styles.googleButton}
+            >
+              <AppIcon name="google" size={21} color={nwcColors.muted} />
+              <Text style={styles.googleText}>Sign in with Google</Text>
+            </TouchableOpacity>
+            <Text style={styles.googleHint}>Unavailable in this build</Text>
+          </View>
           <SecondaryButton
             label="Track a shipment"
             icon="barcode-scan"
@@ -120,6 +134,35 @@ export default function SignInScreen() {
 
 const createThemedStyles_styles = (nwcColors: NwcPalette) =>
   StyleSheet.create({
+    googleOption: { gap: 5 },
+    googleButton: {
+      minHeight: 56,
+      borderRadius: buttonRadius,
+      borderWidth: 1,
+      borderColor: nwcColors.border,
+      backgroundColor: nwcColors.surfaceRaised,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 10,
+      paddingHorizontal: 18,
+      paddingVertical: 14,
+    },
+    googleText: {
+      flexShrink: 1,
+      textAlign: "center",
+      fontFamily: "Poppins_700Bold",
+      fontSize: 15,
+      lineHeight: 20,
+      color: nwcColors.muted,
+    },
+    googleHint: {
+      textAlign: "center",
+      fontFamily: "Poppins_500Medium",
+      fontSize: 12,
+      lineHeight: 18,
+      color: nwcColors.muted,
+    },
     footerLink: { alignSelf: "center", justifyContent: "center" },
     divider: {
       flexDirection: "row",

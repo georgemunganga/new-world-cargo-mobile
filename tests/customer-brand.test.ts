@@ -78,3 +78,12 @@ it.each(["phone", "register", "forgot-password"])(
     expect(source).not.toMatch(/\bautoFocus\b/);
   },
 );
+
+it("keeps Google visible but disabled until real sign-in is connected", () => {
+  const source = readFileSync("src/features/auth/screens/auth/phone-screen.tsx", "utf8");
+  const button = source.match(/<TouchableOpacity[^>]*accessibilityLabel="Sign in with Google"[^>]*>/)?.[0];
+  expect(button).toMatch(/\sdisabled\s/);
+  expect(button).not.toContain("onPress");
+  expect(source).toContain("Unavailable in this build");
+  expect(source).toContain('label="Track a shipment"');
+});
