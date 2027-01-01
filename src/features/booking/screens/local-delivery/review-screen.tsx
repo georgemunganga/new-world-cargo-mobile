@@ -141,7 +141,14 @@ export default function LocalDeliveryReviewScreen() {
         </View>
       )}
       <View style={{ flex: 1 }}>
-        <Text style={styles.label}>{label}</Text>
+        <Text style={styles.label}>
+          {label}
+          {label === "Parcel" && attachmentCount > 0
+            ? "  \u00b7  " +
+              attachmentCount +
+              (attachmentCount === 1 ? " attachment" : " attachments")
+            : ""}
+        </Text>
         <Text style={styles.value} numberOfLines={2}>
           {value}
         </Text>
@@ -168,6 +175,9 @@ export default function LocalDeliveryReviewScreen() {
       </TouchableOpacity>
     );
   };
+  const attachmentCount =
+    (localDraft.cargoPhotos?.length ?? 0) +
+    Number(Boolean(localDraft.supportingDocument));
   const cargo = localDraft.cargoItems
     ?.map((item) => item.name + " \u00d7 " + item.quantity)
     .join(", ");

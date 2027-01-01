@@ -55,7 +55,6 @@ export function LocalOrderEditor({
       onClose={onClose}
       footer={
         <>
-          {" "}
           {attempted && issue && (
             <Text accessibilityRole="alert" style={{ color: colors.error }}>
               {issue.message}

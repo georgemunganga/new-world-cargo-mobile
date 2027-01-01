@@ -7,6 +7,7 @@ import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { cameraService } from "@/src/infrastructure/device/camera-service";
 import { useMobileInputStyles } from "@/src/features/forms/mobile-input";
+import { ParcelFields } from "./parcel-fields";
 import { useState } from "react";
 import {
   StyleSheet,
@@ -106,6 +107,28 @@ export function CargoItemsForm({
       kind: "supporting_document",
     });
   };
+  if (service === "local")
+    return (
+      <ParcelFields
+        {...{
+          items,
+          description,
+          photos,
+          supportingDocument,
+          updateItem,
+          addItem,
+          removeItem,
+          onChangeDescription,
+          choosePhoto,
+          chooseDocument,
+          attachmentMessage,
+        }}
+        removePhoto={(id) =>
+          onChangePhotos(photos.filter((photo) => photo.id !== id))
+        }
+        removeDocument={() => onChangeSupportingDocument(undefined)}
+      />
+    );
   return (
     <View style={styles.stack}>
       <View style={styles.items}>
