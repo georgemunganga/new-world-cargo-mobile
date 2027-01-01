@@ -130,6 +130,7 @@ export function ParcelFields({
                 size={21}
               />
               <TextInput
+                autoCorrect={Platform.OS === "android" ? false : undefined}
                 accessibilityLabel={"Cargo name " + (i + 1)}
                 style={[s.input, ink]}
                 placeholder="Item, e.g. shoes"
@@ -184,6 +185,7 @@ export function ParcelFields({
       <View style={[s.row, divider]}>
         <AppIcon name="format-align-left" size={21} color={colors.muted} />
         <TextInput
+          autoCorrect={Platform.OS === "android" ? false : undefined}
           accessibilityLabel="Parcel notes"
           placeholder="Add a note (optional)"
           placeholderTextColor={colors.muted}
