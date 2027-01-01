@@ -1,5 +1,6 @@
+import { NwcWordmark } from "@/src/shared/ui/nwc-wordmark";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { router, type Href } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -45,12 +46,7 @@ export default function PermissionWelcomeScreen() {
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.header}>
-        <Image
-          accessibilityLabel="Newworld Cargo"
-          source={require("@/assets/images/new-world-cargo-logo.png")}
-          resizeMode="contain"
-          style={styles.logo}
-        />
+        <NwcWordmark style={styles.logo} />
       </View>
 
       <View style={styles.message}>
@@ -92,7 +88,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
     logo: {
       width: 190,
-      height: 76,
+      tintColor: nwcColors.foreground,
     },
     message: {
       flex: 1,

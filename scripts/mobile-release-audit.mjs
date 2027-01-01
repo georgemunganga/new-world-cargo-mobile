@@ -10,8 +10,9 @@ const requiredFiles = [
   "assets/images/icon.png",
   "assets/images/android-icon-foreground.png",
   "assets/images/favicon.png",
-  "assets/images/new-world-cargo-logo-light.png",
-  "assets/images/new-world-cargo-logo.png",
+  "assets/images/new-world-cargo-wordmark.png",
+  "assets/images/launcher-yellow.png",
+  "assets/images/launcher-foreground.png",
 ];
 
 const forbiddenAssetNames = [

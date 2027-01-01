@@ -1,7 +1,8 @@
+import { NwcWordmark } from "@/src/shared/ui/nwc-wordmark";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { useCustomerNotifications } from "@/src/features/notifications/hooks/use-customer-notifications";
-import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { AppIcon } from "@/src/shared/ui/app-icon";
 
 export function CustomerHomeHeader({
@@ -24,12 +25,7 @@ export function CustomerHomeHeader({
     <View style={styles.header}>
       <View style={styles.topRow}>
         <View style={styles.brand}>
-          <Image
-            accessibilityLabel="Newworld Cargo"
-            source={require("@/assets/images/new-world-cargo-logo-light.png")}
-            resizeMode="contain"
-            style={styles.wordmark}
-          />
+          <NwcWordmark style={styles.wordmark} />
         </View>
         <View style={styles.actions}>
           <HeaderNotification
@@ -176,7 +172,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       alignItems: "center",
       gap: 9,
     },
-    wordmark: { width: 152, height: 51, tintColor: nwcColors.white },
+    wordmark: { width: 152, tintColor: nwcColors.white },
     actions: { flexDirection: "row", alignItems: "center", gap: 6 },
     avatar: {
       width: 38,

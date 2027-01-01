@@ -1,3 +1,4 @@
+import { NwcWordmark } from "@/src/shared/ui/nwc-wordmark";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { CustomerDataProvider } from "@/src/features/data/customer-data-provider";
 import { Stack } from "expo-router";
@@ -11,7 +12,7 @@ import {
 } from "@expo-google-fonts/poppins";
 import { StatusBar } from "expo-status-bar";
 import * as ScreenOrientation from "expo-screen-orientation";
-import { Image, Platform, StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ThemeProvider } from "@/src/shared/runtime/theme-provider";
@@ -106,12 +107,8 @@ function LaunchSplash() {
   const styles = createThemedStyles_styles(nwcColors);
 
   return (
-    <View accessibilityLabel="Newworld Cargo" style={styles.splash}>
-      <Image
-        source={require("../../assets/images/new-world-cargo-logo-light.png")}
-        resizeMode="contain"
-        style={styles.splashLogo}
-      />
+    <View style={styles.splash}>
+      <NwcWordmark style={styles.splashLogo} />
     </View>
   );
 }
@@ -129,7 +126,6 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     splashLogo: {
       width: "64%",
       maxWidth: 300,
-      height: 120,
       tintColor: nwcColors.brandNavy,
     },
   });

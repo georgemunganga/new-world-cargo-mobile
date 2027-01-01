@@ -1,3 +1,4 @@
+import { NwcWordmark } from "@/src/shared/ui/nwc-wordmark";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { MobileInput } from "@/src/features/forms/mobile-input";
@@ -8,7 +9,6 @@ import {
   type ReactNode,
 } from "react";
 import {
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -77,12 +77,7 @@ export function AuthScreen({
                 />
               </View>
             ) : null}
-            <Image
-              accessibilityLabel="Newworld Cargo"
-              source={require("@/assets/images/new-world-cargo-logo.png")}
-              resizeMode="contain"
-              style={styles.logo}
-            />
+            <NwcWordmark style={styles.logo} />
           </View>
           {title || detail ? (
             <View style={styles.copy}>
@@ -227,7 +222,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       justifyContent: "center",
     },
     back: { position: "absolute", left: 24, top: 12 },
-    logo: { width: 160, height: 64, alignSelf: "flex-end", marginRight: 12 },
+    logo: { width: 160, tintColor: nwcColors.primary, alignSelf: "flex-end", marginRight: 12 },
     copy: { paddingTop: 8, gap: 12, alignItems: "flex-start" },
     title: {
       color: nwcColors.foreground,
