@@ -1,44 +1,68 @@
+import { useState, type ComponentProps } from "react";
 import { useIsFocused } from "@react-navigation/native";
-import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
-import { PickupScheduleControl } from "@/src/features/booking/components/pickup-schedule-control";
 import {
-  ShipmentTicket,
-  ShipmentCharges,
-} from "@/src/features/booking/components/shipment-ticket";
-import { ShipmentReviewScreen } from "@/src/features/booking/components/shipment-review-screen";
-import { useReviewedBookingQuote } from "@/src/features/booking/hooks/use-reviewed-booking-quote";
-import { StyleSheet, Text, View } from "react-native";
-import { router, type Href } from "expo-router";
-
-import { useSubmitBooking } from "@/src/features/booking/hooks/use-submit-booking";
-import { useBookingDraft } from "@/src/features/booking/state/booking-draft";
-
+  View,
+  Text,
+  TouchableOpacity,
+  ScrollView,
+  StyleSheet,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { router, useLocalSearchParams, type Href } from "expo-router";
 import { bookingIssues } from "@/src/domain/booking/booking-validation";
+import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
+import { Screen, PrimaryButton, IconButton } from "@/src/shared/ui/nwc-ui";
+import { AppIcon } from "@/src/shared/ui/app-icon";
+import { useBookingDraft } from "../../state/booking-draft";
+import { useReviewedBookingQuote } from "../../hooks/use-reviewed-booking-quote";
+import { useSubmitBooking } from "../../hooks/use-submit-booking";
+import { PickupScheduleControl } from "../../components/pickup-schedule-control";
+import { LocalOrderEditor } from "../../components/local-order-editor";
+import { localEstimateLabel } from "../../local-estimate";
+import { localStopLabel } from "../../local-stop-label";
+import { vehicleLabels } from "../../local-vehicle";
+import { initialEditor, issueField, type OrderField } from "../../local-order";
 
 export default function LocalDeliveryReviewScreen() {
-  const nwcColors = useNwcColors();
-  const styles = createThemedStyles_styles(nwcColors);
-
+  const colors = useNwcColors();
+  const styles = makeStyles(colors);
+  const insets = useSafeAreaInsets();
+  const { edit } = useLocalSearchParams<{ edit?: string }>();
+  const [editor, setEditor] = useState<OrderField | undefined>(() =>
+    initialEditor(edit),
+  );
   const { localDraft, updateLocalDraft, setBookingStep } = useBookingDraft();
   const focused = useIsFocused();
   const submission = useSubmitBooking();
+  const submitting = submission.status === "submitting";
   const issues = bookingIssues("local", localDraft);
   const detailsComplete = issues.length === 0;
+  const missing = issues.length ? issueField(issues[0]) : undefined;
   const pricing = useReviewedBookingQuote(
     "local",
     localDraft,
     updateLocalDraft,
-    detailsComplete && focused,
+    focused &&
+      !issues.some((i) => i.section === "route" || i.section === "schedule"),
   );
-  const edit = (
-    route:
-      | "/local-delivery/route"
-      | "/local-delivery/parcel"
-      | "/local-delivery/contacts",
-    step: "route" | "parcel" | "contacts",
-  ) => {
-    setBookingStep(step);
-    router.push({ pathname: route, params: { fromReview: "1" } } as Href);
+  const quote = localDraft.quote;
+  const manual =
+    quote?.breakdown?.pricingStatus === "pending_operations_pricing";
+  const amount = pricing.loading
+    ? "Updating price..."
+    : pricing.error
+      ? "Price unavailable"
+      : !quote
+        ? "Price pending"
+        : manual
+          ? (localEstimateLabel(quote) ?? "Price pending")
+          : quote.formattedTotal;
+  const changeRoute = (stop?: "from" | "to") => {
+    setBookingStep("route");
+    router.push({
+      pathname: "/local-delivery/route",
+      params: { fromReview: "1", ...(stop ? { stop } : {}) },
+    } as Href);
   };
   const submit = async () => {
     if (!detailsComplete || !pricing.confirmable()) return;
@@ -59,106 +83,293 @@ export default function LocalDeliveryReviewScreen() {
         },
       } as never);
   };
-  return (
-    <ShipmentReviewScreen
-      activeStep="review"
-      title="Review delivery"
-      detail="Check the stops, pickup time and price."
-      continueLabel={
-        pricing.loading
-          ? "Updating price..."
-          : pricing.error
-            ? "Retry price"
-            : submission.status === "submitting"
-              ? "Submitting..."
-              : "Confirm delivery request"
-      }
-      continueDisabled={
-        !detailsComplete ||
-        pricing.loading ||
-        submission.status === "submitting"
-      }
-      onContinue={submit}
+
+  const action = missing
+    ? {
+        sender: "Add sender",
+        receiver: "Add recipient",
+        cargo: "Add parcel",
+        instructions: "Edit instructions",
+        route: "Edit route",
+        schedule: "Check pickup time",
+      }[missing]
+    : pricing.error
+      ? "Retry price"
+      : "Confirm delivery request";
+  const handleAction = () => {
+    if (missing === "route") return changeRoute();
+    if (missing === "schedule") return;
+    if (missing) return setEditor(missing);
+    if (pricing.error) return pricing.refresh();
+    return submit();
+  };
+  const row = (
+    label: string,
+    value: string,
+    icon: ComponentProps<typeof AppIcon>["name"],
+    press: () => void,
+    accent = false,
+  ) => (
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={label + ", " + value}
+      disabled={submitting}
+      onPress={press}
+      style={styles.row}
     >
-      {!detailsComplete ? (
-        <Text accessibilityRole="alert" style={styles.errorText}>
-          {issues[0]?.message}
-        </Text>
-      ) : null}
-      <ShipmentTicket
-        draft={localDraft}
-        onEditRoute={() => edit("/local-delivery/route", "route")}
-        onEditCargo={() => edit("/local-delivery/parcel", "parcel")}
-        onEditContacts={() => edit("/local-delivery/contacts", "contacts")}
-      />
-      <PickupScheduleControl
-        value={
-          localDraft.schedule === "scheduled"
-            ? localDraft.scheduledAt
-            : undefined
-        }
-        onChange={(scheduledAt) =>
-          updateLocalDraft({
-            schedule: scheduledAt ? "scheduled" : "as_soon_as_possible",
-            scheduledAt,
-            quote: undefined,
-          })
-        }
-      />
-      {submission.errorMessage ? (
-        <Text style={styles.errorText}>{submission.errorMessage}</Text>
-      ) : null}
-      <ShipmentCharges
-        quote={detailsComplete ? localDraft.quote : undefined}
-        loading={pricing.loading}
-        error={pricing.error}
-      />
-      <View style={styles.terms}>
-        <Text style={styles.termsText}>
-          By continuing, you confirm that the cargo is permitted for local
-          transport and that the pickup and delivery details are accurate.
+      <View
+        style={[styles.icon, accent && { backgroundColor: colors.primary }]}
+      >
+        <AppIcon
+          name={icon}
+          size={20}
+          color={accent ? colors.primaryInk : colors.foreground}
+        />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.label}>{label}</Text>
+        <Text style={styles.value} numberOfLines={2}>
+          {value}
         </Text>
       </View>
-    </ShipmentReviewScreen>
+      <AppIcon name="chevron-right" color={colors.muted} size={20} />
+    </TouchableOpacity>
+  );
+  const contact = (field: "sender" | "receiver", label: string) => {
+    const person = localDraft[field];
+    const detail = [person?.name, person?.phone].filter(Boolean).join("  ");
+    return (
+      <TouchableOpacity
+        disabled={submitting}
+        accessibilityRole="button"
+        accessibilityLabel={label + ", " + (detail || "Add contact")}
+        onPress={() => setEditor(field)}
+        style={styles.contact}
+      >
+        <Text style={styles.label}>{label}</Text>
+        <Text numberOfLines={2} style={styles.contactValue}>
+          {detail || "Add contact"}
+        </Text>
+        <AppIcon name="chevron-right" color={colors.muted} size={18} />
+      </TouchableOpacity>
+    );
+  };
+  const cargo = localDraft.cargoItems
+    ?.map((item) => item.name + " \u00d7 " + item.quantity)
+    .join(", ");
+  return (
+    <Screen>
+      <View style={styles.header}>
+        <IconButton
+          label="Go back"
+          icon="arrow-left"
+          onPress={() => {
+            if (!submitting) router.back();
+          }}
+        />
+        <Text style={styles.title} accessibilityRole="header">
+          Local delivery
+        </Text>
+      </View>
+      <ScrollView
+        contentContainerStyle={styles.list}
+        showsVerticalScrollIndicator={false}
+      >
+        <View pointerEvents={submitting ? "none" : "auto"} style={{ gap: 12 }}>
+          <View style={styles.card}>
+            {row(
+              "Pickup",
+              localStopLabel(localDraft.pickup) || "Choose pickup",
+              "circle-outline",
+              () => changeRoute("from"),
+            )}
+            {contact("sender", "Sender")}
+            <View style={styles.line} />
+            {row(
+              "Destination",
+              localStopLabel(localDraft.destination) || "Choose destination",
+              "map-marker",
+              () => changeRoute("to"),
+              true,
+            )}
+            {contact("receiver", "Recipient")}
+          </View>
+          <View style={styles.card}>
+            {row(
+              "Parcel",
+              cargo || "What are you sending?",
+              "package-variant-closed",
+              () => setEditor("cargo"),
+            )}
+            <View style={styles.line} />
+            {row(
+              "Vehicle",
+              localDraft.vehicle
+                ? vehicleLabels[localDraft.vehicle]
+                : "Choose vehicle",
+              localDraft.vehicle === "scooter" ? "bike-fast" : "truck-outline",
+              () => changeRoute(),
+            )}
+            <View style={styles.line} />
+            {row(
+              "Delivery instructions",
+              localDraft.deliveryInstructions || "Add a note (optional)",
+              "note-text-outline",
+              () => setEditor("instructions"),
+            )}
+          </View>
+          <PickupScheduleControl
+            value={
+              localDraft.schedule === "scheduled"
+                ? localDraft.scheduledAt
+                : undefined
+            }
+            onChange={(scheduledAt) =>
+              updateLocalDraft({
+                schedule: scheduledAt ? "scheduled" : "as_soon_as_possible",
+                scheduledAt,
+                quote: undefined,
+              })
+            }
+          />
+          {missing === "schedule" && (
+            <Text style={styles.error} accessibilityRole="alert">
+              {issues[0].message}
+            </Text>
+          )}
+          {detailsComplete && (
+            <Text style={styles.note}>
+              By confirming, you agree that the cargo is permitted for local
+              transport and the details are accurate.
+            </Text>
+          )}
+        </View>
+      </ScrollView>
+      <View
+        style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}
+      >
+        {(submission.errorMessage || pricing.error) && (
+          <Text style={styles.error} accessibilityRole="alert">
+            {submission.errorMessage || pricing.error}
+          </Text>
+        )}
+        <View style={styles.priceLine}>
+          <Text style={styles.note}>
+            {manual ? "Final price before payment" : "Delivery price"}
+          </Text>
+          <Text accessibilityLiveRegion="polite" style={styles.amount}>
+            {amount}
+          </Text>
+        </View>
+        <PrimaryButton
+          label={action}
+          disabled={
+            submitting ||
+            missing === "schedule" ||
+            (!missing && pricing.loading)
+          }
+          loading={submitting}
+          onPress={handleAction}
+        />
+      </View>
+      {editor && (
+        <LocalOrderEditor
+          field={editor}
+          draft={localDraft}
+          onClose={() => setEditor(undefined)}
+          onSave={(patch) => {
+            updateLocalDraft(patch);
+            setEditor(undefined);
+          }}
+        />
+      )}
+    </Screen>
   );
 }
-
-const createThemedStyles_styles = (nwcColors: NwcPalette) =>
+const makeStyles = (c: NwcPalette) =>
   StyleSheet.create({
-    reviewCard: { paddingVertical: 2 },
-    quoteState: {
-      borderRadius: 18,
-      backgroundColor: nwcColors.surfaceRaised,
-      padding: 16,
-      gap: 9,
+    header: {
+      flexDirection: "row",
+      gap: 12,
+      paddingVertical: 10,
+      paddingHorizontal: 16,
+      alignItems: "center",
     },
-    quoteTitle: {
-      color: nwcColors.foreground,
+    title: { fontSize: 22, fontFamily: "Poppins_700Bold", color: c.foreground },
+    list: { paddingHorizontal: 16, paddingBottom: 20 },
+    card: {
+      backgroundColor: c.surfaceElevated,
+      borderRadius: 24,
+      borderWidth: 1,
+      borderColor: c.border,
+      paddingHorizontal: 14,
+      paddingVertical: 5,
+    },
+    row: {
+      flexDirection: "row",
+      gap: 12,
+      minHeight: 66,
+      alignItems: "center",
+      paddingVertical: 8,
+    },
+    icon: {
+      width: 38,
+      height: 38,
+      borderRadius: 19,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.surfaceRaised,
+    },
+    line: {
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: c.border,
+      marginLeft: 50,
+    },
+    label: { fontSize: 12, fontFamily: "Poppins_500Medium", color: c.muted },
+    value: {
       fontSize: 15,
-      lineHeight: 21,
-      fontWeight: "800",
+      fontFamily: "Poppins_600SemiBold",
+      color: c.foreground,
     },
-    quoteDetail: {
-      color: nwcColors.info,
-      fontSize: 13,
-      lineHeight: 19,
-      fontWeight: "600",
+    contact: {
+      flexDirection: "row",
+      alignItems: "center",
+      minHeight: 46,
+      paddingBottom: 5,
+      gap: 8,
+      marginLeft: 50,
     },
-    errorText: {
-      color: nwcColors.error,
+    contactValue: {
+      flex: 1,
+      textAlign: "right",
+      fontFamily: "Poppins_600SemiBold",
       fontSize: 12,
-      lineHeight: 18,
+      color: c.foreground,
+    },
+    footer: {
+      paddingHorizontal: 20,
+      paddingTop: 12,
+      borderTopWidth: 1,
+      borderColor: c.border,
+      gap: 10,
+    },
+    priceLine: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 10,
+      flexWrap: "wrap",
+    },
+    amount: {
+      fontSize: 18,
       fontFamily: "Poppins_700Bold",
+      color: c.foreground,
     },
-    terms: {
-      borderRadius: 14,
-      backgroundColor: nwcColors.surfaceRaised,
-      padding: 14,
-    },
-    termsText: {
-      color: nwcColors.muted,
+    note: {
       fontSize: 12,
       lineHeight: 18,
-      fontWeight: "600",
+      color: c.muted,
+      fontFamily: "Poppins_500Medium",
     },
+    error: { color: c.error, fontSize: 13 },
   });

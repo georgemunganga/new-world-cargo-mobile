@@ -80,7 +80,13 @@ export function RouteEntryCard({
       version.current++;
     };
   }, [active]);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(() =>
+    scope === "local" && active
+      ? active === "from"
+        ? from.value
+        : to.value
+      : "",
+  );
   const [referenceVersion, setReferenceVersion] = useState(0);
   const [results, setResults] = useState<RouteSuggestion[]>([]);
   const [searching, setSearching] = useState(false);

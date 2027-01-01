@@ -1,3 +1,5 @@
+import { useCustomerAuth } from "@/src/features/auth/state/customer-auth";
+import { validBookingContact } from "@/src/domain/booking/booking-validation";
 import { useIsFocused } from "@react-navigation/native";
 import { vehicleLabels } from "../../local-vehicle";
 import { localEstimateLabel } from "../../local-estimate";
@@ -54,7 +56,13 @@ export default function LocalDeliveryRouteScreen() {
 
   const scroll = useRef<ScrollView>(null);
   const insets = useSafeAreaInsets();
-  const { fromReview } = useLocalSearchParams<{ fromReview?: string }>();
+  const { customer } = useCustomerAuth();
+  const { fromReview, stop } = useLocalSearchParams<{
+    fromReview?: string;
+    stop?: string;
+  }>();
+  const initialStop =
+    fromReview === "1" && (stop === "from" || stop === "to") ? stop : null;
   const editingReview = fromReview === "1" && router.canGoBack();
   const { localDraft, updateLocalDraft, setBookingStep } = useBookingDraft();
   const toast = useAppToast();
@@ -62,7 +70,7 @@ export default function LocalDeliveryRouteScreen() {
   currentDraft.current = { localDraft, updateLocalDraft };
   const { savedPlaces } = useAddressBook();
   const [activeTarget, setActiveTarget] =
-    useState<LocalDeliveryRouteTarget | null>(null);
+    useState<LocalDeliveryRouteTarget | null>(initialStop);
 
   const [adjustingTarget, setAdjustingTarget] = useState<
     "pickup" | "destination" | null
@@ -138,7 +146,7 @@ export default function LocalDeliveryRouteScreen() {
     useLocalRouteSheet(
       !!activeTarget,
       closeEditor,
-      "compact",
+      initialStop ? "full" : "compact",
       contentHeight && footerHeight
         ? contentHeight + footerHeight + 44
         : undefined,
@@ -269,8 +277,11 @@ export default function LocalDeliveryRouteScreen() {
       router.back();
       return;
     }
-    setBookingStep("parcel");
-    router.push("/local-delivery/parcel" as Href);
+    const sender = { name: customer?.name ?? "", phone: customer?.phone ?? "" };
+    if (!localDraft.sender && validBookingContact(sender))
+      updateLocalDraft({ sender });
+    setBookingStep("review");
+    router.push("/local-delivery/review" as Href);
   };
   const openPinAdjustment = (target: "pickup" | "destination") => {
     if (!localCity) {
@@ -518,7 +529,7 @@ export default function LocalDeliveryRouteScreen() {
                           ? "Change destination"
                           : quote
                             ? editingReview
-                              ? "Back to review"
+                              ? "Back to order"
                               : "Delivery details"
                             : quoteError
                               ? "Retry price"

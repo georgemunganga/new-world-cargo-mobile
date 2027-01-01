@@ -1,28 +1,13 @@
-import { router, useLocalSearchParams, type Href } from "expo-router";
-import { BookingScreen } from "@/src/features/booking/components/booking-ui";
-import { LocalContactFields } from "@/src/features/booking/components/local-contact-fields";
-import { useBookingDraft } from "@/src/features/booking/state/booking-draft";
-import { bookingIssues } from "@/src/domain/booking/booking-validation";
+import { Redirect } from "expo-router";
 
-export default function LocalDeliveryContactsScreen() {
-  const { fromReview } = useLocalSearchParams<{ fromReview?: string }>();
-  const { localDraft, setBookingStep } = useBookingDraft();
+// Resume older saved drafts inside the same editable order.
+export default function ResumeLocalOrder() {
   return (
-    <BookingScreen
-      activeStep="contacts"
-      title="Delivery contacts"
-      detail=""
-      continueLabel={fromReview === "1" ? "Back to review" : "Review delivery"}
-      continueDisabled={bookingIssues("local", localDraft).some(
-        (issue) => issue.section === "contacts",
-      )}
-      onContinue={() => {
-        setBookingStep("review");
-        if (fromReview === "1" && router.canGoBack()) router.back();
-        else router.push("/local-delivery/review" as Href);
+    <Redirect
+      href={{
+        pathname: "/local-delivery/review",
+        params: { edit: "receiver" },
       }}
-    >
-      <LocalContactFields />
-    </BookingScreen>
+    />
   );
 }
