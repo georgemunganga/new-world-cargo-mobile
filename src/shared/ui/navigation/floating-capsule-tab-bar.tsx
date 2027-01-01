@@ -1,6 +1,13 @@
+import { dockLayout } from "./dock-layout";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import {
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  useWindowDimensions,
+} from "react-native";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -13,6 +20,7 @@ import { AppIcon, type AppIconName } from "@/src/shared/ui/app-icon";
 const navigationItems: Record<string, { label: string; icon: AppIconName }> = {
   index: { label: "Home", icon: "home-variant-outline" },
   shipments: { label: "Shipments", icon: "package-variant-closed" },
+  send: { label: "Send", icon: "map-marker-outline" },
   bills: { label: "Bills", icon: "receipt-text-outline" },
   account: { label: "Account", icon: "account-circle-outline" },
 };
@@ -26,12 +34,19 @@ export function FloatingCapsuleTabBar({
   const styles = createThemedStyles_styles(nwcColors);
 
   const insets = useSafeAreaInsets();
+  const { width, fontScale } = useWindowDimensions();
+  const { diameter, gap, margin, showIcon, showLabel } = dockLayout(
+    Math.min(width, 512),
+    fontScale,
+  );
   return (
     <View pointerEvents="box-none" style={styles.wrapper}>
       <View
         style={[
           styles.dock,
           {
+            gap,
+            width: Math.min(width, 512) - 2 * margin,
             marginBottom: Math.max(
               insets.bottom + floatingNavigationSafeGap,
               floatingNavigationMinimumOffset,
@@ -73,14 +88,31 @@ export function FloatingCapsuleTabBar({
               activeOpacity={0.74}
               style={[
                 minimumTouchTarget,
-                [
-                  styles.item,
-                  focused ? styles.itemActive : styles.itemInactive,
-                ],
+                styles.item,
+                focused
+                  ? styles.itemActive
+                  : [
+                      styles.itemInactive,
+                      { width: diameter, height: diameter },
+                    ],
               ]}
             >
-              <AppIcon name={item.icon} size={22} color={focused ? nwcColors.primaryInk : nwcColors.muted} />
-              <Text style={[styles.activeLabel, !focused && { color: nwcColors.muted }]}>{item.label}</Text>
+              {(!focused || showIcon) && (
+                <AppIcon
+                  name={item.icon}
+                  size={23}
+                  color={focused ? nwcColors.primaryInk : nwcColors.foreground}
+                />
+              )}
+              {focused && showLabel && (
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  style={styles.activeLabel}
+                >
+                  {item.label}
+                </Text>
+              )}
             </TouchableOpacity>
           );
         })}
@@ -99,53 +131,43 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       alignItems: "center",
     },
     dock: {
-      width: "auto",
-      alignSelf: "stretch",
       minHeight: floatingNavigationDockHeight,
-      marginHorizontal: 20,
-      padding: 5,
-      gap: 3,
+      padding: 7,
       flexDirection: "row",
       alignItems: "center",
-      borderRadius: 16,
+      borderRadius: 37,
       backgroundColor: nwcColors.surfaceElevated,
       borderWidth: 1,
       borderColor: nwcColors.border,
       shadowColor: nwcColors.tint001624,
-      shadowOffset: { width: 0, height: 12 },
-      shadowOpacity: 0.04,
-      shadowRadius: 8,
-      elevation: 2,
+      shadowOffset: { width: 0, height: 6 },
+      shadowOpacity: 0.15,
+      shadowRadius: 14,
+      elevation: 8,
     },
     item: {
-      minHeight: 58,
-      borderRadius: 10,
+      borderRadius: 29,
       alignItems: "center",
       justifyContent: "center",
-      flexDirection: "column",
-      gap: 3,
+      flexDirection: "row",
+      gap: 6,
     },
     itemActive: {
       flex: 1,
-      minWidth: 0,
+      height: 58,
       backgroundColor: nwcColors.primary,
       paddingHorizontal: 6,
     },
     itemInactive: {
-      flex: 1,
-      borderRadius: 10,
-      width: "auto",
-      borderWidth: 0,
+      borderWidth: 1,
       borderColor: nwcColors.border,
-      backgroundColor: nwcColors.surfaceElevated,
+      backgroundColor: nwcColors.surfaceRaised,
     },
     activeLabel: {
-      letterSpacing: 0.1,
       flexShrink: 1,
-      textAlign: "center",
       color: nwcColors.primaryInk,
-      fontSize: 10,
-      lineHeight: 15,
-      fontFamily: "Poppins_600SemiBold",
+      fontSize: 14,
+      lineHeight: 20,
+      fontFamily: "Poppins_800ExtraBold",
     },
   });

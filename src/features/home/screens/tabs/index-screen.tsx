@@ -1,3 +1,4 @@
+import { statusPresentation } from "@/src/features/tracking/shipment-status-presentation";
 import { DeliveryMessages } from "../../components/delivery-messages";
 import { useIsFocused } from "@react-navigation/native";
 import { ReceiptActions } from "../../components/receipt-actions";
@@ -13,6 +14,7 @@ import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { ListSkeleton } from "@/src/shared/ui/skeleton";
 import {
   ScrollView,
+  useWindowDimensions,
   RefreshControl,
   StyleSheet,
   Text,
@@ -41,9 +43,11 @@ export default function HomeScreen() {
   const nwcColors = useNwcColors();
   const styles = createThemedStyles_styles(nwcColors);
 
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = width < 350 || fontScale > 1.18;
   const focused = useIsFocused();
   const { customer } = useCustomerAuth();
-  const startBooking=useStartBooking();
+  const startBooking = useStartBooking();
   const shipmentState = useCustomerShipments();
   const profile = useCustomerQuery(customerQueries.profile);
   const alerts = useCustomerQuery(customerQueries.notifications);
@@ -160,6 +164,153 @@ export default function HomeScreen() {
               </TouchableOpacity>
             </Card>
           ) : null}
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Start a new cargo booking"
+            accessibilityHint="Choose a delivery service and add your route"
+            onPress={() => router.push("/send" as Href)}
+            activeOpacity={0.78}
+            style={styles.sendCard}
+          >
+            <View style={styles.sendIcon}>
+              <AppIcon
+                name="arrow-top-right"
+                size={22}
+                color={nwcColors.primaryInk}
+              />
+            </View>
+            <View style={styles.sendCopy}>
+              <Text style={styles.sendTitle}>Send cargo</Text>
+              <Text style={styles.sendDetail}>
+                Choose a service and set your route.
+              </Text>
+            </View>
+            <View style={styles.sendArrow}>
+              <AppIcon name="arrow-right" size={20} color={nwcColors.white} />
+            </View>
+          </TouchableOpacity>
+          {activeShipment ? (
+            <View style={styles.activeSection}>
+              <View style={styles.sectionHeader}>
+                <View style={styles.headingCopy}>
+                  <Text style={styles.sectionEyebrow}>
+                    {activeShipment.statusLabel ||
+                      statusPresentation[activeShipment.status].label}
+                  </Text>
+                  <Text style={styles.sectionTitle}>Track your shipment</Text>
+                </View>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="View active shipment"
+                  onPress={() =>
+                    router.push(shipmentDestination(activeShipment) as Href)
+                  }
+                  style={[styles.sectionAction, minimumTouchTarget]}
+                >
+                  <Text style={styles.sectionActionText}>Open</Text>
+                  <AppIcon
+                    name="chevron-right"
+                    size={18}
+                    color={nwcColors.info}
+                  />
+                </TouchableOpacity>
+              </View>
+              <DeliverySnapshot
+                shipment={activeShipment}
+                onPress={() =>
+                  router.push(shipmentDestination(activeShipment) as Href)
+                }
+              />
+            </View>
+          ) : null}
+          <View style={styles.servicesSection}>
+            <View style={styles.sectionHeader}>
+              <View style={styles.headingCopy}>
+                <Text style={styles.sectionEyebrow}>Book a service</Text>
+                <Text style={styles.sectionTitle}>Where are you sending?</Text>
+              </View>
+            </View>
+            <View style={[styles.serviceRow, stacked && styles.stacked]}>
+              <HomeServiceTile
+                stacked={stacked}
+                title="International Imports"
+                subtitle="From any country"
+                icon="ferry"
+                image={require("@/assets/images/services/cargo-parcel-transparent.png")}
+                variant="compact"
+                onPress={() => void startBooking("import")}
+              />
+              <HomeServiceTile
+                stacked={stacked}
+                title="City-to-City"
+                subtitle="Between cities"
+                icon="truck-outline"
+                image={require("@/assets/images/services/new-world-truck.png")}
+                variant="compact"
+                onPress={() => void startBooking("intercity")}
+              />
+            </View>
+            <View style={[styles.serviceRow, stacked && styles.stacked]}>
+              <HomeServiceTile
+                stacked={stacked}
+                title="Local Delivery"
+                subtitle="Within your city"
+                capacity="< 100 kg"
+                icon="moped-outline"
+                image={require("@/assets/images/services/new-world-scooter.png")}
+                variant="wide"
+                onPress={() => void startBooking("local")}
+              />
+              <HomeServiceTile
+                stacked={stacked}
+                title="Custom Request"
+                icon="arrow-top-right"
+                variant="custom"
+                onPress={() => void startBooking("custom")}
+              />
+            </View>
+          </View>
+          <View style={styles.ordersSection}>
+            <View style={styles.sectionHeader}>
+              <View style={styles.headingCopy}>
+                <Text style={styles.sectionEyebrow}>Recent</Text>
+                <Text style={styles.sectionTitle}>Your shipments</Text>
+              </View>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="View all shipments"
+                onPress={() => router.push("/shipments" as Href)}
+                style={[styles.sectionAction, minimumTouchTarget]}
+              >
+                <Text style={styles.sectionActionText}>View all</Text>
+                <AppIcon
+                  name="chevron-right"
+                  size={18}
+                  color={nwcColors.info}
+                />
+              </TouchableOpacity>
+            </View>
+            {orders.length ? (
+              <View style={styles.ordersList}>
+                {orders.map((shipment) => (
+                  <MyOrderRow
+                    key={shipment.id}
+                    shipment={shipment}
+                    onPress={() =>
+                      router.push(shipmentDestination(shipment) as Href)
+                    }
+                  />
+                ))}
+              </View>
+            ) : (
+              <HomeStateCard
+                status={shipmentState.status}
+                message={shipmentState.errorMessage}
+                onRetry={shipmentState.refresh}
+                compact
+              />
+            )}
+          </View>
           {totals || summary.recent > 0 ? (
             <Card style={styles.overview}>
               <Text style={styles.sectionEyebrow}>
@@ -200,115 +351,15 @@ export default function HomeScreen() {
             </Card>
           ) : null}
           {totals && customer && !offline && !dashboard.isError ? (
-            <ReceiptActions key={customer.id} account={String(customer.id)} items={totals.receipts} />
+            <ReceiptActions
+              key={customer.id}
+              account={String(customer.id)}
+              items={totals.receipts}
+            />
           ) : null}
-          {focused && totals && customer && !offline && !dashboard.isError && <DeliveryMessages key={customer.id} />}
-          {activeShipment ? (
-            <View style={styles.activeSection}>
-              <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitle}>Track your shipment</Text>
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  accessibilityLabel="View active shipment"
-                  onPress={() =>
-                    router.push(shipmentDestination(activeShipment) as Href)
-                  }
-                  style={[styles.sectionAction, minimumTouchTarget]}
-                >
-                  <Text style={styles.sectionActionText}>Open</Text>
-                  <AppIcon
-                    name="chevron-right"
-                    size={18}
-                    color={nwcColors.info}
-                  />
-                </TouchableOpacity>
-              </View>
-              <DeliverySnapshot
-                shipment={activeShipment}
-                onPress={() =>
-                  router.push(shipmentDestination(activeShipment) as Href)
-                }
-              />
-            </View>
-          ) : null}
-          <View style={styles.servicesSection}>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Where are you sending?</Text>
-            </View>
-            <View style={styles.serviceGrid}>
-              <HomeServiceTile
-                title="International Imports"
-                subtitle="From any country"
-                icon="ferry"
-                image={require("@/assets/images/services/cargo-parcel-transparent.png")}
-                variant="compact"
-                onPress={() => void startBooking("import")}
-              />
-              <HomeServiceTile
-                title="City-to-City"
-                subtitle="Between cities"
-                icon="truck-outline"
-                image={require("@/assets/images/services/new-world-truck.png")}
-                variant="compact"
-                onPress={() => void startBooking("intercity")}
-              />
-              <HomeServiceTile
-                title="Local Delivery"
-                subtitle="Within your city"
-                capacity="< 100 kg"
-                icon="moped-outline"
-                image={require("@/assets/images/services/new-world-scooter.png")}
-                variant="wide"
-                onPress={() => void startBooking("local")}
-              />
-              <HomeServiceTile
-                title="Custom Request"
-                icon="arrow-top-right"
-                variant="custom"
-                onPress={() => void startBooking("custom")}
-              />
-            </View>
-          </View>
-          <View style={styles.ordersSection}>
-            <View style={styles.sectionHeader}>
-              <View>
-                <Text style={styles.sectionTitle}>Your shipments</Text>
-              </View>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel="View all shipments"
-                onPress={() => router.push("/shipments" as Href)}
-                style={[styles.sectionAction, minimumTouchTarget]}
-              >
-                <Text style={styles.sectionActionText}>View all</Text>
-                <AppIcon
-                  name="chevron-right"
-                  size={18}
-                  color={nwcColors.info}
-                />
-              </TouchableOpacity>
-            </View>
-            {orders.length ? (
-              <View style={styles.ordersList}>
-                {orders.map((shipment) => (
-                  <MyOrderRow
-                    key={shipment.id}
-                    shipment={shipment}
-                    onPress={() =>
-                      router.push(shipmentDestination(shipment) as Href)
-                    }
-                  />
-                ))}
-              </View>
-            ) : (
-              <HomeStateCard
-                status={shipmentState.status}
-                message={shipmentState.errorMessage}
-                onRetry={shipmentState.refresh}
-                compact
-              />
-            )}
-          </View>
+          {focused && totals && customer && !offline && !dashboard.isError && (
+            <DeliveryMessages key={customer.id} />
+          )}
           <View style={styles.activeSection}>
             <Text style={styles.sectionTitle}>Booking requests</Text>
             <Card style={styles.overview}>
@@ -475,7 +526,46 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     metrics: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
     metric: { flex: 1, minWidth: 78 },
     activeSection: { gap: 10 },
-    servicesSection: { gap: 6 },
+    servicesSection: { gap: 10 },
+    headingCopy: { flex: 1 },
+    sendCard: {
+      minHeight: 96,
+      borderRadius: 25,
+      padding: 14,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 11,
+      backgroundColor: nwcColors.brandNavy,
+    },
+    sendIcon: {
+      width: 45,
+      height: 45,
+      borderRadius: 16,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: nwcColors.primary,
+    },
+    sendCopy: { flex: 1, gap: 2 },
+    sendTitle: {
+      color: nwcColors.white,
+      fontSize: 18,
+      lineHeight: 24,
+      fontFamily: "Poppins_800ExtraBold",
+    },
+    sendDetail: {
+      color: nwcColors.tintC9D7E1,
+      fontSize: 12,
+      lineHeight: 17,
+      fontFamily: "Poppins_500Medium",
+    },
+    sendArrow: {
+      width: 38,
+      height: 38,
+      borderRadius: 14,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: nwcColors.tint2B4A60,
+    },
     sectionHeader: {
       minHeight: 44,
       flexDirection: "row",
@@ -487,16 +577,16 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       color: nwcColors.info,
       fontSize: 10,
       lineHeight: 14,
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: "Poppins_800ExtraBold",
       letterSpacing: 0.7,
       textTransform: "uppercase",
     },
     sectionTitle: {
       color: nwcColors.foreground,
-      fontSize: 22,
-      lineHeight: 30,
-      fontFamily: "Poppins_600SemiBold",
-      letterSpacing: -0.6,
+      fontSize: 20,
+      lineHeight: 26,
+      fontFamily: "Poppins_800ExtraBold",
+      letterSpacing: -0.25,
     },
     sectionAction: {
       minHeight: 44,
@@ -506,17 +596,13 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       gap: 2,
     },
     sectionActionText: {
-      color: nwcColors.foreground,
+      color: nwcColors.info,
       fontSize: 12,
       lineHeight: 15,
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: "Poppins_800ExtraBold",
     },
-    serviceGrid: {
-      flexDirection: "column",
-      flexWrap: "wrap",
-      gap: 0,
-      justifyContent: "space-between",
-    },
+    serviceRow: { flexDirection: "row", gap: 10 },
+    stacked: { flexDirection: "column" },
     ordersSection: { gap: 8 },
     ordersList: { gap: 0, borderTopWidth: 1, borderTopColor: nwcColors.border },
     stateCard: {

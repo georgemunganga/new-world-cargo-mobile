@@ -2,7 +2,14 @@ import { NwcWordmark } from "@/src/shared/ui/nwc-wordmark";
 import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { useCustomerNotifications } from "@/src/features/notifications/hooks/use-customer-notifications";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import {
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  useWindowDimensions,
+} from "react-native";
+import { IconButton } from "@/src/shared/ui/nwc-ui";
 import { AppIcon } from "@/src/shared/ui/app-icon";
 
 export function CustomerHomeHeader({
@@ -21,149 +28,61 @@ export function CustomerHomeHeader({
 
   const { notifications } = useCustomerNotifications();
   const firstName = customerName?.trim().split(/\s+/)[0] || "there";
+  const { width } = useWindowDimensions();
   return (
     <View style={styles.header}>
-      <View style={styles.topRow}>
-        <View style={styles.brand}>
-          <NwcWordmark style={styles.wordmark} />
-        </View>
-        <View style={styles.actions}>
-          <HeaderNotification
-            badge={notifications.some((item) => item.unread)}
-            onPress={onNotifications}
-          />
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel="Open Account"
-            accessibilityHint="Open your account and delivery preferences"
-            onPress={onAccount}
-            activeOpacity={0.74}
-            style={[styles.avatar, minimumTouchTarget]}
-          >
-            <Text style={styles.avatarText}>
-              {firstName.slice(0, 1).toUpperCase()}
-            </Text>
-          </TouchableOpacity>
-        </View>
+      <View style={styles.brand}>
+        {width >= 375 && (
+          <View style={styles.mark}>
+            <AppIcon
+              name="arrow-top-right"
+              size={19}
+              color={nwcColors.primaryInk}
+            />
+          </View>
+        )}
+        <NwcWordmark style={styles.wordmark} />
       </View>
-      <View style={styles.greeting}>
-        <Text style={styles.eyebrow}>YOUR CARGO DESK</Text>
-        <Text accessibilityRole="header" style={styles.title}>
-          Hello, {firstName}.
-        </Text>
-        <Text style={styles.subtitle}>Let’s get it moving.</Text>
-      </View>
-      <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel="Track a shipment"
-        onPress={onTracking}
-        style={[styles.trackAction, minimumTouchTarget]}
-      >
-        <AppIcon name="barcode-scan" size={22} color={nwcColors.primaryInk} />
-        <Text style={styles.trackLabel}>Track a shipment</Text>
-        <AppIcon
-          name="arrow-top-right"
-          size={22}
-          color={nwcColors.primaryInk}
+      <View style={styles.actions}>
+        <IconButton
+          label="Track a shipment"
+          icon="package-variant-closed"
+          onPress={onTracking}
         />
-      </TouchableOpacity>
+        <IconButton
+          label="Open notifications"
+          icon="bell-outline"
+          badge={notifications.some((item) => item.unread)}
+          onPress={onNotifications}
+        />
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Open Account"
+          accessibilityHint="Open your account and delivery preferences"
+          onPress={onAccount}
+          activeOpacity={0.74}
+          style={[styles.avatar, minimumTouchTarget]}
+        >
+          <Text style={styles.avatarText}>
+            {firstName.slice(0, 1).toUpperCase()}
+          </Text>
+        </TouchableOpacity>
+      </View>
     </View>
-  );
-}
-
-function HeaderNotification({
-  badge,
-  onPress,
-}: {
-  badge: boolean;
-  onPress: () => void;
-}) {
-  const colors = useNwcColors();
-  return (
-    <TouchableOpacity
-      accessibilityRole="button"
-      accessibilityLabel="Open notifications"
-      onPress={onPress}
-      style={[
-        { alignItems: "center", justifyContent: "center" },
-        minimumTouchTarget,
-      ]}
-    >
-      <AppIcon name="bell-outline" size={23} color={colors.white} />
-      {badge ? (
-        <View
-          style={{
-            position: "absolute",
-            right: 9,
-            top: 8,
-            height: 7,
-            width: 7,
-            borderRadius: 4,
-            backgroundColor: colors.primary,
-          }}
-        />
-      ) : null}
-    </TouchableOpacity>
   );
 }
 
 const createThemedStyles_styles = (nwcColors: NwcPalette) =>
   StyleSheet.create({
-    topRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-    },
-    greeting: { gap: 2 },
-    eyebrow: {
-      color: nwcColors.primary,
-      fontSize: 10,
-      lineHeight: 16,
-      fontFamily: "Poppins_600SemiBold",
-      letterSpacing: 1.8,
-    },
-    title: {
-      fontSize: 38,
-      lineHeight: 48,
-      letterSpacing: -1.3,
-      fontFamily: "Poppins_600SemiBold",
-      color: nwcColors.white,
-    },
-    subtitle: {
-      fontSize: 16,
-      lineHeight: 24,
-      fontFamily: "Poppins_500Medium",
-      color: nwcColors.tintC9D7E1,
-    },
-    trackAction: {
-      backgroundColor: nwcColors.primary,
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 12,
-      paddingHorizontal: 16,
-      paddingVertical: 14,
-      borderRadius: buttonRadius,
-    },
-    trackLabel: {
-      flex: 1,
-      fontSize: 15,
-      lineHeight: 22,
-      fontFamily: "Poppins_600SemiBold",
-      color: nwcColors.primaryInk,
-    },
     header: {
-      marginHorizontal: -20,
-      borderBottomRightRadius: 44,
-      paddingTop: 22,
-      paddingBottom: 24,
-      minHeight: 260,
-      borderRadius: 0,
-      paddingHorizontal: 24,
+      minHeight: 66,
+      borderRadius: 24,
+      paddingHorizontal: 12,
       backgroundColor: nwcColors.brandNavy,
-      flexDirection: "column",
-      alignItems: "stretch",
+      flexDirection: "row",
+      alignItems: "center",
       justifyContent: "space-between",
-      gap: 24,
+      gap: 10,
     },
     brand: {
       flex: 1,
@@ -172,22 +91,33 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       alignItems: "center",
       gap: 9,
     },
-    wordmark: { width: 116, height: 46.4, tintColor: nwcColors.primary },
-    actions: { flexDirection: "row", alignItems: "center", gap: 6 },
-    avatar: {
-      width: 38,
-      height: 38,
-      borderRadius: 8,
+    mark: {
+      height: 39,
+      width: 39,
+      borderRadius: 14,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: nwcColors.primary,
-      borderWidth: 0,
+    },
+    wordmark: {
+      width: 116,
+      height: 46.4,
+      flexShrink: 1,
+      tintColor: nwcColors.primary,
+    },
+    actions: { flexDirection: "row", alignItems: "center", gap: 6 },
+    avatar: {
+      borderRadius: buttonRadius,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: nwcColors.surfaceElevated,
+      borderWidth: 2,
       borderColor: nwcColors.primary,
     },
     avatarText: {
-      color: nwcColors.primaryInk,
+      color: nwcColors.foreground,
       fontSize: 13,
       lineHeight: 18,
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: "Poppins_800ExtraBold",
     },
   });
