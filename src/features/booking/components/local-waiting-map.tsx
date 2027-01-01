@@ -65,12 +65,14 @@ export function LocalWaitingMap({
   );
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <LocalDeliveryMapBackdrop
-        pickup={draft.pickup}
-        destination={draft.destination}
-        routeReady={!!draft.pickup && !!draft.destination}
-        bottomInset={mapInset}
-      />
+      <View style={{ flex: 1, marginTop: insets.top }}>
+        <LocalDeliveryMapBackdrop
+          pickup={draft.pickup}
+          destination={draft.destination}
+          routeReady={!!draft.pickup && !!draft.destination}
+          bottomInset={mapInset}
+        />
+      </View>
       <View style={{ position: "absolute", top: insets.top + 10, left: 16 }}>
         <IconButton label="Back to home" icon="arrow-left" onPress={onHome} />
       </View>
@@ -99,7 +101,7 @@ export function LocalWaitingMap({
             borderTopLeftRadius: 28,
             borderTopRightRadius: 28,
             overflow: "hidden",
-            paddingBottom: Math.max(12, insets.bottom),
+            paddingBottom: hidden ? 0 : Math.max(12, insets.bottom),
           },
           sheetStyle,
         ]}
@@ -216,7 +218,30 @@ export function LocalWaitingMap({
               </View>
             ))}
           </View>
-          {children}
+          {full ? (
+            children
+          ) : (
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={() => setSnap("full")}
+              style={{
+                borderRadius: 24,
+                backgroundColor: colors.surfaceRaised,
+                minHeight: 48,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Text
+                style={{
+                  color: colors.foreground,
+                  fontFamily: "Poppins_600SemiBold",
+                }}
+              >
+                View tracking details
+              </Text>
+            </TouchableOpacity>
+          )}
         </ScrollView>
         <View style={{ paddingHorizontal: 18, paddingTop: 8 }}>
           <PrimaryButton
