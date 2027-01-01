@@ -75,15 +75,11 @@ export function DeliverySnapshot({
 const createThemedStyles_styles = (nwcColors: NwcPalette) =>
   StyleSheet.create({
     card: {
-      borderWidth: 1,
-      borderColor: nwcColors.border,
       borderRadius: 26,
       overflow: "hidden",
-      backgroundColor: nwcColors.surfaceRaised,
+      backgroundColor: nwcColors.surface,
     },
     overlay: {
-      borderWidth: 1,
-      borderColor: nwcColors.border,
       margin: 10,
       marginTop: 0,
       minHeight: 54,

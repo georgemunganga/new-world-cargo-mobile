@@ -10,7 +10,7 @@ import { useCurrentOrders } from "@/src/features/booking/hooks/use-current-order
 import { currentOrderPreview } from "../../current-order-preview";
 import { localStopLabel } from "@/src/features/booking/local-stop-label";
 import { customerDashboardQuery } from "@/src/infrastructure/laravel/customer-dashboard";
-import { recentShipments, accessDenied } from "../../recent-shipments";
+import { accessDenied } from "../../recent-shipments";
 import { customerQueries } from "@/src/features/data/customer-queries";
 import { useCustomerQuery } from "@/src/features/data/use-customer-query";
 import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
@@ -32,9 +32,7 @@ import { HomeServiceTile } from "@/src/features/home/components/home-service-til
 import { useCustomerContentInsets } from "@/src/shared/ui/layout/customer-screen-layout";
 import { AppIcon } from "@/src/shared/ui/app-icon";
 import { Card, Screen } from "@/src/shared/ui/nwc-ui";
-import { toUiShipments } from "@/src/features/tracking/shipment-ui-mapper";
 
-import { useCustomerShipments } from "@/src/features/tracking/hooks/use-customer-shipments";
 import { useStartBooking } from "@/src/features/booking/hooks/use-start-booking";
 import { useCustomerAuth } from "@/src/features/auth/state/customer-auth";
 
@@ -47,7 +45,6 @@ export default function HomeScreen() {
   const focused = useIsFocused();
   const { customer } = useCustomerAuth();
   const startBooking = useStartBooking();
-  const shipmentState = useCustomerShipments();
   const profile = useCustomerQuery(customerQueries.profile);
   const alerts = useCustomerQuery(customerQueries.notifications);
   const invoices = useCustomerQuery(customerQueries.invoices);
@@ -66,14 +63,7 @@ export default function HomeScreen() {
     refetchInterval: focused ? 15000 : false,
   });
   const totals = dashboard.data;
-  const queries = [
-    profile,
-    alerts,
-    shipmentState,
-    invoices,
-    bookings,
-    dashboard,
-  ];
+  const queries = [profile, alerts, invoices, bookings, dashboard];
   const offline = queries.some((q) => q.fetchStatus === "paused");
   const refreshing = queries.some((q) => q.isRefetching);
   const unavailable = queries.some((q) => q.isError);
@@ -128,7 +118,6 @@ export default function HomeScreen() {
       </Screen>
     );
   }
-  const shipments = toUiShipments(shipmentState.shipments);
   const resolving =
     bookings.status === "loading" ||
     (!!single?.id.startsWith("booking-") && detail.status === "loading");
@@ -138,7 +127,6 @@ export default function HomeScreen() {
     ? toUiShipment(detail.shipment ?? single)
     : undefined;
   const activeStage = activeShipment && currentStage(stages, activeShipment.id);
-  const summary = recentShipments(shipments);
   const open = (order: NonNullable<typeof single>) =>
     router.push(
       ((order.service === "local" || !order.id.startsWith("booking-")
@@ -254,8 +242,6 @@ export default function HomeScreen() {
               </Text>
               <View
                 style={{
-                  borderWidth: 1,
-                  borderColor: nwcColors.border,
                   borderRadius: 24,
                   overflow: "hidden",
                   backgroundColor: nwcColors.surface,
@@ -281,7 +267,7 @@ export default function HomeScreen() {
                         gap: 12,
                         paddingHorizontal: 16,
                         paddingVertical: 14,
-                        borderTopWidth: index ? 1 : 0,
+                        borderTopWidth: index ? StyleSheet.hairlineWidth : 0,
                         borderColor: nwcColors.border,
                       }}
                     >
@@ -290,7 +276,7 @@ export default function HomeScreen() {
                           width: 36,
                           height: 36,
                           borderRadius: 18,
-                          backgroundColor: nwcColors.surfaceRaised,
+                          backgroundColor: nwcColors.primary,
                           alignItems: "center",
                           justifyContent: "center",
                         }}
@@ -302,7 +288,7 @@ export default function HomeScreen() {
                               : "truck"
                           }
                           size={19}
-                          color={nwcColors.foreground}
+                          color={nwcColors.brandNavy}
                         />
                       </View>
                       <View style={{ flex: 1, gap: 3 }}>
@@ -404,45 +390,6 @@ export default function HomeScreen() {
               />
             </View>
           </View>
-          {totals || summary.recent > 0 ? (
-            <Card style={styles.overview}>
-              <Text style={styles.sectionEyebrow}>
-                {totals ? "Shipment totals" : "Recent shipments"}
-              </Text>
-              <View style={styles.metrics}>
-                {(totals
-                  ? [
-                      ["All", totals.shipments],
-                      ["Awaiting receipt", totals.awaiting],
-                      ["Delivered", totals.delivered],
-                    ]
-                  : [
-                      ["Recent", summary.recent],
-                      ["Active", summary.active],
-                      ["Delivered", summary.delivered],
-                    ]
-                ).map(([label, value]) => (
-                  <View
-                    key={label}
-                    accessible
-                    accessibilityLabel={label + ", " + value}
-                    style={styles.metric}
-                  >
-                    <Text style={styles.sectionTitle}>{value}</Text>
-                    <Text style={styles.stateDetail}>{label}</Text>
-                  </View>
-                ))}
-              </View>
-              <Text style={styles.stateDetail}>
-                Updated{" "}
-                {new Date(
-                  totals
-                    ? dashboard.dataUpdatedAt
-                    : shipmentState.dataUpdatedAt,
-                ).toLocaleString()}
-              </Text>
-            </Card>
-          ) : null}
           {totals && customer && !offline && !dashboard.isError ? (
             <ReceiptActions
               key={customer.id}
@@ -453,23 +400,29 @@ export default function HomeScreen() {
           {focused && totals && customer && !offline && !dashboard.isError && (
             <DeliveryMessages key={customer.id} />
           )}
-          <Card style={styles.overview}>
+          <View style={{ gap: 12 }}>
             <TouchableOpacity
               accessibilityRole="button"
               onPress={() => router.push("/bills" as Href)}
-              style={[styles.sectionHeader, minimumTouchTarget]}
+              style={styles.actionCard}
             >
-              <View style={{ flex: 1 }}>
-                <Text style={styles.sectionActionText}>
-                  Outstanding payments
-                </Text>
+              <AppIcon
+                name="wallet-outline"
+                size={23}
+                color={nwcColors.foreground}
+              />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={styles.actionTitle}>Outstanding payments</Text>
                 <Text style={styles.stateDetail}>
                   {totals
                     ? totals.unpaidInvoices
-                      ? totals.unpaidInvoices + " unpaid invoices"
+                      ? totals.unpaidInvoices +
+                        (totals.unpaidInvoices === 1
+                          ? " unpaid invoice"
+                          : " unpaid invoices")
                       : "No unpaid invoices"
                     : invoices.status === "loading"
-                      ? "Checking invoices…"
+                      ? "Checking invoices..."
                       : invoices.isError
                         ? "Invoice summary unavailable"
                         : unpaid.length
@@ -478,17 +431,20 @@ export default function HomeScreen() {
                           : "No unpaid invoices in recent activity"}
                 </Text>
               </View>
-              <AppIcon name="chevron-right" size={18} color={nwcColors.info} />
+              <AppIcon name="chevron-right" size={19} color={nwcColors.muted} />
             </TouchableOpacity>
             <TouchableOpacity
               accessibilityRole="button"
               onPress={() => router.push("/support" as Href)}
-              style={[styles.sectionHeader, minimumTouchTarget]}
+              style={styles.actionCard}
             >
-              <Text style={styles.sectionActionText}>Contact support</Text>
-              <AppIcon name="chevron-right" size={18} color={nwcColors.info} />
+              <AppIcon name="headset" size={23} color={nwcColors.foreground} />
+              <Text style={[styles.actionTitle, { flex: 1 }]}>
+                Contact support
+              </Text>
+              <AppIcon name="chevron-right" size={19} color={nwcColors.muted} />
             </TouchableOpacity>
-          </Card>
+          </View>
         </ScrollView>
       </View>
     </Screen>
@@ -497,12 +453,31 @@ export default function HomeScreen() {
 
 const createThemedStyles_styles = (nwcColors: NwcPalette) =>
   StyleSheet.create({
-    page: { flex: 1, backgroundColor: nwcColors.background },
-    content: { gap: 24 },
+    page: {
+      flex: 1,
+      backgroundColor:
+        nwcColors.surface === nwcColors.white
+          ? nwcColors.surfaceRaised
+          : nwcColors.background,
+    },
+    actionCard: {
+      backgroundColor: nwcColors.surface,
+      borderRadius: 23,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 14,
+      paddingHorizontal: 18,
+      paddingVertical: 16,
+      minHeight: 64,
+    },
+    actionTitle: {
+      fontFamily: "Poppins_600SemiBold",
+      fontSize: 15,
+      color: nwcColors.foreground,
+    },
+    content: { gap: 20 },
     overview: { gap: 10 },
     notice: { gap: 4, alignItems: "flex-start" },
-    metrics: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-    metric: { flex: 1, minWidth: 78 },
     activeSection: { gap: 10 },
     servicesSection: { gap: 10 },
     headingCopy: { flex: 1 },

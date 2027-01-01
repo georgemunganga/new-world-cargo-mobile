@@ -72,7 +72,7 @@ export function HomeServiceTile({
         <AppIcon
           name="arrow-top-right"
           size={dark ? 36 : 28}
-          color={dark ? nwcColors.white : nwcColors.foreground}
+          color={dark ? nwcColors.primary : nwcColors.foreground}
           style={styles.arrow}
         />
       )}
@@ -87,13 +87,11 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       borderRadius: 24,
       padding: 14,
       backgroundColor: nwcColors.surface,
-      borderWidth: 1,
-      borderColor: nwcColors.border,
       justifyContent: "space-between",
       gap: 4,
     },
     half: { flex: 1, minHeight: 145 },
-    compact: { flex: 1, minHeight: 116, borderRadius: 20, padding: 12 },
+    compact: { flex: 1, minHeight: 116, borderRadius: 23, padding: 14 },
     compactDark: {
       flex: 1,
       minHeight: 116,

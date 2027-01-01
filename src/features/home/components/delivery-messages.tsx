@@ -1,4 +1,5 @@
-﻿import React, { useEffect, useRef, useState } from "react";
+import { hasDeliveryMessages } from "../message-availability";
+import React, { useEffect, useRef, useState } from "react";
 import {
   AppState,
   KeyboardAvoidingView,
@@ -26,6 +27,7 @@ export function DeliveryMessages({
   role?: string;
 }) {
   const { background: bg, foreground: ink, muted, border } = useNwcColors();
+  const [available, setAvailable] = useState(false);
   const [visible, show] = useState(false);
   const [id, select] = useState<number | null>(null);
   const [inbox, list] = useState<Inbox>();
@@ -49,6 +51,7 @@ export function DeliveryMessages({
     [open],
   );
   function invalidate() {
+    setAvailable(false);
     send(null);
     chat.current?.dispose();
     chat.current = null;
@@ -81,7 +84,7 @@ export function DeliveryMessages({
     );
   }
   useEffect(() => {
-    if (!visible) return;
+    let check = 0;
     const current = ++epoch.current;
     let stopped = false;
     const cancelled = () => stopped;
@@ -103,13 +106,29 @@ export function DeliveryMessages({
         id,
         (update) => {
           if (current !== epoch.current) return;
+          if (!visible) {
+            const version = ++check;
+            const active = () =>
+              !stopped && current === epoch.current && version === check;
+            void hasDeliveryMessages(update.inbox, chat.current!.list, active)
+              .then((found) => {
+                if (active()) setAvailable(found);
+              })
+              .catch(() => {
+                if (active()) setAvailable(false);
+              });
+            return;
+          }
           list(update.inbox);
           display(update.history);
           notify("");
           wait(0);
         },
         (error) => {
-          if (current === epoch.current) failure(error);
+          if (current !== epoch.current) return;
+          check++;
+          if (!visible) setAvailable(false);
+          failure(error);
         },
       );
     }
@@ -237,7 +256,7 @@ export function DeliveryMessages({
   ];
   return (
     <>
-      {button("Delivery messages", () => navigate(null))}
+      {available && button("Delivery messages", () => navigate(null))}
       {visible && (
         <Modal visible onRequestClose={back} animationType="slide">
           <SafeAreaView style={{ flex: 1, backgroundColor: bg }}>
