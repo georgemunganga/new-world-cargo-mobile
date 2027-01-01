@@ -21,6 +21,7 @@ const themeColors = {
     light: "#FFFFFF",
     dark: "#0D2635",
   },
+  homeCard: { light: "#EEEEEE", dark: "#0D2635" },
   surfaceRaised: {
     light: "#F4F7F8",
     dark: "#143345",

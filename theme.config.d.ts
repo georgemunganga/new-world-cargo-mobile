@@ -5,6 +5,7 @@ export const themeColors: {
   brandNavy: { light: string; dark: string };
   background: { light: string; dark: string };
   surface: { light: string; dark: string };
+  homeCard: { light: string; dark: string };
   surfaceRaised: { light: string; dark: string };
   foreground: { light: string; dark: string };
   muted: { light: string; dark: string };

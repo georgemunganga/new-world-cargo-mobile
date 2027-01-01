@@ -77,7 +77,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     card: {
       borderRadius: 26,
       overflow: "hidden",
-      backgroundColor: nwcColors.surface,
+      backgroundColor: nwcColors.homeCard,
     },
     overlay: {
       margin: 10,
@@ -85,7 +85,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       minHeight: 54,
       borderRadius: 14,
       padding: 10,
-      backgroundColor: nwcColors.surface,
+      backgroundColor: nwcColors.homeCard,
       flexDirection: "row",
       alignItems: "center",
       gap: 12,

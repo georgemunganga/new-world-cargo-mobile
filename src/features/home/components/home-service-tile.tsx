@@ -86,7 +86,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       overflow: "hidden",
       borderRadius: 24,
       padding: 14,
-      backgroundColor: nwcColors.surface,
+      backgroundColor: nwcColors.homeCard,
       justifyContent: "space-between",
       gap: 4,
     },

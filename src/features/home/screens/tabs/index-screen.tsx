@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useCustomerShipment } from "@/src/features/tracking/hooks/use-customer-shipment";
 import { toUiShipment } from "@/src/features/tracking/shipment-ui-mapper";
 import { currentStage } from "@/src/domain/tracking/delivery-stages";
@@ -65,10 +66,17 @@ export default function HomeScreen() {
   const totals = dashboard.data;
   const queries = [profile, alerts, invoices, bookings, dashboard];
   const offline = queries.some((q) => q.fetchStatus === "paused");
-  const refreshing = queries.some((q) => q.isRefetching);
+  // Keep background order and dashboard polls separate from pull-to-refresh.
+  const [refreshing, setRefreshing] = useState(false);
   const unavailable = queries.some((q) => q.isError);
-  const refresh = () => {
-    if (!refreshing) for (const query of queries) void query.refresh();
+  const refresh = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      await Promise.allSettled(queries.map((query) => query.refresh()));
+    } finally {
+      setRefreshing(false);
+    }
   };
   const name =
     profile.data?.id === customer?.id ? profile.data?.name : undefined;
@@ -244,7 +252,7 @@ export default function HomeScreen() {
                 style={{
                   borderRadius: 24,
                   overflow: "hidden",
-                  backgroundColor: nwcColors.surface,
+                  backgroundColor: nwcColors.homeCard,
                 }}
               >
                 {preview.rows.map((order, index) => {
@@ -457,11 +465,11 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       flex: 1,
       backgroundColor:
         nwcColors.surface === nwcColors.white
-          ? nwcColors.surfaceRaised
+          ? nwcColors.white
           : nwcColors.background,
     },
     actionCard: {
-      backgroundColor: nwcColors.surface,
+      backgroundColor: nwcColors.homeCard,
       borderRadius: 23,
       flexDirection: "row",
       alignItems: "center",
