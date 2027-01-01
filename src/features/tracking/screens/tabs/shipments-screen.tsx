@@ -1,3 +1,5 @@
+import { useCustomerQuery } from "@/src/features/data/use-customer-query";
+import { bookingReviewQuery } from "@/src/infrastructure/laravel/pending-bookings";
 import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { ListSkeleton } from "@/src/shared/ui/skeleton";
@@ -32,6 +34,7 @@ export default function ShipmentsScreen() {
   const styles = createThemedStyles_styles(nwcColors);
 
   const floatingNavigationClearance = useFloatingNavigationClearance();
+  const requests = useCustomerQuery(bookingReviewQuery);
   const customerShipments = useCustomerShipments();
   const [filter, setFilter] = useState<"all" | "active" | "delivered">("all");
   const [query, setQuery] = useState("");
@@ -53,6 +56,14 @@ export default function ShipmentsScreen() {
       }),
     [filter, query, shipments],
   );
+  const matchingRequests =
+    filter === "delivered"
+      ? []
+      : (requests.data ?? []).filter((item) =>
+          (item.reference + " " + item.packageName)
+            .toLowerCase()
+            .includes(query.trim().toLowerCase()),
+        );
   const filtered = filter !== "all" || !!query.trim();
   const resetFilters = () => {
     setFilter("all");
@@ -73,7 +84,7 @@ export default function ShipmentsScreen() {
               Shipments
             </Text>
             <Text style={styles.description}>
-              Every package, one calm view.
+              Bookings and delivery history
             </Text>
           </View>
           <View style={styles.headerActions}>
@@ -92,7 +103,10 @@ export default function ShipmentsScreen() {
         <FlatList
           keyboardShouldPersistTaps="handled"
           refreshing={customerShipments.isRefetching}
-          onRefresh={() => void customerShipments.refresh()}
+          onRefresh={() => {
+            void customerShipments.refresh();
+            void requests.refresh();
+          }}
           data={displayedShipments}
           keyExtractor={(shipment) => shipment.id}
           contentContainerStyle={[
@@ -156,6 +170,64 @@ export default function ShipmentsScreen() {
                   </TouchableOpacity>
                 ))}
               </View>
+              {matchingRequests.length > 0 && (
+                <View style={{ gap: 6 }}>
+                  <Text style={styles.listCaptionText}>Booking requests</Text>
+                  {matchingRequests.map((item) => (
+                    <TouchableOpacity
+                      key={item.bookingId}
+                      accessibilityRole="button"
+                      style={[
+                        minimumTouchTarget,
+                        {
+                          paddingVertical: 10,
+                          flexDirection: "row",
+                          alignItems: "center",
+                          gap: 10,
+                          borderBottomWidth: StyleSheet.hairlineWidth,
+                          borderColor: nwcColors.border,
+                        },
+                      ]}
+                      onPress={() =>
+                        router.push(
+                          ((item.local
+                            ? "/tracking/booking-"
+                            : "/shipments/booking-") + item.bookingId) as Href,
+                        )
+                      }
+                    >
+                      <View style={{ flex: 1 }}>
+                        <Text
+                          style={{
+                            color: nwcColors.foreground,
+                            fontFamily: "Poppins_600SemiBold",
+                          }}
+                        >
+                          {item.packageName || item.reference}
+                        </Text>
+                        <Text style={{ color: nwcColors.muted, fontSize: 12 }}>
+                          {item.reference}
+                          {item.submittedAt &&
+                          Number.isFinite(Date.parse(item.submittedAt))
+                            ? "  /  " +
+                              new Date(item.submittedAt).toLocaleDateString()
+                            : ""}
+                        </Text>
+                      </View>
+                      <AppIcon
+                        name="chevron-right"
+                        size={19}
+                        color={nwcColors.muted}
+                      />
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
+              {requests.isError && (
+                <Text style={styles.stateBannerText}>
+                  Pull down to retry loading booking requests.
+                </Text>
+              )}
               {customerShipments.status !== "loading" &&
                 customerShipments.status !== "error" && (
                   <View style={styles.listCaption}>
@@ -183,7 +255,9 @@ export default function ShipmentsScreen() {
             </View>
           }
           ListEmptyComponent={
-            customerShipments.status === "loading" ? (
+            matchingRequests.length &&
+            customerShipments.status !==
+              "error" ? null : customerShipments.status === "loading" ? (
               <ListSkeleton kind="shipment" />
             ) : (
               <View style={styles.emptyState}>

@@ -6,7 +6,15 @@ export function localStopLabel(
   review = false,
 ) {
   const name = point?.label?.trim();
-  const address = point?.detail?.trim() ?? "";
+  const parts = (point?.detail ?? "")
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const address = parts
+    .filter(
+      (part, i) => i === 0 || part.toLowerCase() !== parts[i - 1].toLowerCase(),
+    )
+    .join(", ");
   if (!name || address.toLowerCase().startsWith(name.toLowerCase()))
     return address || name || "";
   if (!review || !address) return name;

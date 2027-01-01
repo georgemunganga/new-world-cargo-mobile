@@ -81,8 +81,7 @@ export default function BookingDraftsScreen() {
           <View style={styles.lead}>
             <Text style={styles.title}>Continue a booking</Text>
             <Text style={styles.detail}>
-              Your unfinished cargo requests are kept here until you confirm or
-              delete them.
+              Resume a booking you chose to save.
             </Text>
           </View>
           <BookingRecoveryPanel />
@@ -179,8 +178,7 @@ export default function BookingDraftsScreen() {
               </View>
               <Text style={styles.emptyTitle}>No saved bookings</Text>
               <Text style={styles.emptyDetail}>
-                Start a cargo request and it will appear here if you leave
-                before confirming.
+                Choose Save as draft to keep a request for later.
               </Text>
             </Card>
           ) : null}

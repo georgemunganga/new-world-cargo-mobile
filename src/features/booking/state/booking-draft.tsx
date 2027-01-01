@@ -62,14 +62,16 @@ function BookingDraftSession({children,customerId}: PropsWithChildren<{customerI
   const {customer} = useCustomerAuth();
   const authorized = customerId !== undefined;
   const [localDraft,setLocalDraft] = useState(freshDraft);
-  const [importDraft,setImportDraft] = useState<ImportBookingDraft>(() => ({
+  const newImport = useCallback((): ImportBookingDraft => ({
     ...freshImportDraft(),
     ...(authorized && customer ? {consignee:{name:customer.name ?? "",phone:customer.phone ?? ""}} : {}),
-  }));
-  const [intercityDraft,setIntercityDraft] = useState<IntercityBookingDraft>(() => ({
+  }),[authorized,customer]);
+  const newIntercity = useCallback((): IntercityBookingDraft => ({
     ...freshIntercityDraft(),
     ...(authorized && customer ? {sender:{name:customer.name ?? "",phone:customer.phone ?? ""}} : {}),
-  }));
+  }),[authorized,customer]);
+  const [importDraft,setImportDraft] = useState(newImport);
+  const [intercityDraft,setIntercityDraft] = useState(newIntercity);
   const [customDraft,setCustomDraft] = useState(freshCustomDraft);
   const [savedDrafts,setSavedDrafts] = useState<MockBookingDraftRecord[]>([]);
   const [draftStatus,setDraftStatus] = useState<DraftStatus>("idle");
@@ -157,13 +159,13 @@ function BookingDraftSession({children,customerId}: PropsWithChildren<{customerI
     setBookingStep: step => setLocalDraft(draft => ({...draft,step})),
     resetLocalDraft: () => {delete sources.current.local;setLocalDraft(freshDraft());},
     importDraft, updateImportDraft: patch => setImportDraft(draft => ({...draft,...patch})),
-    resetImportDraft: () => {delete sources.current.import;setImportDraft(freshImportDraft());},
+    resetImportDraft: () => {delete sources.current.import;setImportDraft(newImport());},
     intercityDraft, updateIntercityDraft: patch => setIntercityDraft(draft => ({...draft,...patch})),
-    resetIntercityDraft: () => {delete sources.current.intercity;setIntercityDraft(freshIntercityDraft());},
+    resetIntercityDraft: () => {delete sources.current.intercity;setIntercityDraft(newIntercity());},
     customDraft, updateCustomDraft: patch => setCustomDraft(draft => ({...draft,...patch})),
     resetCustomDraft: () => {delete sources.current.custom;setCustomDraft(freshCustomDraft());},
     sourceFor,rememberSource,savedDrafts,draftStatus,draftError,refreshSavedDrafts,resumeSavedDraft,deleteSavedDraft,
-  }),[localDraft,importDraft,intercityDraft,customDraft,savedDrafts,draftStatus,draftError,refreshSavedDrafts,resumeSavedDraft,deleteSavedDraft,sourceFor,rememberSource]);
+  }),[newImport,newIntercity,localDraft,importDraft,intercityDraft,customDraft,savedDrafts,draftStatus,draftError,refreshSavedDrafts,resumeSavedDraft,deleteSavedDraft,sourceFor,rememberSource]);
   return <BookingDraftContext.Provider value={value}>{children}</BookingDraftContext.Provider>;
 }
 export function useBookingDraft() {

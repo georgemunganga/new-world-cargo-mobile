@@ -8,7 +8,10 @@ import { ReceiptActions } from "../../components/receipt-actions";
 import { MobileApiError } from "@/src/infrastructure/api/errors";
 import { useState } from "react";
 import { customerDashboardQuery } from "@/src/infrastructure/laravel/customer-dashboard";
-import { bookingReviewQuery } from "@/src/infrastructure/laravel/pending-bookings";
+import {
+  bookingReviewQuery,
+  requestedToday,
+} from "@/src/infrastructure/laravel/pending-bookings";
 import { recentShipments, accessDenied } from "../../recent-shipments";
 import { customerQueries } from "@/src/features/data/customer-queries";
 import { useCustomerQuery } from "@/src/features/data/use-customer-query";
@@ -60,7 +63,9 @@ export default function HomeScreen() {
     refetchInterval: focused ? 30000 : false,
   });
   const [expanded, expand] = useState(false);
-  const requests = bookings.data ?? [];
+  const requests = (bookings.data ?? []).filter((row) =>
+    requestedToday(row.submittedAt),
+  );
   const newest = requests.find((item) => item.local);
   const request = useCustomerShipment(
     newest ? "booking-" + newest.bookingId : undefined,
@@ -140,12 +145,22 @@ export default function HomeScreen() {
     );
   }
   const shipments = toUiShipments(shipmentState.shipments);
+  const resolving =
+    bookings.status === "loading" || (!!newest && request.status === "loading");
+  const stages = dashboard.isStale ? undefined : totals?.stages;
   const current = (
     latest
       ? [latest, ...shipments.filter((s) => s.id !== latest.id)]
       : shipments
-  ).filter(isActiveShipment);
-  const stages = dashboard.isStale ? undefined : totals?.stages;
+  ).filter(
+    (item) =>
+      isActiveShipment(item) &&
+      (item.service !== "local" ||
+        item.status !== "pending" ||
+        item === latest ||
+        !!currentStage(stages, item.id) ||
+        requestedToday(item.updatedAt)),
+  );
   const activeShipment =
     current.find((s) => currentStage(stages, s.id)) ??
     current.find((s) => s.service === "local") ??
@@ -215,7 +230,9 @@ export default function HomeScreen() {
               <AppIcon name="arrow-right" size={20} color={nwcColors.white} />
             </View>
           </TouchableOpacity>
-          {activeShipment ? (
+          {resolving ? (
+            <ListSkeleton count={1} />
+          ) : activeShipment ? (
             <View style={styles.activeSection}>
               <View style={styles.sectionHeader}>
                 <View style={styles.headingCopy}>
@@ -256,7 +273,7 @@ export default function HomeScreen() {
               />
             </View>
           ) : null}
-          {pending.length > 0 && (
+          {!resolving && pending.length > 0 && (
             <View style={styles.activeSection}>
               <Text style={styles.sectionTitle}>Current requests</Text>
               <Card style={styles.overview}>
@@ -348,7 +365,7 @@ export default function HomeScreen() {
               />
             </View>
           </View>
-          {!!orders.length && (
+          {!resolving && !!orders.length && (
             <View style={styles.ordersSection}>
               <View style={styles.sectionHeader}>
                 <View style={styles.headingCopy}>

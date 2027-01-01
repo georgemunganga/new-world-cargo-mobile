@@ -30,17 +30,23 @@ export function DeliverySnapshot({
     destination = point(route.destination);
   return (
     <View style={styles.card}>
-      <View pointerEvents="none"><NativeMapSurface
-        height={220}
-        origin={origin}
-        destination={destination}
-        progress={0}
-        completed={false}
-        routeMode={shipment.service === "import" ? "direct" : "road"}
-        requestCurrentLocation={false}
-        showControls={false}
-      /></View>
-      <TouchableOpacity accessible={false} style={StyleSheet.absoluteFill} onPress={onPress}/>
+      <View pointerEvents="none">
+        <NativeMapSurface
+          height={172}
+          origin={origin}
+          destination={destination}
+          progress={0}
+          completed={false}
+          routeMode={shipment.service === "import" ? "direct" : "road"}
+          requestCurrentLocation={false}
+          showControls={false}
+        />
+      </View>
+      <TouchableOpacity
+        accessible={false}
+        style={StyleSheet.absoluteFill}
+        onPress={onPress}
+      />
       <TouchableOpacity
         accessibilityRole="button"
         accessibilityLabel={"Open shipment " + shipment.reference}
@@ -78,10 +84,8 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     overlay: {
       borderWidth: 1,
       borderColor: nwcColors.border,
-      position: "absolute",
-      bottom: 12,
-      left: 12,
-      right: 12,
+      margin: 10,
+      marginTop: 0,
       minHeight: 54,
       borderRadius: 14,
       padding: 10,
