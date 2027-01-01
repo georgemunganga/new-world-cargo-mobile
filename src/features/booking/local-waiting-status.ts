@@ -27,3 +27,18 @@ export function waitingStatus(
     terminal,
   };
 }
+
+// The pickup animation is visual feedback only. Dispatch text and deadlines
+// still come exclusively from the customer dashboard.
+export function showPickupScan(
+  shipment: Pick<CustomerShipment, "status" | "statusLabel"> | null | undefined,
+  searching: boolean | undefined,
+  scheduled: boolean,
+) {
+  if (shipment && waitingStatus(shipment).terminal) return false;
+  if (searching !== undefined) return searching;
+  if (scheduled || shipment?.status !== "pending") return false;
+  return /^(pending|requested|delivery requested|awaiting review|booking requested|booking accepted)?$/i.test(
+    shipment.statusLabel?.trim() ?? "",
+  );
+}

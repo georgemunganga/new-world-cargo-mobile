@@ -1,4 +1,4 @@
-import { localRouteCamera } from "@/src/domain/navigation/local-route-camera";
+import { localRouteCamera, pickupStartZoom, pickupScanRadius } from "@/src/domain/navigation/local-route-camera";
 import Constants from "expo-constants";
 import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
@@ -186,12 +186,62 @@ function ConfiguredNativeMapSurface({
     const points=coordinates.length>1 ? [...coordinates,...routeCoordinates] : coordinates;
     return localRouteCamera(points, viewport.width, viewport.height-bottomInset);
   },[coordinates,routeCoordinates,viewport.width,viewport.height,bottomInset,international]);
-  useEffect(()=>{
-    if(!localCamera || !mapReady) return;
-    // Wait until the native view has applied the sheet padding.
-    const timer=setTimeout(()=>map.current?.animateCamera(localCamera,{duration:300}),100);
-    return ()=>clearTimeout(timer);
-  },[mapReady,localCamera,tilesReady]);
+  const scan = !!(searching && origin && !operatorPosition && !international && localCamera);
+  const [reduceMotion, setReduceMotion] = useState<boolean>();
+  const radius = useRef(180);
+  const interrupted = useRef(false);
+  const scanStarted = useRef(false);
+  const userControl = () => { if (scan) interrupted.current = true; };
+  const latestRoute = useRef(localCamera);
+  latestRoute.current = localCamera;
+  useEffect(() => {
+    if (!scan) return;
+    let active = true;
+    void AccessibilityInfo.isReduceMotionEnabled().then(value => {
+      if (active) setReduceMotion(value);
+    });
+    const listener = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduceMotion);
+    return () => {active=false; listener.remove();};
+  }, [scan]);
+  useEffect(() => {
+    interrupted.current = false;
+    scanStarted.current = false;
+  }, [scan, selectionKey, mapAttempt]);
+
+  // Use scalar coordinates so background refreshes never restart the camera.
+  const zoom = localCamera?.zoom;
+  const latitude = localCamera?.center.latitude;
+  const longitude = localCamera?.center.longitude;
+  const pickupLat = origin?.latitude;
+  const pickupLng = origin?.longitude;
+  useEffect(() => {
+    if (!mapReady || zoom == null || latitude == null || longitude == null || operatorPosition) return;
+    if (scan && (!tilesReady || reduceMotion == null)) return;
+    if (scan && interrupted.current) return;
+    if (!scan || reduceMotion || pickupLat == null || pickupLng == null) {
+      const timer = setTimeout(() => {
+        if (latestRoute.current) map.current?.animateCamera(latestRoute.current, {duration: reduceMotion ? 0 : 300});
+      },100);
+      return () => clearTimeout(timer);
+    }
+    if (scanStarted.current) return;
+    // Road geometry can arrive after the map. Let the native camera interpolate
+    // once, using the most recent bounds after the initial pickup hold.
+    const start = setTimeout(() => {
+      if (interrupted.current || !map.current) return;
+      map.current.setCamera({center:{latitude:pickupLat, longitude:pickupLng},zoom:pickupStartZoom(zoom)});
+    },80);
+    const reveal = setTimeout(() => {
+      if (interrupted.current || !latestRoute.current || !map.current) return;
+      scanStarted.current = true;
+      map.current.animateCamera(latestRoute.current, {duration:11000});
+    },850);
+    return () => {clearTimeout(start); clearTimeout(reveal);};
+  },[mapReady,tilesReady,scan,reduceMotion,latitude,longitude,zoom,pickupLat,pickupLng,selectionKey,mapAttempt,!!operatorPosition]);
+  const updateRadius = (r:Region) => {
+    if (scan && pickupLat != null && r.longitudeDelta > 0)
+      radius.current = pickupScanRadius(pickupLat,r.longitudeDelta,viewport.width);
+  };
 
   useEffect(() => {
     if (
@@ -310,6 +360,7 @@ function ConfiguredNativeMapSurface({
   };
 
   const zoomBy = (factor: number) => {
+    userControl();
     map.current?.getCamera().then((camera) => {
       const nextZoom = Math.max(
         international ? worldZoom : 2,
@@ -329,6 +380,7 @@ function ConfiguredNativeMapSurface({
   };
 
   const fitMap = () => {
+    userControl();
     if(localCamera){map.current?.animateCamera(localCamera,{duration:300}); return;}
     if (international && coordinates.length < 2) {
       resetInternationalOverview();
@@ -395,8 +447,14 @@ function ConfiguredNativeMapSurface({
               resetInternationalOverview();
             else handleZoomChange();
           }}
-          onRegionChange={handleOverviewRegionChange}
+          onPanDrag={scan ? userControl : undefined}
+          onRegionChange={(region, details) => {
+            if (details?.isGesture) userControl();
+            updateRadius(region);
+            handleOverviewRegionChange(region);
+          }}
           onRegionChangeComplete={(nextRegion) => {
+            updateRadius(nextRegion);
             handleOverviewRegionChange(nextRegion);
             handleZoomChange();
           }}
@@ -435,7 +493,7 @@ function ConfiguredNativeMapSurface({
               <BrandedMapPin kind="current" />
             </Marker>
           ) : null}
-          {searching && origin ? <PickupPulse center={origin}/> : null}
+          {scan && origin && reduceMotion === false ? <PickupPulse center={origin} radius={radius}/> : null}
           {operatorPosition ? <Marker coordinate={{latitude:operatorPosition.latitude,longitude:operatorPosition.longitude}} title="Approximate service position" anchor={{x:0.5,y:0.92}} zIndex={5}><BrandedMapPin kind="vehicle"/></Marker> : null}
           {origin ? (
             <Marker
@@ -647,23 +705,24 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
   });
 
-function PickupPulse({center}:{center:{latitude:number;longitude:number}}) {
-  const [phase,setPhase]=useState(0);
-  const [reduce,setReduce]=useState(true);
+function PickupPulse({center,radius}:{center:{latitude:number;longitude:number};radius:{current:number}}) {
+  const [frame, setFrame] = useState({phase:0, metres:180});
   useEffect(()=>{
-    let active=true;
-    void AccessibilityInfo.isReduceMotionEnabled().then(value=>{if(active)setReduce(value);});
-    const listener=AccessibilityInfo.addEventListener("reduceMotionChanged",setReduce);
-    return ()=>{active=false;listener.remove();};
-  },[]);
-  useEffect(()=>{
-    if(reduce)return;
     const start=Date.now();
-    const timer=setInterval(()=>setPhase(((Date.now()-start)%2200)/2200),80);
+    const timer=setInterval(()=>setFrame({
+      phase: ((Date.now()-start)%3800)/3800,
+      metres:radius.current,
+    }),65);
     return ()=>clearInterval(timer);
-  },[reduce]);
-  const t=reduce?0.45:phase;
-  return <Circle center={center} radius={50+310*t} strokeWidth={2}
-    strokeColor={"rgba(224,148,0,"+(0.85*(1-t))+")"}
-    fillColor={"rgba(255,193,7,"+(0.28*(1-t))+")"}/>;
+  },[radius]);
+  return <>
+    {[0,0.5].map(offset=>{
+      const t=(frame.phase+offset)%1;
+      const fade = Math.min(1,t*8)*(1-t);
+      return <Circle key={offset} center={center} radius={Math.max(1,frame.metres*(0.06+0.94*t))}
+        strokeWidth={2}
+        strokeColor={"rgba(222,150,0,"+(0.9*fade)+")"}
+        fillColor={"rgba(255,193,7,"+(0.28*fade)+")"}/>;
+    })}
+  </>;
 }

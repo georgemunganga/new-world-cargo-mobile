@@ -41,3 +41,20 @@ export function localRouteCamera(
     zoom,
   };
 }
+
+// Begin at the pickup, then reveal the road and both pins. The cap keeps
+// long routes from zooming across the entire city at street-level speed.
+export function pickupStartZoom(routeZoom: number) {
+  return Math.min(17.5, Math.max(15, routeZoom + 1.8));
+}
+
+// Native circles use metres. Scale them to the visible map width as it moves.
+export function pickupScanRadius(
+  latitude: number,
+  longitudeDelta: number,
+  width: number,
+) {
+  const metresAcross =
+    Math.abs(longitudeDelta) * 111320 * Math.cos((latitude * Math.PI) / 180);
+  return Math.max(2, metresAcross * Math.min(0.39, 160 / Math.max(width, 1)));
+}

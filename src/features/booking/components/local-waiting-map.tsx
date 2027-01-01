@@ -1,3 +1,4 @@
+import Svg, { Line } from "react-native-svg";
 import { usePickupManagement } from "@/src/features/pickups/hooks/use-pickup-management";
 import { useCallback, type ReactNode } from "react";
 import {
@@ -32,7 +33,7 @@ import { useNwcColors } from "@/src/shared/ui/use-nwc-colors";
 import { useBookingDraft } from "../state/booking-draft";
 import { useLocalRouteSheet } from "../hooks/use-local-route-sheet";
 import { localStopLabel } from "../local-stop-label";
-import { waitingStatus } from "../local-waiting-status";
+import { waitingStatus, showPickupScan } from "../local-waiting-status";
 import { VehicleArt } from "./vehicle-art";
 import { pickupTimeLabel } from "@/src/domain/booking/pickup-schedule";
 
@@ -154,7 +155,12 @@ export function LocalWaitingMap({
           fill
           deliveryService="local"
           mode="route-preview"
-          searching={stage?.searching}
+          searching={
+            focused &&
+            !offline &&
+            !live.point &&
+            showPickupScan(state.shipment, stage?.searching, Boolean(schedule))
+          }
           operatorPosition={live.point}
           pickup={pickup}
           destination={destination}
@@ -276,7 +282,7 @@ export function LocalWaitingMap({
               borderTopWidth: 1,
               borderColor: colors.border,
               paddingTop: 12,
-              gap: 12,
+              gap: 0,
             }}
           >
             {[pickup, destination].map((point, i) => (
@@ -286,17 +292,50 @@ export function LocalWaitingMap({
               >
                 <View
                   style={{
-                    width: 13,
-                    height: 13,
-                    borderWidth: 2,
-                    borderColor: colors.foreground,
-                    borderRadius: i ? 3 : 7,
-                    backgroundColor: i ? colors.primary : colors.background,
+                    width: 15,
+                    alignSelf: "stretch",
+                    alignItems: "center",
+                    justifyContent: "center",
                   }}
-                />
+                >
+                  <View
+                    pointerEvents="none"
+                    style={{
+                      position: "absolute",
+                      width: 15,
+                      ...(i
+                        ? { top: 0, bottom: "50%" }
+                        : { top: "50%", bottom: 0 }),
+                    }}
+                  >
+                    <Svg width="100%" height="100%">
+                      <Line
+                        x1="50%"
+                        x2="50%"
+                        y1="0"
+                        y2="100%"
+                        stroke={colors.muted}
+                        strokeWidth={2}
+                        strokeLinecap="round"
+                        strokeDasharray="2 5"
+                      />
+                    </Svg>
+                  </View>
+                  <View
+                    style={{
+                      width: 13,
+                      height: 13,
+                      borderWidth: 2,
+                      borderColor: colors.foreground,
+                      borderRadius: i ? 3 : 7,
+                      backgroundColor: i ? colors.primary : colors.background,
+                    }}
+                  />
+                </View>
                 <Text
                   numberOfLines={full ? undefined : 1}
                   style={{
+                    paddingVertical: 6,
                     flex: 1,
                     fontFamily: "Poppins_500Medium",
                     fontSize: 15,

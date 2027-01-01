@@ -1,5 +1,9 @@
 import { expect, it } from "vitest";
-import { localRouteCamera } from "../src/domain/navigation/local-route-camera";
+import {
+  localRouteCamera,
+  pickupStartZoom,
+  pickupScanRadius,
+} from "../src/domain/navigation/local-route-camera";
 const a = { latitude: -15.4, longitude: 28.3 },
   b = { latitude: -15.46, longitude: 28.34 };
 it("frames a single pickup at street level", () => {
@@ -14,4 +18,15 @@ it("fits the road and both pins above the sheet and zooms in when hidden", () =>
   expect(
     localRouteCamera([a, b, { ...b, longitude: 28.6 }], 400, 350)!.zoom,
   ).toBeLessThan(small.zoom);
+});
+
+it("zooms outward for short and long routes and keeps the scan visible", () => {
+  for (const zoom of [9, 12, 14, 16]) {
+    expect(pickupStartZoom(zoom)).toBeGreaterThan(zoom);
+    expect(pickupStartZoom(zoom)).toBeLessThanOrEqual(17.5);
+  }
+  expect(pickupScanRadius(-15, 0.1, 360)).toBeCloseTo(
+    10 * pickupScanRadius(-15, 0.01, 360),
+  );
+  expect(pickupScanRadius(-15, 0.01, 360)).toBeGreaterThan(350);
 });
