@@ -131,7 +131,6 @@ export default function ForgotPasswordScreen() {
           autoCorrect={false}
           keyboardType="default"
           autoComplete="username"
-          autoFocus
         />
       ) : null}
       {sent ? (

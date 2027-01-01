@@ -374,7 +374,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     input: {
       minHeight: 49,
       paddingHorizontal: 12,
-      borderRadius: 8,
+      borderRadius: buttonRadius,
       borderWidth: 1,
       borderColor: nwcColors.border,
       backgroundColor: nwcColors.surfaceElevated,
@@ -402,7 +402,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       fontFamily: "Poppins_600SemiBold",
     },
     descriptionBlock: { gap: 5 },
-    multiline: { minHeight: 82, paddingTop: 12, textAlignVertical: "top" },
+    multiline: { borderRadius: 16, minHeight: 82, paddingTop: 12, textAlignVertical: "top" },
     attachment: {
       minHeight: 105,
       padding: 13,

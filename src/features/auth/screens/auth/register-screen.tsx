@@ -118,7 +118,6 @@ export default function RegisterScreen() {
     <AuthScreen
       showBack
       title="Create your account"
-      detail="Enter your details to book deliveries, track cargo, and receive secure shipment updates."
       primaryLabel="Create account"
       onPrimary={register}
       primaryDisabled={busy || !draftRestored || !valid}
@@ -132,7 +131,6 @@ export default function RegisterScreen() {
         error={registrationErrors.name}
         autoComplete="given-name"
         autoCapitalize="words"
-        autoFocus
         onChangeText={(value) => {
           setGivenName(value);
           clearRegistrationError("name");

@@ -29,7 +29,6 @@ export default function WelcomeScreen() {
         </View>
 
         <SecondaryButton
-          inverse
           label="Track a shipment"
           icon="barcode-scan"
           onPress={() => router.push("/tracking" as Href)}
@@ -49,7 +48,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
   StyleSheet.create({
     screen: {
       flex: 1,
-      backgroundColor: nwcColors.brandNavy,
+      backgroundColor: nwcColors.background,
     },
     content: {
       gap: 14,
@@ -58,37 +57,28 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       paddingTop: 32,
       paddingBottom: 28,
     },
-    header: {
-      paddingBottom: 24,
-      borderBottomWidth: 1,
-      borderBottomColor: nwcColors.tint2B4A60,
-      alignItems: "flex-start",
-    },
-    logo: {
-      width: 168,
-      height: 67.2,
-      tintColor: nwcColors.primary,
-    },
+    header: { alignItems: "center" },
+    logo: { width: 130, height: 52, tintColor: nwcColors.wordmark },
     message: {
       flex: 1,
-      minHeight: 360,
-      alignItems: "flex-start",
+      minHeight: 240,
+      alignItems: "center",
       justifyContent: "center",
-      gap: 24,
+      gap: 12,
       paddingVertical: 40,
     },
     title: {
-      color: nwcColors.white,
-      textAlign: "left",
-      fontSize: 44,
-      lineHeight: 53,
-      letterSpacing: -1.7,
+      color: nwcColors.foreground,
+      textAlign: "center",
+      fontSize: 32,
+      lineHeight: 40,
+      letterSpacing: -0.8,
       fontFamily: "Poppins_600SemiBold",
     },
     detail: {
       maxWidth: 310,
-      color: nwcColors.tintC9D7E1,
-      textAlign: "left",
+      color: nwcColors.muted,
+      textAlign: "center",
       fontSize: 15,
       lineHeight: 25,
       fontFamily: "Poppins_500Medium",

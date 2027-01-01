@@ -1,6 +1,7 @@
 export const themeColors: {
   primary: { light: string; dark: string };
   primaryInk: { light: string; dark: string };
+  wordmark: { light: string; dark: string };
   brandNavy: { light: string; dark: string };
   background: { light: string; dark: string };
   surface: { light: string; dark: string };

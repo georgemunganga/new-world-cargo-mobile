@@ -15,7 +15,9 @@ export function useAuthIdentifier(initial = "") {
     input: {
       value: identifier,
       error,
-      onBlur: validate,
+      onBlur: () => {
+        if (identifier.trim()) validate();
+      },
       onChangeText(value: string) {
         setError("");
         setIdentifier(value);

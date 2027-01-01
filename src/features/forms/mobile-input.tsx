@@ -1,3 +1,4 @@
+import { buttonRadius } from "@/src/shared/ui/touch-target";
 import {
   useNwcColors,
   defaultNwcPalette as nwcColors,
@@ -18,7 +19,7 @@ export const createThemedStyles_mobileInputStyles = (nwcColors: NwcPalette) =>
   StyleSheet.create({
     frame: {
       minHeight: 60,
-      borderRadius: 8,
+      borderRadius: buttonRadius,
       borderWidth: 1,
       borderColor: nwcColors.border,
       backgroundColor: nwcColors.surfaceRaised,
@@ -27,6 +28,7 @@ export const createThemedStyles_mobileInputStyles = (nwcColors: NwcPalette) =>
       alignItems: "center",
       gap: 10,
     },
+    multilineFrame: { borderRadius: 16 },
     text: {
       color: nwcColors.foreground,
       fontSize: 16,
@@ -45,6 +47,7 @@ export const createThemedStyles_mobileInputStyles = (nwcColors: NwcPalette) =>
       fontSize: 12,
       lineHeight: 17,
       marginTop: 5,
+      paddingHorizontal: 16,
     },
   });
 export const mobileInputStyles =
@@ -83,7 +86,8 @@ export function MobileInput({
       <View
         style={[
           mobileInputStyles.frame,
-          focused && { borderColor: nwcColors.brandNavy },
+          props.multiline && mobileInputStyles.multilineFrame,
+          focused && { borderColor: nwcColors.wordmark },
           error ? { borderColor: nwcColors.error } : null,
         ]}
       >

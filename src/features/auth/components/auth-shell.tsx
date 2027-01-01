@@ -67,7 +67,7 @@ export function AuthScreen({
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.brandHeader}>
+          <View style={styles.identity}>
             {showBack ? (
               <View style={styles.back}>
                 <IconButton
@@ -206,39 +206,31 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     content: {
       flexGrow: 1,
       paddingHorizontal: 24,
-      paddingTop: 0,
-      paddingBottom: 30,
-      gap: 28,
+      paddingTop: 28,
+      paddingBottom: 24,
+      gap: 22,
     },
-    brandHeader: {
-      backgroundColor: nwcColors.brandNavy,
-      marginHorizontal: -24,
-      paddingHorizontal: 24,
-      borderBottomRightRadius: 40,
-      minHeight: 140,
-      alignItems: "flex-start",
-      justifyContent: "center",
-    },
-    back: { position: "absolute", left: 24, top: 12 },
-    logo: { width: 160, height: 64, tintColor: nwcColors.primary, alignSelf: "flex-end", marginRight: 12 },
-    copy: { paddingTop: 8, gap: 12, alignItems: "flex-start" },
+    identity: { alignItems: "center", justifyContent: "center" },
+    back: { position: "absolute", left: 0 },
+    logo: { width: 130, height: 52, tintColor: nwcColors.wordmark },
+    copy: { gap: 6, alignItems: "center" },
     title: {
       color: nwcColors.foreground,
-      textAlign: "left",
-      fontSize: 36,
-      lineHeight: 44,
+      textAlign: "center",
+      fontSize: 27,
+      lineHeight: 35,
       fontFamily: "Poppins_600SemiBold",
-      letterSpacing: -1.3,
+      letterSpacing: -0.6,
     },
     detail: {
       color: nwcColors.muted,
-      textAlign: "left",
+      textAlign: "center",
       fontSize: 14,
       lineHeight: 23,
       fontFamily: "Poppins_500Medium",
     },
     children: { gap: 15 },
-    actions: { marginTop: "auto", gap: 14 },
+    actions: { gap: 10 },
     inputGroup: { gap: 7 },
     inputLabel: {
       color: nwcColors.foreground,

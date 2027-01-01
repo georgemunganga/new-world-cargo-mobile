@@ -48,42 +48,30 @@ export default function SignInScreen() {
   };
 
   const footer = (
-    <View style={styles.footer}>
-      <View style={styles.accountPrompt}>
-        <Text style={styles.promptText}>Don’t have an account?</Text>
-        <TouchableOpacity
-          accessibilityLabel="Sign up"
-          style={minimumTouchTarget}
-          accessibilityRole="link"
-          disabled={busy}
-          onPress={() => router.push("/auth/register" as Href)}
-        >
-          <Text style={styles.linkText}>Sign up</Text>
-        </TouchableOpacity>
-      </View>
+    <View style={styles.accountPrompt}>
+      <Text style={styles.promptText}>Don’t have an account?</Text>
       <TouchableOpacity
-        accessibilityLabel="Forgot password?"
-        style={minimumTouchTarget}
+        accessibilityLabel="Sign up"
+        style={[minimumTouchTarget, { justifyContent: "center" }]}
         accessibilityRole="link"
         disabled={busy}
-        onPress={() => router.push("/auth/forgot-password" as Href)}
+        onPress={() => router.push("/auth/register" as Href)}
       >
-        <Text style={styles.linkText}>Forgot password?</Text>
+        <Text style={styles.linkText}>Sign up</Text>
       </TouchableOpacity>
     </View>
   );
 
   return (
     <AuthScreen
-      title="Sign in to your account"
-      detail="Welcome back. Enter your details to continue managing your cargo."
+      title="Welcome back"
       primaryLabel={busy ? "Signing in…" : "Sign in"}
       onPrimary={signIn}
-      primaryDisabled={!password || busy}
+      primaryDisabled={!identifier.trim() || !password || busy}
       afterActions={
         <>
           <TouchableOpacity
-            accessibilityLabel="Track shipment directly"
+            accessibilityLabel="Track a shipment"
             accessibilityRole="link"
             style={[
               {
@@ -96,7 +84,7 @@ export default function SignInScreen() {
             disabled={busy}
             onPress={() => router.push("/tracking" as Href)}
           >
-            <Text style={styles.linkText}>Track shipment directly</Text>
+            <Text style={styles.linkText}>Track a shipment</Text>
           </TouchableOpacity>
           {footer}
         </>
@@ -104,13 +92,12 @@ export default function SignInScreen() {
     >
       <AuthTextInput
         label="Email or phone number"
-        placeholder="name@example.com or 0971234567"
+        placeholder="Email or mobile number"
         {...input}
         autoCapitalize="none"
         autoCorrect={false}
         autoComplete="username"
         keyboardType="default"
-        autoFocus
       />
       <AuthPasswordInput
         value={password}
@@ -121,27 +108,43 @@ export default function SignInScreen() {
         onSubmitEditing={signIn}
         returnKeyType="go"
       />
-      <Text style={styles.promptText}>
-        You stay signed in until you sign out or your session expires.
-      </Text>
+      <TouchableOpacity
+        accessibilityLabel="Forgot password?"
+        style={[minimumTouchTarget, styles.recovery]}
+        accessibilityRole="link"
+        disabled={busy}
+        onPress={() => router.push("/auth/forgot-password" as Href)}
+      >
+        <Text style={styles.linkText}>Forgot password?</Text>
+      </TouchableOpacity>
     </AuthScreen>
   );
 }
 
 const createThemedStyles_styles = (nwcColors: NwcPalette) =>
   StyleSheet.create({
-    footer: { alignItems: "center", gap: 12, marginTop: 2 },
-    accountPrompt: { flexDirection: "row", alignItems: "center", gap: 5 },
+    recovery: {
+      alignSelf: "flex-end",
+      justifyContent: "center",
+      marginTop: -12,
+    },
+    accountPrompt: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      flexWrap: "wrap",
+      gap: 5,
+    },
     promptText: {
-      color: nwcColors.foreground,
-      fontSize: 12,
-      lineHeight: 18,
+      color: nwcColors.muted,
+      fontSize: 14,
+      lineHeight: 21,
       fontFamily: "Poppins_600SemiBold",
     },
     linkText: {
       color: nwcColors.info,
-      fontSize: 12,
-      lineHeight: 18,
+      fontSize: 14,
+      lineHeight: 21,
       fontFamily: "Poppins_600SemiBold",
     },
   });

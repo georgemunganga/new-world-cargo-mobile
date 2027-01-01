@@ -33,15 +33,19 @@ it("bounds each wordmark instead of inheriting the PNG height on Android", () =>
     ["features/home/components/customer-home-header", "wordmark"],
   ]) {
     const source = readFileSync("src/" + file + ".tsx", "utf8");
-    const style = source.match(new RegExp(styleName + ":\\s*\\{([^}]+)\\}"))?.[1] ?? "";
+    const style =
+      source.match(new RegExp(styleName + ":\\s*\\{([^}]+)\\}"))?.[1] ?? "";
     expect(style, file).toContain("width:");
     expect(style, file).toContain("height:");
     expect(style, file).toContain("tintColor:");
   }
 });
 
-it("keeps Customer action buttons rounded without changing form fields", () => {
+it("keeps Customer action buttons rounded and single-line fields consistent", () => {
   const ui = readFileSync("src/shared/ui/nwc-ui.tsx", "utf8");
+  const fields = readFileSync("src/features/forms/mobile-input.tsx", "utf8");
+  expect(fields).toMatch(/frame:\s*\{[^}]*borderRadius: buttonRadius/);
+  expect(fields).toContain("props.multiline && mobileInputStyles.multilineFrame");
   for (const key of ["primaryButton", "secondaryButton", "iconButton"]) {
     const style = ui.match(new RegExp(key + ":\\s*\\{([^}]+)\\}"))?.[1];
     expect(style).toContain("borderRadius: buttonRadius");
@@ -50,3 +54,27 @@ it("keeps Customer action buttons rounded without changing form fields", () => {
     /buttonRadius = 999/,
   );
 });
+
+it.each([
+  "components/auth-shell",
+  "screens/auth/welcome-screen",
+  "screens/auth/permissions-screen",
+])("keeps the wordmark directly on the page in %s", (component) => {
+  const source = readFileSync(
+    "src/features/auth/" + component + ".tsx",
+    "utf8",
+  );
+  expect(source).toContain("tintColor: nwcColors.wordmark");
+  expect(source).not.toContain("backgroundColor: nwcColors.brandNavy");
+});
+
+it.each(["phone", "register", "forgot-password"])(
+  "opens %s without covering actions with the keyboard",
+  (route) => {
+    const source = readFileSync(
+      "src/features/auth/screens/auth/" + route + "-screen.tsx",
+      "utf8",
+    );
+    expect(source).not.toMatch(/\bautoFocus\b/);
+  },
+);

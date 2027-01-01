@@ -86,11 +86,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     header: {
       alignItems: "center",
     },
-    logo: {
-      width: 154,
-      height: 61.6,
-      tintColor: nwcColors.foreground,
-    },
+    logo: { width: 130, height: 52, tintColor: nwcColors.wordmark },
     message: {
       flex: 1,
       alignItems: "center",

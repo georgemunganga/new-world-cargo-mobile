@@ -370,7 +370,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       gap: 9,
       flexDirection: "row",
       alignItems: "center",
-      borderRadius: 8,
+      borderRadius: buttonRadius,
       borderWidth: 1,
       borderColor: nwcColors.border,
       backgroundColor: nwcColors.surfaceRaised,
