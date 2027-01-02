@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   waitingStatus,
   showPickupScan,
+  cancellationOption,
 } from "../src/features/booking/local-waiting-status";
 
 describe("delivery waiting", () => {
@@ -39,4 +40,19 @@ it("animates an immediate request without inventing an assignment or a search", 
   ).toBe(false);
   expect(showPickupScan({ status: "delivered" }, true, false)).toBe(false);
   expect(showPickupScan(undefined, undefined, false)).toBe(false);
+});
+
+it("keeps cancellation options visible for older booking responses without granting cancellation", () => {
+  const booking = { service: "local", status: "pending", revision: 1 } as const;
+  expect(cancellationOption(booking, false, 0)).toBe("support");
+  expect(
+    cancellationOption({ ...booking, allowedActions: ["cancel"] }, false, 0),
+  ).toBe("cancel");
+  expect(
+    cancellationOption({ ...booking, allowedActions: ["cancel"] }, true, 0),
+  ).toBe("offline");
+  expect(cancellationOption(booking, false, 1)).toBeNull();
+  expect(
+    cancellationOption({ ...booking, status: "cancelled" }, false, 0),
+  ).toBeNull();
 });

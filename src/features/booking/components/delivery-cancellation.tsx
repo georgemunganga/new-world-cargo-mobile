@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { useState } from "react";
 import {
   Modal,
@@ -33,18 +34,18 @@ const reasonsList = [
 
 export function DeliveryCancellation({
   shipment,
-  visible,
+  option,
   onDone,
   onRefresh,
 }: {
   shipment: CustomerShipment | null;
-  visible: boolean;
+  option: "cancel" | "offline" | "support" | null;
   onDone: () => void;
   onRefresh: () => void;
 }) {
   const colors = useNwcColors();
   const client = useQueryClient();
-  const [confirm, setConfirm] = useState<string>();
+  const [confirm, setConfirm] = useState<{ id: string; mode: typeof option }>();
   const insets = useSafeAreaInsets();
   const [cancelled, setCancelled] = useState<CustomerShipment>();
   const [busy, setBusy] = useState(false);
@@ -52,13 +53,14 @@ export function DeliveryCancellation({
   const [reasons, select] = useState<string[]>([]);
   const [comment, setComment] = useState("");
   const eligible =
-    visible &&
+    option === "cancel" &&
+    confirm?.mode === "cancel" &&
     shipment?.status === "pending" &&
     shipment.service === "local" &&
     shipment.revision &&
     shipment.allowedActions?.includes("cancel");
   async function cancel() {
-    if (!shipment || busy || !eligible || confirm !== shipment.id) return;
+    if (!shipment || busy || !eligible || confirm?.id !== shipment.id) return;
     setBusy(true);
     setError("");
     try {
@@ -88,7 +90,6 @@ export function DeliveryCancellation({
       onRefresh();
     } finally {
       setBusy(false);
-      setConfirm(undefined);
     }
   }
   async function finish() {
@@ -377,38 +378,58 @@ export function DeliveryCancellation({
       </Modal>
     );
   }
-  if (!eligible && !error) return null;
+  if (!option || !shipment) return null;
+  const retry = option === "offline" || !!error;
+  const direct = !!eligible && !retry;
+  const dismiss = () => {
+    if (!busy) {
+      setConfirm(undefined);
+      setError("");
+    }
+  };
+  function primaryAction() {
+    if (direct) return void cancel();
+    dismiss();
+    if (retry) onRefresh();
+    else router.push("/support" as never);
+  }
   return (
-    <View style={{ alignItems: "center", paddingVertical: 10, gap: 6 }}>
-      {!!error && (
-        <Text accessibilityRole="alert" style={{ color: colors.error }}>
-          {error}
-        </Text>
-      )}
-      {!!eligible && (
-        <TouchableOpacity
-          disabled={busy}
-          accessibilityRole="button"
-          onPress={() => setConfirm(shipment?.id)}
-          style={{ alignItems: "center", gap: 6, padding: 10 }}
+    <View style={{ alignItems: "center" }}>
+      <TouchableOpacity
+        accessibilityLabel="Cancel delivery"
+        accessibilityHint="Opens cancellation options"
+        accessibilityRole="button"
+        disabled={busy}
+        onPress={() => {
+          setError("");
+          setConfirm({ id: shipment.id, mode: option });
+        }}
+        style={{ alignItems: "center", paddingHorizontal: 4, gap: 3 }}
+      >
+        <View
+          style={{
+            width: 48,
+            height: 48,
+            borderRadius: 24,
+            backgroundColor: colors.surfaceRaised,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
         >
-          <View
-            style={{
-              backgroundColor: colors.surfaceRaised,
-              width: 48,
-              height: 48,
-              borderRadius: 24,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <AppIcon name="close" color={colors.foreground} />
-          </View>
-          <Text style={{ color: colors.foreground }}>Cancel delivery</Text>
-        </TouchableOpacity>
-      )}
+          <AppIcon name="close" size={24} color={colors.foreground} />
+        </View>
+        <Text
+          style={{
+            fontFamily: "Poppins_500Medium",
+            fontSize: 12,
+            color: colors.foreground,
+          }}
+        >
+          Cancel
+        </Text>
+      </TouchableOpacity>
       <Modal
-        visible={!!eligible && !!confirm && confirm === shipment?.id}
+        visible={confirm?.id === shipment.id}
         transparent
         statusBarTranslucent
         animationType="fade"
@@ -443,19 +464,30 @@ export function DeliveryCancellation({
                 color: colors.foreground,
               }}
             >
-              Cancel delivery?
+              {retry
+                ? "Check delivery status"
+                : direct
+                  ? "Cancel delivery?"
+                  : "Cancellation options"}
             </Text>
             <Text style={{ fontSize: 15, lineHeight: 22, color: colors.muted }}>
-              If you cancel now, you will need to book again and wait for a
-              courier.
+              {error ||
+                (retry
+                  ? "Reconnect and refresh this order before cancelling."
+                  : direct
+                    ? "If you cancel now, you will need to book again and wait for a courier."
+                    : "This order cannot be cancelled directly right now. Contact Support to request cancellation. Your order is still active.")}
             </Text>
             <View style={{ flexDirection: "row", gap: 10, marginTop: 18 }}>
-              {["Cancel order", "Keep waiting"].map((item, i) => (
+              {[
+                retry ? "Refresh" : direct ? "Cancel order" : "Contact Support",
+                "Keep waiting",
+              ].map((item, i) => (
                 <TouchableOpacity
                   key={item}
                   disabled={busy}
                   accessibilityRole="button"
-                  onPress={() => (i ? setConfirm(undefined) : void cancel())}
+                  onPress={() => (i ? dismiss() : primaryAction())}
                   style={{
                     flex: 1,
                     borderRadius: 30,

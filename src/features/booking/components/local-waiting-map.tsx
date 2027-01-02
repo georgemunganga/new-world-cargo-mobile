@@ -37,7 +37,11 @@ import { useNwcColors } from "@/src/shared/ui/use-nwc-colors";
 import { useBookingDraft } from "../state/booking-draft";
 import { useLocalRouteSheet } from "../hooks/use-local-route-sheet";
 import { localStopLabel } from "../local-stop-label";
-import { waitingStatus, showPickupScan } from "../local-waiting-status";
+import {
+  waitingStatus,
+  showPickupScan,
+  cancellationOption,
+} from "../local-waiting-status";
 import { VehicleArt } from "./vehicle-art";
 import { pickupTimeLabel } from "@/src/domain/booking/pickup-schedule";
 
@@ -428,13 +432,6 @@ export function LocalWaitingMap({
           )}
           {full && live.control}
           {full && children}
-          <DeliveryCancellation
-            key={customer?.id}
-            shipment={state.shipment}
-            visible={full && !offline && !busy && !terminal && progress === 0}
-            onDone={onHome}
-            onRefresh={refresh}
-          />
         </ScrollView>
         <View
           style={{
@@ -447,6 +444,17 @@ export function LocalWaitingMap({
             alignItems: "center",
           }}
         >
+          <DeliveryCancellation
+            key={customer?.id}
+            shipment={state.shipment}
+            option={
+              full && !busy
+                ? cancellationOption(state.shipment, offline, progress)
+                : null
+            }
+            onDone={onHome}
+            onRefresh={refresh}
+          />
           {!full && !expired && (
             <View style={{ flex: 1 }}>
               <SecondaryButton

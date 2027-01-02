@@ -42,3 +42,25 @@ export function showPickupScan(
     shipment.statusLabel?.trim() ?? "",
   );
 }
+
+// Opening the options sheet is read-only. Direct cancellation always needs
+// explicit authority from the current server response.
+export function cancellationOption(
+  shipment: Pick<
+    CustomerShipment,
+    "service" | "status" | "revision" | "allowedActions"
+  > | null,
+  offline: boolean,
+  progress: number | null,
+) {
+  if (
+    shipment?.service !== "local" ||
+    shipment.status !== "pending" ||
+    progress !== 0
+  )
+    return null;
+  if (offline) return "offline";
+  return shipment.revision && shipment.allowedActions?.includes("cancel")
+    ? "cancel"
+    : "support";
+}
