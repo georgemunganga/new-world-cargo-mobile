@@ -59,15 +59,10 @@ export default function LocalDeliveryReviewScreen() {
     !pricing.error &&
     localDraft.schedule !== "scheduled" &&
     quote?.breakdown?.courierAvailability === "unavailable";
-  const amount = pricing.loading
-    ? "Updating price..."
-    : pricing.error
-      ? "Price unavailable"
-      : !quote
-        ? "Price pending"
-        : manual
-          ? (localEstimateLabel(quote) ?? "Price pending")
-          : quote.formattedTotal;
+  const estimate = manual && quote ? localEstimateLabel(quote) : undefined;
+  const amount = !pricing.error && quote
+    ? manual ? estimate?.replace(/^Est\. /, "") : quote.formattedTotal
+    : undefined;
   const changeRoute = (stop?: "from" | "to") => {
     setBookingStep("route");
     router.push({
@@ -313,16 +308,28 @@ export default function LocalDeliveryReviewScreen() {
           </Text>
         )}
         <View style={styles.priceLine}>
-          <Text style={styles.note}>
+          <Text style={[styles.note, { flexShrink: 1 }]}>
             {manual ? "Pay when invoiced" : "Delivery price"}
           </Text>
           {pricing.loading ? (
             <SkeletonGroup label="Updating price">
-              <Skeleton style={{ height: 20, width: 100, borderRadius: 9 }} />
+              <Skeleton style={{ height: 32, width: 126, borderRadius: 9 }} />
             </SkeletonGroup>
+          ) : amount ? (
+            <View
+              accessible
+              accessibilityLabel={estimate ? "Estimated price " + amount : amount}
+              accessibilityLiveRegion="polite"
+              style={styles.priceValue}
+            >
+              {estimate && <Text style={styles.estimateLabel}>Est.</Text>}
+              <Text style={styles.amount} numberOfLines={1} adjustsFontSizeToFit>
+                {amount}
+              </Text>
+            </View>
           ) : (
-            <Text accessibilityLiveRegion="polite" style={styles.amount}>
-              {amount}
+            <Text accessibilityLiveRegion="polite" style={styles.priceStatus}>
+              {pricing.error ? "Price unavailable" : "Price pending"}
             </Text>
           )}
         </View>
@@ -428,11 +435,33 @@ const makeStyles = (c: NwcPalette) =>
       alignItems: "center",
       justifyContent: "space-between",
       gap: 10,
-      flexWrap: "wrap",
+      minHeight: 42,
+    },
+    priceValue: {
+      flexDirection: "row",
+      alignItems: "baseline",
+      justifyContent: "flex-end",
+      maxWidth: "66%",
+      gap: 6,
+    },
+    estimateLabel: {
+      fontSize: 14,
+      fontFamily: "Poppins_600SemiBold",
+      color: c.muted,
+    },
+    priceStatus: {
+      fontSize: 14,
+      textAlign: "right",
+      flexShrink: 1,
+      fontFamily: "Poppins_600SemiBold",
+      color: c.foreground,
     },
     amount: {
-      fontSize: 18,
-      fontFamily: "Poppins_700Bold",
+      flexShrink: 1,
+      textAlign: "right",
+      fontSize: 30,
+      letterSpacing: -0.7,
+      fontFamily: "Poppins_800ExtraBold",
       color: c.foreground,
     },
     note: {
