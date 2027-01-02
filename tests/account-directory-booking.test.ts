@@ -1,3 +1,4 @@
+import { recipientFields } from "../src/domain/address-book";
 import { describe, expect, it } from "vitest";
 import {
   recipientToBookingContact,
@@ -37,4 +38,21 @@ it("handles a saved place or recipient missing its detail", () => {
   >[0];
   expect(savedPlaceToAddress(place).city).toBe("");
   expect(recipientToBookingContact(place).phone).toBe("");
+});
+
+it("uses phone first from the API, keeping the full address separate", () => {
+  const entry = {
+    id: "1",
+    label: "Test",
+    detail: "0971112222 \u00b7 Plot 8 \u00b7 Kitwe",
+  };
+  expect(recipientToBookingContact(entry).phone).toBe("0971112222");
+  expect(recipientFields(entry).address).toBe("Plot 8 \u00b7 Kitwe");
+  expect(
+    recipientFields({ detail: "0971112222 \u00b7 0971112222" }).address,
+  ).toBe("");
+  expect(recipientFields({ detail: "Kitwe" }).phone).toBe("");
+  expect(
+    recipientFields({ ...entry, phone: "+447123456789", address: "London" }),
+  ).toEqual({ phone: "+447123456789", address: "London" });
 });

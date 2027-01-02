@@ -1,5 +1,8 @@
 import type { Address } from "@/src/domain/cargo";
-import type { AddressBookItem } from "@/src/domain/address-book";
+import {
+  recipientFields,
+  type AddressBookItem,
+} from "@/src/domain/address-book";
 
 export function savedPlaceToAddress(place: AddressBookItem): Address {
   const detail = place.detail?.trim() || place.area || place.label;
@@ -18,8 +21,5 @@ export function savedPlaceToAddress(place: AddressBookItem): Address {
 }
 
 export function recipientToBookingContact(recipient: AddressBookItem) {
-  const segments = (recipient.detail ?? "")
-    .split("·")
-    .map((part) => part.trim());
-  return { name: recipient.label, phone: segments[segments.length - 1] ?? "" };
+  return { name: recipient.label, phone: recipientFields(recipient).phone };
 }

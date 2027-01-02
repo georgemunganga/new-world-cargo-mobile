@@ -2,7 +2,9 @@ import { useNwcColors } from "@/src/shared/ui/use-nwc-colors";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { Text } from "@/src/shared/ui/typography";
-import { router } from "expo-router";
+import { savedPayer } from "@/src/domain/saved-payer";
+import { ListSkeleton } from "@/src/shared/ui/skeleton";
+import { router, useLocalSearchParams } from "expo-router";
 import { AppIcon } from "@/src/shared/ui/app-icon";
 import { MobileMoneyFields } from "@/src/features/billing/components/mobile-money-fields";
 import { CustomerBottomDrawer } from "@/src/shared/ui/customer-bottom-drawer";
@@ -21,6 +23,7 @@ import type { MobileMoneyDetails } from "@/src/domain/billing";
 export default function PaymentMethodsScreen() {
   const nwcColors = useNwcColors();
 
+  const { from } = useLocalSearchParams<{ from?: string }>();
   const billing = useCustomerBillingAccount();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -68,9 +71,7 @@ export default function PaymentMethodsScreen() {
             </Text>
           ) : null}
           {billing.methodsLoading ? (
-            <Text style={{ textAlign: "center", color: nwcColors.muted }}>
-              Loading payment methods…
-            </Text>
+            <ListSkeleton count={2} />
           ) : !billing.methodsError &&
             !billing.paymentMethods.some((item) => item.method === "mobile") ? (
             <View
@@ -122,7 +123,10 @@ export default function PaymentMethodsScreen() {
           {billing.paymentMethods
             .filter((item) => item.method === "mobile")
             .map((item) => (
-              <Card key={item.id}>
+              <Card
+                key={item.id}
+                style={{ gap: 12, borderRadius: 20, padding: 18 }}
+              >
                 <Text
                   style={{
                     fontFamily: "Poppins_700Bold",
@@ -132,17 +136,34 @@ export default function PaymentMethodsScreen() {
                   {item.label}
                   {item.isDefault ? " · Default" : ""}
                 </Text>
-                <Text>{item.detail}</Text>
-                <SecondaryButton
-                  label="Use this method"
-                  onPress={() => billing.selectSavedPaymentMethod(item.id)}
-                />
-                {!item.isDefault ? (
-                  <SecondaryButton
-                    label="Set as default"
-                    onPress={() => billing.setDefaultPaymentMethod(item.id)}
-                  />
-                ) : null}
+                {savedPayer(item).phone ? (
+                  <>
+                    <Text style={{ color: nwcColors.muted }}>
+                      {item.provider}
+                      {" \u2022\u2022\u2022\u2022 "}
+                      {savedPayer(item).phone.slice(-4)}
+                    </Text>
+                    {from === "payment" && (
+                      <SecondaryButton
+                        label="Use this method"
+                        onPress={() => {
+                          billing.selectSavedPaymentMethod(item.id);
+                          router.back();
+                        }}
+                      />
+                    )}
+                    {!item.isDefault && (
+                      <SecondaryButton
+                        label="Set as default"
+                        onPress={() => billing.setDefaultPaymentMethod(item.id)}
+                      />
+                    )}
+                  </>
+                ) : (
+                  <Text style={{ color: nwcColors.muted }}>
+                    Add this number again to use it at checkout.
+                  </Text>
+                )}
                 {item.method !== "wallet" ? (
                   <SecondaryButton
                     label="Remove"
@@ -152,7 +173,7 @@ export default function PaymentMethodsScreen() {
               </Card>
             ))}
           <PrimaryButton
-            label="Add mobile money"
+            label="Add number"
             icon="plus"
             onPress={() => {
               billing.clearActionError();

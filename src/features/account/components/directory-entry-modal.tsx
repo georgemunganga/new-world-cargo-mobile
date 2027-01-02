@@ -7,7 +7,11 @@ import { Text } from "@/src/shared/ui/typography";
 
 import { CustomerBottomDrawer } from "@/src/shared/ui/customer-bottom-drawer";
 import { PrimaryButton, SecondaryButton } from "@/src/shared/ui/nwc-ui";
-import type { AddressBookItem } from "@/src/domain/address-book";
+import { bookingPhone } from "@/src/domain/auth/auth-flow";
+import {
+  recipientFields,
+  type AddressBookItem,
+} from "@/src/domain/address-book";
 
 type DirectoryEntryModalProps = {
   visible: boolean;
@@ -17,7 +21,7 @@ type DirectoryEntryModalProps = {
   onDismiss: () => void;
   problem: string;
   saving: boolean;
-  onSave: (item: { id?: string; label: string; detail: string }) => void;
+  onSave: (item: Omit<AddressBookItem, "id"> & { id?: string }) => void;
 };
 
 export function DirectoryEntryModal({
@@ -35,18 +39,24 @@ export function DirectoryEntryModal({
 
   const [label, setLabel] = useState("");
   const [detail, setDetail] = useState("");
+  const [phone, setPhone] = useState("");
+  const validPhone = Boolean(bookingPhone(phone));
   useEffect(() => {
     if (visible) {
       setLabel(item?.label ?? "");
-      setDetail(item?.detail ?? "");
+      const fields = recipientFields(item ?? { detail: "" });
+      setDetail(fields.address);
+      setPhone(fields.phone);
     }
   }, [item, visible]);
   const save = () => {
-    if (!label.trim() || !detail.trim()) return;
+    if (!label.trim() || !detail.trim() || !validPhone) return;
     onSave({
       id: item?.id || undefined,
       label: label.trim(),
-      detail: detail.trim(),
+      phone: phone.trim(),
+      address: detail.trim(),
+      detail: phone.trim() + " \u00b7 " + detail.trim(),
     });
   };
   return (
@@ -54,7 +64,7 @@ export function DirectoryEntryModal({
       visible={visible}
       overline="Recipient"
       title={item?.id ? "Edit recipient" : "Add recipient"}
-      initialSnap="half"
+      initialSnap="expanded"
       onDismiss={onDismiss}
       footer={
         <View style={{ gap: 8 }}>
@@ -73,7 +83,9 @@ export function DirectoryEntryModal({
               label="Save recipient"
               icon="check"
               loading={saving}
-              disabled={saving || !label.trim() || !detail.trim()}
+              disabled={
+                saving || !label.trim() || !detail.trim() || !validPhone
+              }
               onPress={save}
               style={styles.action}
             />
@@ -89,7 +101,7 @@ export function DirectoryEntryModal({
           label="recipient"
           onContact={(contact) => {
             setLabel(contact.name);
-            setDetail(contact.phone);
+            setPhone(contact.phone);
           }}
         />
       </View>
@@ -99,6 +111,20 @@ export function DirectoryEntryModal({
         onChangeText={setLabel}
         returnKeyType="next"
       />
+      <MobileInput
+        label="Phone number"
+        keyboardType="phone-pad"
+        action={false}
+        blurError={
+          phone.trim() && !validPhone
+            ? "Enter 10 digits or include the country code."
+            : undefined
+        }
+        value={phone}
+        onChangeText={setPhone}
+        returnKeyType="next"
+      />
+
       <MobileInput
         label={itemDetail}
         value={detail}

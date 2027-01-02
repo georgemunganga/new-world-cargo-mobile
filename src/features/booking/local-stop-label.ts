@@ -27,16 +27,19 @@ export function orderStopLabel({
 }: Pick<Address, "detail" | "area">) {
   const address = localStopLabel({ detail });
   const district = localStopLabel({ detail: area });
-  const components = address.toLowerCase().split(", ");
-  if (
-    !district ||
-    district
-      .toLowerCase()
-      .split(", ")
-      .every((part) => components.includes(part))
-  )
-    return address;
-  return [address, district].filter(Boolean).join(", ");
+  const components = new Set<string>();
+  const parts = [];
+  for (const part of [address, district].flatMap((value) =>
+    value.split(", "),
+  )) {
+    const key = part.trim().toLowerCase();
+    const tail = key.split(/\s+[\u00b7-]\s+/).pop() || key;
+    if (!key || components.has(key) || components.has(tail)) continue;
+    parts.push(part);
+    components.add(key);
+    components.add(tail);
+  }
+  return parts.join(", ");
 }
 
 export function customStopLabel(point?: Address) {
@@ -56,12 +59,14 @@ export function customStopLabel(point?: Address) {
     .map((part) => part.trim().toLowerCase());
   return [
     label,
-    ...[point.area, point.city].flatMap((value) => (value ?? "").split(",").map(part => part.trim())).filter((value) => {
-      const key = value?.trim().toLowerCase();
-      if (!key || parts.includes(key)) return false;
-      parts.push(key);
-      return true;
-    }),
+    ...[point.area, point.city]
+      .flatMap((value) => (value ?? "").split(",").map((part) => part.trim()))
+      .filter((value) => {
+        const key = value?.trim().toLowerCase();
+        if (!key || parts.includes(key)) return false;
+        parts.push(key);
+        return true;
+      }),
   ]
     .filter(Boolean)
     .join(", ");

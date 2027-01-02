@@ -1,3 +1,4 @@
+import { billingDate } from "@/src/domain/billing";
 import { featureFlags } from "@/src/infrastructure/config/feature-flags";
 import { RoundCheck } from "@/src/shared/ui/round-check";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
@@ -18,18 +19,6 @@ import {
 import { formatMoney } from "@/src/domain/money";
 
 import { useCustomerBillingAccount } from "@/src/features/billing/state/customer-billing-account";
-
-function activityDate(value: string) {
-  if (!/^\d{4}-\d\d-\d\dT/.test(value)) return value;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? ""
-    : date.toLocaleDateString("en-GB", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      });
-}
 
 const topUpOptions = [100, 250, 500];
 
@@ -193,7 +182,7 @@ export default function WalletScreen() {
                     <Text style={styles.activityDetail}>
                       {[
                         item.detail === "posted" ? "" : item.detail,
-                        activityDate(item.time),
+                        billingDate(item.time),
                       ]
                         .filter(Boolean)
                         .join(" \u00b7 ")}
@@ -272,7 +261,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     headerSpacer: { width: 44, height: 44 },
     content: { paddingTop: 22, paddingBottom: 48, gap: 24 },
     hero: {
-      minHeight: 200,
+      minHeight: 148,
       borderRadius: 27,
       padding: 19,
       backgroundColor: nwcColors.brandNavy,
@@ -293,8 +282,8 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
     mockTag: {
       color: nwcColors.tintBCD0D9,
-      fontSize: 10,
-      lineHeight: 14,
+      fontSize: 12,
+      lineHeight: 18,
       fontFamily: "Poppins_700Bold",
       textTransform: "uppercase",
       letterSpacing: 0.45,
@@ -302,8 +291,8 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     heroLabel: {
       marginTop: 3,
       color: nwcColors.tintB3C4CE,
-      fontSize: 12,
-      lineHeight: 17,
+      fontSize: 14,
+      lineHeight: 20,
       fontFamily: "Poppins_600SemiBold",
     },
     balance: {
@@ -332,8 +321,8 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
     sectionDetail: {
       color: nwcColors.muted,
-      fontSize: 12,
-      lineHeight: 17,
+      fontSize: 14,
+      lineHeight: 20,
       fontFamily: "Poppins_500Medium",
     },
     amounts: { flexDirection: "row", gap: 8 },
@@ -353,8 +342,8 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
     amountText: {
       color: nwcColors.foreground,
-      fontSize: 12,
-      lineHeight: 17,
+      fontSize: 14,
+      lineHeight: 20,
       fontFamily: "Poppins_600SemiBold",
     },
     amountTextActive: { color: nwcColors.primaryInk },
@@ -390,20 +379,20 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     activityCopy: { flex: 1, gap: 1 },
     activityLabel: {
       color: nwcColors.foreground,
-      fontSize: 12,
-      lineHeight: 17,
+      fontSize: 14,
+      lineHeight: 20,
       fontFamily: "Poppins_600SemiBold",
     },
     activityDetail: {
       color: nwcColors.muted,
-      fontSize: 10,
-      lineHeight: 14,
+      fontSize: 12,
+      lineHeight: 18,
       fontFamily: "Poppins_500Medium",
     },
     activityAmount: {
       color: nwcColors.success,
-      fontSize: 12,
-      lineHeight: 17,
+      fontSize: 14,
+      lineHeight: 20,
       fontFamily: "Poppins_600SemiBold",
     },
     activityAmountPayment: { color: nwcColors.primaryInk },

@@ -1,11 +1,6 @@
 import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
-import {
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "@/src/shared/ui/typography";
 import { router, type Href } from "expo-router";
 import { AppIcon } from "@/src/shared/ui/app-icon";
@@ -18,7 +13,10 @@ import {
 
 import { useCustomerPermissions } from "@/src/features/auth/hooks/use-customer-permissions";
 
-const permissionKeys = Object.keys(customerPermissions) as CustomerPermission[];
+// Biometric sign-in is unavailable in the customer app.
+const permissionKeys = (
+  Object.keys(customerPermissions) as CustomerPermission[]
+).filter((key) => key !== "biometrics");
 
 export default function PermissionsScreen() {
   const nwcColors = useNwcColors();
@@ -162,7 +160,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
     summary: {
       color: nwcColors.muted,
-      fontSize: 11,
+      fontSize: 13,
       lineHeight: 16,
       fontFamily: "Poppins_500Medium",
     },

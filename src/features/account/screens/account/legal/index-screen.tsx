@@ -1,11 +1,6 @@
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
-import {
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "@/src/shared/ui/typography";
 import { router, type Href } from "expo-router";
 
@@ -26,7 +21,7 @@ export default function LegalIndexScreen() {
             icon="arrow-left"
             onPress={() => router.back()}
           />
-          <Text style={styles.headerTitle}>Legal & about</Text>
+          <Text style={styles.headerTitle}>Legal & policies</Text>
           <View style={styles.headerSpacer} />
         </View>
         <ScrollView
@@ -34,12 +29,8 @@ export default function LegalIndexScreen() {
           contentContainerStyle={styles.content}
         >
           <View style={styles.lead}>
-            <Text style={styles.title}>
-              Information you can read in the app
-            </Text>
             <Text style={styles.detail}>
-              Policies are presented for the customer preview and require formal
-              legal approval before a production release.
+              Preview only. These policies are awaiting legal approval.
             </Text>
           </View>
           <View style={styles.list}>

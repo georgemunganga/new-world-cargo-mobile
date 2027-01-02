@@ -1,3 +1,4 @@
+import { billingDate } from "@/src/domain/billing";
 import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import {
@@ -333,10 +334,9 @@ export function InvoiceSection({
                 />
               </View>
               <Text numberOfLines={1} style={styles.invoiceMeta}>
-                {invoice.reference} ·{" "}
-                {invoice.status === "paid"
-                  ? `Paid ${invoice.paidAt}`
-                  : `Due ${invoice.dueAt}`}
+                {billingDate(
+                  invoice.status === "paid" ? invoice.paidAt : invoice.dueAt,
+                ) || invoice.reference}
               </Text>
               {invoice.status === "unpaid" && reminders[invoice.id] ? (
                 <View style={styles.reminder}>
@@ -421,7 +421,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
     balanceHero: {
       gap: 8,
-      minHeight: 151,
+      minHeight: 104,
       borderRadius: 28,
       padding: 19,
       backgroundColor: nwcColors.brandNavy,
@@ -509,7 +509,6 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
     filters: {
       flexWrap: "wrap",
-      alignSelf: "flex-start",
       flexDirection: "row",
       gap: 3,
       padding: 4,
@@ -517,18 +516,19 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       backgroundColor: nwcColors.surfaceRaised,
     },
     filter: {
-      minHeight: 34,
+      flex: 1,
+      minHeight: 44,
       borderRadius: 11,
-      paddingHorizontal: 15,
+      paddingHorizontal: 6,
       alignItems: "center",
       justifyContent: "center",
     },
     filterActive: { backgroundColor: nwcColors.surface },
     filterText: {
       color: nwcColors.muted,
-      fontSize: 11,
-      lineHeight: 15,
-      fontFamily: "Poppins_800ExtraBold",
+      fontSize: 14,
+      lineHeight: 21,
+      fontFamily: "Poppins_600SemiBold",
     },
     filterTextActive: { color: nwcColors.foreground },
     section: { gap: 9, marginTop: 5 },
@@ -655,9 +655,9 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
     clearText: {
       color: nwcColors.primaryInk,
-      fontSize: 11,
-      lineHeight: 15,
-      fontFamily: "Poppins_800ExtraBold",
+      fontSize: 14,
+      lineHeight: 21,
+      fontFamily: "Poppins_600SemiBold",
     },
     statePage: {
       flex: 1,

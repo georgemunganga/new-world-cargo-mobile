@@ -1,7 +1,8 @@
+import { billingDate } from "@/src/domain/billing";
 import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { InvoiceSkeleton } from "@/src/shared/ui/skeleton";
-import { StyleSheet, TouchableOpacity, View } from "react-native";
+import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "@/src/shared/ui/typography";
 import { router } from "expo-router";
 import { AppIcon } from "@/src/shared/ui/app-icon";
@@ -62,26 +63,21 @@ export default function ReceiptScreen() {
     void exportReceipt(invoice).then((result) =>
       result.status === "downloaded"
         ? toast.success(`${result.filename} was downloaded.`)
-        : toast.warning(
-            "Receipt download is ready, but this device needs native file saving enabled.",
-          ),
+        : toast.warning("Could not download the receipt. Please try again."),
     );
   };
   return (
     <Screen>
-      <View style={styles.page}>
+      <ScrollView contentContainerStyle={styles.page}>
         <View style={styles.hero}>
           <View style={styles.heroIcon}>
             <AppIcon name="check" size={34} color={nwcColors.primaryInk} />
           </View>
           <Text style={styles.title}>Payment received</Text>
-          <Text style={styles.detail}>
-            Download the receipt from your Newworld Cargo account record.
-          </Text>
         </View>
         <Card style={styles.receipt}>
           <View style={styles.receiptTop}>
-            <View>
+            <View style={{ flex: 1 }}>
               <Text style={styles.reference}>{invoice.reference}</Text>
               <Text style={styles.description}>{invoice.description}</Text>
             </View>
@@ -96,8 +92,12 @@ export default function ReceiptScreen() {
             label="Payment method"
             value={invoice.paymentMethod ?? "Recorded payment"}
           />
-          <ReceiptRow label="Shipment" value={invoice.shipmentReference} />
-          <ReceiptRow label="Receipt status" value="Ready to download" />
+          {invoice.shipmentReference !== invoice.reference && (
+            <ReceiptRow label="Shipment" value={invoice.shipmentReference} />
+          )}
+          {!!billingDate(invoice.paidAt) && (
+            <ReceiptRow label="Paid on" value={billingDate(invoice.paidAt)} />
+          )}
         </Card>
         <TouchableOpacity
           accessibilityRole="button"
@@ -124,7 +124,7 @@ export default function ReceiptScreen() {
             onPress={() => router.replace("/bills/receipts")}
           />
         </View>
-      </View>
+      </ScrollView>
     </Screen>
   );
 }
@@ -153,7 +153,8 @@ function ReceiptRow({
 const createThemedStyles_styles = (nwcColors: NwcPalette) =>
   StyleSheet.create({
     page: {
-      flex: 1,
+      flexGrow: 1,
+      paddingVertical: 24,
       backgroundColor: nwcColors.background,
       paddingHorizontal: 24,
       justifyContent: "center",

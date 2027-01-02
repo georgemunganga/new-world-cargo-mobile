@@ -1,3 +1,4 @@
+import { billingDate } from "@/src/domain/billing";
 import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { ListSkeleton } from "@/src/shared/ui/skeleton";
@@ -38,9 +39,7 @@ export default function ReceiptHistoryScreen() {
     void exportReceipt(invoice).then((result) =>
       result.status === "downloaded"
         ? toast.success(`${result.filename} was downloaded.`)
-        : toast.warning(
-            "Receipt download is ready, but this device needs native file saving enabled.",
-          ),
+        : toast.warning("Could not download the receipt. Please try again."),
     );
   };
   return (
@@ -70,7 +69,12 @@ export default function ReceiptHistoryScreen() {
                   <TouchableOpacity
                     accessibilityRole="button"
                     accessibilityLabel={`Open receipt ${invoice.reference}`}
-                    accessibilityHint={`${invoice.amount}, paid ${invoice.paidAt}`}
+                    accessibilityHint={[
+                      invoice.amount,
+                      billingDate(invoice.paidAt),
+                    ]
+                      .filter(Boolean)
+                      .join(", ")}
                     onPress={() => openReceipt(invoice.id)}
                     activeOpacity={0.74}
                     style={[styles.receiptTop, minimumTouchTarget]}
@@ -89,12 +93,11 @@ export default function ReceiptHistoryScreen() {
                         </Text>
                         <StatusBadge label="Paid" tone="success" />
                       </View>
-                      <Text style={styles.receiptDetail}>
-                        {invoice.reference} · {invoice.paidAt ?? "Confirmed"}
-                      </Text>
-                      <Text numberOfLines={1} style={styles.receiptRoute}>
-                        {invoice.route}
-                      </Text>
+                      {!!billingDate(invoice.paidAt) && (
+                        <Text style={styles.receiptDetail}>
+                          {billingDate(invoice.paidAt)}
+                        </Text>
+                      )}
                     </View>
                     <Text style={styles.amount}>{invoice.amount}</Text>
                   </TouchableOpacity>

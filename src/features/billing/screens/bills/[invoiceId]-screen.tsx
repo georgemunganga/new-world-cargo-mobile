@@ -1,23 +1,27 @@
+import { billingDate } from "@/src/domain/billing";
 import { SwitchTrack } from "@/src/shared/ui/nwc-switch";
 import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { InvoiceSkeleton } from "@/src/shared/ui/skeleton";
-import {
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "@/src/shared/ui/typography";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 
 import { AppIcon } from "@/src/shared/ui/app-icon";
-import { IconButton, PrimaryButton, Screen, StatusBadge } from "@/src/shared/ui/nwc-ui";
+import {
+  IconButton,
+  PrimaryButton,
+  Screen,
+  StatusBadge,
+} from "@/src/shared/ui/nwc-ui";
 import { invoiceReminderLabel } from "@/src/domain/billing";
 
 import { useCustomerBillingAccount } from "@/src/features/billing/state/customer-billing-account";
 import { useSupportCases } from "@/src/features/support/hooks/use-support-cases";
-import { exportInvoice, exportReceipt } from "@/src/infrastructure/device/customer-document-export";
+import {
+  exportInvoice,
+  exportReceipt,
+} from "@/src/infrastructure/device/customer-document-export";
 import { useAppToast } from "@/src/shared/ui/app-toast";
 
 export default function InvoiceDetailScreen() {
@@ -81,7 +85,10 @@ export default function InvoiceDetailScreen() {
       topic: "Charge review",
       detail: `${invoice.reference} · ${invoice.shipmentLabel}`,
       invoiceReference: invoice.reference,
-      shipmentReference: invoice.reference,
+      shipmentReference:
+        invoice.shipmentReference !== invoice.reference
+          ? invoice.shipmentReference
+          : undefined,
     });
     router.push("/support" as Href);
   };
@@ -128,13 +135,13 @@ export default function InvoiceDetailScreen() {
               />
             </View>
             <View style={styles.dates}>
-              <DateCell label="Issued" value={invoice.issuedAt} />
+              <DateCell label="Issued" value={billingDate(invoice.issuedAt)} />
               <DateCell
                 label={invoice.status === "paid" ? "Paid on" : "Due on"}
                 value={
                   invoice.status === "paid"
-                    ? (invoice.paidAt ?? "Confirmed")
-                    : (invoice.dueAt ?? "To confirm")
+                    ? billingDate(invoice.paidAt) || "Confirmed"
+                    : billingDate(invoice.dueAt) || "To confirm"
                 }
               />
             </View>
@@ -168,7 +175,7 @@ export default function InvoiceDetailScreen() {
                     : "Turn this on for a payment reminder."}
                 </Text>
               </View>
-              <SwitchTrack value={reminderOn}/>
+              <SwitchTrack value={reminderOn} />
             </TouchableOpacity>
           ) : null}
           <View style={styles.charges}>

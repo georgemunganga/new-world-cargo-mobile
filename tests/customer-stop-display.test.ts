@@ -16,6 +16,12 @@ it("shows each order stop once and keeps a separate area", () => {
       area: "Current location, Lusaka, Lusaka",
     }),
   ).toBe("Current location, Lusaka");
+  expect(
+    orderStopLabel({
+      detail: "Home \u00b7 Cairo Road, Cairo Road",
+      area: "Cairo Road, Lusaka",
+    }),
+  ).toBe("Home \u00b7 Cairo Road, Lusaka");
   expect(orderStopLabel({ detail: "Plot 7", area: "Woodlands" })).toBe(
     "Plot 7, Woodlands",
   );

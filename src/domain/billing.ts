@@ -1,5 +1,22 @@
 import type { Money } from "./money";
 
+export function billingDate(value?: string) {
+  if (!value || !/^\d{4}-\d\d-\d\d(?:T| |$)/.test(value)) return value || "";
+  // Keep the transaction's calendar date, including on phones in another timezone.
+  const date = new Date(value.slice(0, 10) + "T00:00:00Z");
+  if (
+    !Number.isFinite(date.getTime()) ||
+    date.toISOString().slice(0, 10) !== value.slice(0, 10)
+  )
+    return "";
+  return date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 export type InvoiceStatus =
   | "unpaid"
   | "paid"

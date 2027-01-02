@@ -7,12 +7,7 @@ import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { MobileMoneyFields } from "@/src/features/billing/components/mobile-money-fields";
 import { isValidMobileMoneyPhone } from "@/src/domain/auth/auth-flow";
 import { InvoiceSkeleton } from "@/src/shared/ui/skeleton";
-import {
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "@/src/shared/ui/typography";
 import { router, type Href } from "expo-router";
 import { AppIcon } from "@/src/shared/ui/app-icon";
@@ -62,8 +57,7 @@ export default function PaymentScreen() {
   }>();
   useFocusEffect(
     useCallback(() => {
-      if (!live || !invoiceId)
-        return;
+      if (!live || !invoiceId) return;
       let current = true;
       setLookup(undefined);
       hasInvoiceAttempt(invoiceId).then(
@@ -95,7 +89,10 @@ export default function PaymentScreen() {
     if (resume) {
       setPaymentState("pending");
       confirmSelectedInvoicePayment(true);
-      router.push({ pathname: "/bills/payment-status", params: { invoiceId } } as Href);
+      router.push({
+        pathname: "/bills/payment-status",
+        params: { invoiceId },
+      } as Href);
       return;
     }
     if (
@@ -106,7 +103,10 @@ export default function PaymentScreen() {
       return;
     setPaymentState("pending");
     confirmSelectedInvoicePayment();
-    router.push({ pathname: "/bills/payment-status", params: { invoiceId } } as Href);
+    router.push({
+      pathname: "/bills/payment-status",
+      params: { invoiceId },
+    } as Href);
   };
   if (!invoice)
     return (
@@ -170,7 +170,9 @@ export default function PaymentScreen() {
               <TouchableOpacity
                 accessibilityRole="button"
                 accessibilityLabel="Manage saved payment methods"
-                onPress={() => router.push("/account/payment-methods" as Href)}
+                onPress={() =>
+                  router.push("/account/payment-methods?from=payment" as Href)
+                }
                 style={[styles.manageMethods, minimumTouchTarget]}
               >
                 <Text style={styles.manageMethodsText}>Manage</Text>

@@ -175,23 +175,45 @@ export function LocationFinderDrawer({
           onChangeText={setLabel}
           returnKeyType="next"
         />
-        <View style={[styles.search, mobileInputStyles.frame]}>
-          <AppIcon name="magnify" size={19} color={nwcColors.info} />
-          <TextInput
-            accessibilityLabel="Search for an address"
-            value={query}
-            onChangeText={(value) => {
-              selection.current++;
-              setResolving(false);
-              setQuery(value);
+        {selected ? (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={"Change address, " + query}
+            onPress={() => {
+              setQuery("");
               setSelected(null);
             }}
-            placeholder="Search for an address"
-            placeholderTextColor={nwcColors.tint91A0AE}
-            returnKeyType="search"
-            style={[styles.searchInput, mobileInputStyles.text]}
-          />
-        </View>
+            style={styles.result}
+          >
+            <AppIcon
+              name="map-marker-outline"
+              size={20}
+              color={nwcColors.foreground}
+            />
+            <Text style={[styles.resultName, { flex: 1 }]}>{query}</Text>
+            <Text style={[styles.resultName, { color: nwcColors.info }]}>
+              Change
+            </Text>
+          </TouchableOpacity>
+        ) : (
+          <View style={[styles.search, mobileInputStyles.frame]}>
+            <AppIcon name="magnify" size={19} color={nwcColors.info} />
+            <TextInput
+              accessibilityLabel="Search for an address"
+              value={query}
+              onChangeText={(value) => {
+                selection.current++;
+                setResolving(false);
+                setQuery(value);
+                setSelected(null);
+              }}
+              placeholder="Search for an address"
+              placeholderTextColor={nwcColors.tint91A0AE}
+              returnKeyType="search"
+              style={[styles.searchInput, mobileInputStyles.text]}
+            />
+          </View>
+        )}
         <SecondaryButton
           label={selected ? "Adjust on map" : "Choose on map"}
           icon="map-marker-outline"

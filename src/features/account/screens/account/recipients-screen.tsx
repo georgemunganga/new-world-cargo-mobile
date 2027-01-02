@@ -7,7 +7,7 @@ export default function RecipientsScreen() {
       title="Recipients"
       detail="Save a recipient to make future cargo bookings faster."
       itemLabel="Recipient name"
-      itemDetail="City and phone number"
+      itemDetail="Address or area"
       icon="account-multiple-outline"
     />
   );

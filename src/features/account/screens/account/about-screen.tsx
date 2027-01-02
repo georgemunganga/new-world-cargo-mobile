@@ -4,24 +4,18 @@ import { Text } from "@/src/shared/ui/typography";
 import { router } from "expo-router";
 
 import { AppIcon } from "@/src/shared/ui/app-icon";
-import { IconButton, PrimaryButton, Screen, StatusBadge } from "@/src/shared/ui/nwc-ui";
+import { IconButton, PrimaryButton, Screen } from "@/src/shared/ui/nwc-ui";
 
 const services = [
-  {
-    title: "Local Delivery",
-    detail: "Within your city, with a route-first booking flow.",
-  },
-  {
-    title: "City-to-City",
-    detail: "Cargo movement between Zambia’s cities and service points.",
-  },
+  { title: "Local Delivery", detail: "Send a parcel across town." },
+  { title: "City-to-City", detail: "Send parcels between cities in Zambia." },
   {
     title: "International Imports",
-    detail: "Air and sea import requests with customer tracking.",
+    detail: "Bring cargo to Zambia by air or sea.",
   },
   {
     title: "Custom Request",
-    detail: "A tailored cargo plan when a standard service is not enough.",
+    detail: "Tell us what you need and where it should go.",
   },
 ];
 
@@ -53,16 +47,7 @@ export default function AboutNewworldCargoScreen() {
                 color={nwcColors.primaryInk}
               />
             </View>
-            <Text style={styles.title}>Move cargo with confidence.</Text>
-            <Text style={styles.detail}>
-              Book delivery, follow cargo, manage records, and get help from one
-              customer app.
-            </Text>
-            <StatusBadge
-              label="Customer app"
-              tone="info"
-              icon="information-outline"
-            />
+            <Text style={styles.title}>Newworld Cargo</Text>
           </View>
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>What you can book</Text>
@@ -76,18 +61,6 @@ export default function AboutNewworldCargoScreen() {
                   </View>
                 </View>
               ))}
-            </View>
-          </View>
-          <View style={styles.support}>
-            <AppIcon name="headset" size={21} color={nwcColors.foreground} />
-            <View style={styles.supportCopy}>
-              <Text style={styles.supportTitle}>
-                Customer support in the app
-              </Text>
-              <Text style={styles.supportDetail}>
-                Open Support for cargo questions, payment records, or account
-                help. Add evidence to a case when it is useful.
-              </Text>
             </View>
           </View>
         </ScrollView>
