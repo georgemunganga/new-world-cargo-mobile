@@ -192,7 +192,7 @@ export default function SupportScreen() {
               accessibilityRole="radio"
               accessibilityState={{ selected: topic === item }}
               onPress={() => setTopic(item)}
-              style={[styles.topic, minimumTouchTarget]}
+              style={[minimumTouchTarget, styles.topic]}
             >
               <Text style={styles.topicText}>{item}</Text>
               <AppIcon
@@ -386,7 +386,9 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       letterSpacing: 0.5,
     },
     topic: {
-      minHeight: 50,
+      minHeight: 58,
+      paddingVertical: 12,
+      gap: 12,
       paddingHorizontal: 7,
       flexDirection: "row",
       alignItems: "center",
@@ -395,10 +397,11 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       borderTopColor: nwcColors.border,
     },
     topicText: {
+      flex: 1,
       color: nwcColors.foreground,
-      fontSize: 13,
-      lineHeight: 18,
-      fontFamily: "Poppins_700Bold",
+      fontSize: 15,
+      lineHeight: 22,
+      fontFamily: "Poppins_500Medium",
     },
     list: { gap: 9 },
     case: {

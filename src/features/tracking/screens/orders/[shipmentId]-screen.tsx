@@ -1,3 +1,4 @@
+import { orderStopLabel } from "@/src/features/booking/local-stop-label";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { ListSkeleton } from "@/src/shared/ui/skeleton";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
@@ -35,8 +36,8 @@ export default function OrderDetailsScreen() {
           ? "City-to-City"
           : "International Imports",
     ],
-    ["From", `${shipment.pickup.detail}, ${shipment.pickup.area}`],
-    ["To", `${shipment.destination.detail}, ${shipment.destination.area}`],
+    ["From", orderStopLabel(shipment.pickup)],
+    ["To", orderStopLabel(shipment.destination)],
   ];
   return (
     <Screen>
@@ -64,13 +65,12 @@ export default function OrderDetailsScreen() {
                 ]}
               >
                 <Text style={styles.label}>{label}</Text>
-                <Text style={styles.value}>{value}</Text>
+                <Text selectable style={styles.value}>
+                  {value}
+                </Text>
               </View>
             ))}
           </View>
-          <Text style={styles.note}>
-            This is a concise order summary from your shipment record.
-          </Text>
         </ScrollView>
       </View>
     </Screen>
@@ -155,29 +155,24 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       borderColor: nwcColors.border,
       paddingHorizontal: 16,
     },
-    row: { minHeight: 74, justifyContent: "center", gap: 3 },
+    row: {
+      minHeight: 76,
+      paddingVertical: 16,
+      justifyContent: "center",
+      gap: 5,
+    },
     divider: { borderBottomWidth: 1, borderBottomColor: nwcColors.border },
     label: {
       color: nwcColors.muted,
-      fontSize: 10,
-      lineHeight: 14,
-      fontFamily: "Poppins_700Bold",
-      textTransform: "uppercase",
-      letterSpacing: 0.5,
+      fontSize: 13,
+      lineHeight: 18,
+      fontFamily: "Poppins_500Medium",
     },
     value: {
       color: nwcColors.foreground,
-      fontSize: 15,
-      lineHeight: 21,
-      fontFamily: "Poppins_700Bold",
-    },
-    note: {
-      color: nwcColors.muted,
-      fontSize: 12,
-      lineHeight: 18,
-      fontFamily: "Poppins_500Medium",
-      textAlign: "center",
-      paddingHorizontal: 16,
+      fontSize: 16,
+      lineHeight: 23,
+      fontFamily: "Poppins_600SemiBold",
     },
     statePage: {
       flex: 1,

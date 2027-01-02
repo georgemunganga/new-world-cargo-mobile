@@ -94,16 +94,14 @@ export function TrackingHistoryPanel({
         accessibilityState={{ expanded: open }}
         activeOpacity={0.74}
         onPress={onToggle}
-        style={[styles.historyToggle, minimumTouchTarget]}
+        style={[minimumTouchTarget, styles.historyToggle]}
       >
-        <View>
-          <Text style={styles.historyTitle}>Tracking history</Text>
+        <Text style={styles.historyTitle}>Tracking history</Text>
+        {!open && (
           <Text style={styles.historyDetail}>
-            {open
-              ? "Latest shipment movement and next handover"
-              : `${events.length} updates · tap to view`}
+            {events.length} {events.length === 1 ? "update" : "updates"}
           </Text>
-        </View>
+        )}
         <View style={styles.historyToggleIcon}>
           <AppIcon
             name={open ? "chevron-up" : "chevron-down"}
@@ -182,7 +180,7 @@ export function TrackingReferenceActions({ reference }: { reference: string }) {
           accessibilityLabel="Copy tracking number"
           activeOpacity={0.74}
           onPress={copy}
-          style={[styles.referenceAction, minimumTouchTarget]}
+          style={[minimumTouchTarget, styles.referenceAction]}
         >
           <AppIcon name="content-copy" size={18} color={nwcColors.foreground} />
           <Text style={styles.referenceActionText}>Copy number</Text>
@@ -192,7 +190,7 @@ export function TrackingReferenceActions({ reference }: { reference: string }) {
           accessibilityLabel="Share tracking"
           activeOpacity={0.74}
           onPress={share}
-          style={[styles.referenceAction, minimumTouchTarget]}
+          style={[minimumTouchTarget, styles.referenceAction]}
         >
           <AppIcon
             name="share-variant-outline"
@@ -403,14 +401,11 @@ export function TrackingActionList({
           accessibilityLabel={row.label}
           activeOpacity={0.72}
           onPress={row.onPress}
-          style={[
-            [
-              styles.actionRow,
-              index !== rows.length - 1 && styles.actionDivider,
-            ],
-            minimumTouchTarget,
-          ]}
+          style={[minimumTouchTarget, styles.actionRow]}
         >
+          {index > 0 && (
+            <View pointerEvents="none" style={styles.actionDivider} />
+          )}
           <View style={styles.actionIcon}>
             <AppIcon name={row.icon} size={21} color={nwcColors.foreground} />
           </View>
@@ -535,7 +530,7 @@ export function ProofOfDeliveryCard({
           accessibilityLabel="Download proof of delivery"
           activeOpacity={0.74}
           onPress={onDownload}
-          style={[styles.proofDownload, minimumTouchTarget]}
+          style={[minimumTouchTarget, styles.proofDownload]}
         >
           <AppIcon
             name="share-variant-outline"
@@ -567,7 +562,7 @@ function CircleAction({
       accessibilityLabel={label}
       activeOpacity={0.7}
       onPress={onPress}
-      style={[styles.circleAction, minimumTouchTarget]}
+      style={[minimumTouchTarget, styles.circleAction]}
     >
       <AppIcon name={icon} size={21} color={nwcColors.foreground} />
     </TouchableOpacity>
@@ -847,7 +842,6 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       backgroundColor: nwcColors.surface,
       borderWidth: 1,
       borderColor: nwcColors.border,
-      paddingHorizontal: 14,
     },
     historyCard: {
       overflow: "hidden",
@@ -857,7 +851,8 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       borderColor: nwcColors.border,
     },
     historyToggle: {
-      minHeight: 72,
+      minHeight: 60,
+      paddingVertical: 10,
       paddingHorizontal: 15,
       flexDirection: "row",
       alignItems: "center",
@@ -865,16 +860,16 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       gap: 12,
     },
     historyTitle: {
+      flex: 1,
       color: nwcColors.foreground,
       fontSize: 15,
       lineHeight: 20,
       fontFamily: "Poppins_600SemiBold",
     },
     historyDetail: {
-      marginTop: 2,
       color: nwcColors.muted,
-      fontSize: 11,
-      lineHeight: 16,
+      fontSize: 13,
+      lineHeight: 19,
       fontFamily: "Poppins_500Medium",
     },
     historyToggleIcon: {
@@ -927,7 +922,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       backgroundColor: nwcColors.primary,
       borderColor: nwcColors.primary,
     },
-    historyCopy: { flex: 1, gap: 1, paddingBottom: 14 },
+    historyCopy: { flex: 1, gap: 4, paddingBottom: 14 },
     historyLabelLine: {
       flexDirection: "row",
       alignItems: "center",
@@ -953,23 +948,24 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
     historyEventDetail: {
       color: nwcColors.muted,
-      fontSize: 11,
-      lineHeight: 16,
+      fontSize: 13,
+      lineHeight: 19,
       fontFamily: "Poppins_500Medium",
     },
     historyTime: {
       marginTop: 2,
       color: nwcColors.info,
-      fontSize: 10,
-      lineHeight: 14,
+      fontSize: 12,
+      lineHeight: 17,
       fontFamily: "Poppins_600SemiBold",
     },
     referenceActions: { gap: 7 },
     referenceActionRow: { minHeight: 44, flexDirection: "row", gap: 9 },
     referenceAction: {
       flex: 1,
-      minHeight: 47,
-      paddingHorizontal: 12,
+      minHeight: 48,
+      paddingVertical: 10,
+      paddingHorizontal: 10,
       borderRadius: buttonRadius,
       backgroundColor: nwcColors.surfaceRaised,
       flexDirection: "row",
@@ -979,35 +975,42 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
     referenceActionText: {
       color: nwcColors.foreground,
-      fontSize: 11,
-      lineHeight: 15,
+      fontSize: 13,
+      flexShrink: 1,
+      textAlign: "center",
+      lineHeight: 18,
       fontFamily: "Poppins_600SemiBold",
     },
     referenceFeedback: {
       color: nwcColors.info,
       textAlign: "center",
-      fontSize: 10,
-      lineHeight: 14,
+      fontSize: 12,
+      lineHeight: 17,
       fontFamily: "Poppins_600SemiBold",
     },
     actionRow: {
-      minHeight: 66,
+      minHeight: 60,
+      paddingVertical: 14,
+      paddingHorizontal: 16,
       flexDirection: "row",
       alignItems: "center",
-      gap: 12,
+      gap: 14,
     },
     actionDivider: {
-      minHeight: 44,
-      borderBottomWidth: 1,
-      borderBottomColor: nwcColors.border,
+      position: "absolute",
+      left: 54,
+      right: 16,
+      top: 0,
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: nwcColors.border,
     },
-    actionIcon: { width: 32, alignItems: "center" },
+    actionIcon: { width: 24, alignItems: "center" },
     actionLabel: {
       flex: 1,
       color: nwcColors.foreground,
-      fontSize: 15,
-      lineHeight: 20,
-      fontFamily: "Poppins_700Bold",
+      fontSize: 16,
+      lineHeight: 23,
+      fontFamily: "Poppins_500Medium",
     },
     instructionsCard: {
       gap: 12,

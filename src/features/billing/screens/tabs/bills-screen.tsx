@@ -153,7 +153,7 @@ export default function BillsScreen() {
             accessibilityHint={`Available balance ${walletLabel}`}
             onPress={() => router.push("/bills/wallet" as Href)}
             activeOpacity={0.74}
-            style={[styles.walletCard, minimumTouchTarget]}
+            style={[minimumTouchTarget, styles.walletCard]}
           >
             <View style={styles.walletIcon}>
               <AppIcon
@@ -350,11 +350,9 @@ export function InvoiceSection({
             activeOpacity={0.72}
             onPress={() => onOpen(invoice.id)}
             style={[
-              [
-                styles.invoiceRow,
-                index !== invoices.length - 1 && styles.invoiceDivider,
-              ],
               minimumTouchTarget,
+              styles.invoiceRow,
+              index !== invoices.length - 1 && styles.invoiceDivider,
             ]}
           >
             <View
@@ -504,7 +502,8 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       fontFamily: "Poppins_600SemiBold",
     },
     walletCard: {
-      minHeight: 64,
+      minHeight: 68,
+      paddingVertical: 12,
       borderRadius: 20,
       paddingHorizontal: 13,
       flexDirection: "row",
@@ -522,7 +521,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       justifyContent: "center",
       backgroundColor: nwcColors.primary,
     },
-    walletCopy: { flex: 1, gap: 1 },
+    walletCopy: { flex: 1, gap: 3 },
     walletTitle: {
       color: nwcColors.foreground,
       fontSize: 13,

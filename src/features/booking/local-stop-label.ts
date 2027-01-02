@@ -20,3 +20,21 @@ export function localStopLabel(
   if (!review || !address) return name;
   return name + " \u00b7 " + address;
 }
+
+export function orderStopLabel({
+  detail,
+  area,
+}: Pick<Address, "detail" | "area">) {
+  const address = localStopLabel({ detail });
+  const district = localStopLabel({ detail: area });
+  const components = address.toLowerCase().split(", ");
+  if (
+    !district ||
+    district
+      .toLowerCase()
+      .split(", ")
+      .every((part) => components.includes(part))
+  )
+    return address;
+  return [address, district].filter(Boolean).join(", ");
+}

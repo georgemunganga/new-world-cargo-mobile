@@ -242,8 +242,8 @@ export function LocalWaitingMap({
           key={snap}
           contentContainerStyle={{
             paddingHorizontal: 20,
-            gap: 10,
-            paddingBottom: 8,
+            gap: full ? 16 : 10,
+            paddingBottom: full ? 20 : 8,
           }}
         >
           {stage?.searching && stage.expiresAt ? (
@@ -365,10 +365,20 @@ export function LocalWaitingMap({
                   />
                 </View>
                 <View
-                  style={{ flex: 1, paddingVertical: full ? 10 : 6, gap: 2 }}
+                  style={{
+                    flex: 1,
+                    paddingVertical: full ? 9 : 6,
+                    gap: full ? 4 : 2,
+                  }}
                 >
                   {full && (
-                    <Text style={{ fontSize: 13, color: colors.muted }}>
+                    <Text
+                      style={{
+                        fontSize: 13,
+                        lineHeight: 18,
+                        color: colors.muted,
+                      }}
+                    >
                       {i ? "Recipient" : "Sender"}
                     </Text>
                   )}
@@ -428,8 +438,10 @@ export function LocalWaitingMap({
         </ScrollView>
         <View
           style={{
-            paddingHorizontal: 18,
-            paddingTop: 8,
+            paddingHorizontal: 20,
+            paddingTop: full ? 12 : 8,
+            borderTopWidth: full ? 1 : 0,
+            borderTopColor: colors.border,
             flexDirection: "row",
             gap: 10,
             alignItems: "center",
