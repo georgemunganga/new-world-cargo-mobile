@@ -1,3 +1,4 @@
+import { RoundCheck } from "@/src/shared/ui/round-check";
 import {SavedStops} from "../../components/saved-stops";
 import { DeliveryPayment } from "../../components/delivery-payment";
 import { VehicleArt } from "../../components/vehicle-art";
@@ -601,8 +602,8 @@ function RoutePreview({
           (choice) => (
             <TouchableOpacity
               key={choice}
-              accessibilityRole="button"
-              accessibilityState={{ selected: vehicle === choice }}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: vehicle === choice }}
               accessibilityLabel={`Choose ${vehicleLabels[choice]}`}
               onPress={() => onSelectVehicle(choice)}
               style={[
@@ -613,6 +614,9 @@ function RoutePreview({
                 minimumTouchTarget,
               ]}
             >
+              <View style={{ position: "absolute", top: 5, right: 5, zIndex: 1 }}>
+                <RoundCheck checked={vehicle === choice} size={17} />
+              </View>
               <VehicleArt vehicle={choice} />
               <Text
                 style={[

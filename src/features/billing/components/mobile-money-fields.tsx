@@ -1,3 +1,4 @@
+import { RoundCheck } from "@/src/shared/ui/round-check";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors } from "@/src/shared/ui/use-nwc-colors";
 import { View, TouchableOpacity } from "react-native";
@@ -31,28 +32,28 @@ export function MobileMoneyFields({
             accessibilityLabel={provider}
             key={provider}
             accessibilityRole="radio"
-            accessibilityState={{ selected: value.provider === provider }}
+            accessibilityState={{ checked: value.provider === provider }}
             onPress={() => onChange({ ...value, provider })}
             style={[
               {
                 flex: 1,
-                padding: 12,
+                padding: 8,
+                alignItems: "center",
+                gap: 4,
                 borderRadius: 14,
                 backgroundColor:
                   value.provider === provider
-                    ? nwcColors.primary
+                    ? nwcColors.surfaceAccent
                     : nwcColors.surfaceNavyTint,
               },
               minimumTouchTarget,
             ]}
           >
+            <RoundCheck checked={value.provider === provider} size={18} />
             <Text
               style={{
                 textAlign: "center",
-                color:
-                  value.provider === provider
-                    ? nwcColors.primaryInk
-                    : nwcColors.foreground,
+                color: nwcColors.foreground,
               }}
             >
               {provider}

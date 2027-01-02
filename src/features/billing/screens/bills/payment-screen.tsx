@@ -1,3 +1,4 @@
+import { RoundCheck } from "@/src/shared/ui/round-check";
 import { useState, useCallback } from "react";
 import { useFocusEffect } from "@react-navigation/native";
 import { featureFlags } from "@/src/infrastructure/config/feature-flags";
@@ -285,7 +286,7 @@ function PaymentMethod({
   return (
     <TouchableOpacity
       accessibilityRole="radio"
-      accessibilityState={{ selected }}
+      accessibilityState={{ checked: selected }}
       accessibilityLabel={title}
       accessibilityHint={`Use ${title} for this payment`}
       activeOpacity={0.77}
@@ -308,9 +309,7 @@ function PaymentMethod({
           <Text style={styles.methodSubtitle}>{subtitle}</Text>
         ) : null}
       </View>
-      <View style={[styles.radio, selected && styles.radioSelected]}>
-        {selected ? <View style={styles.radioDot} /> : null}
-      </View>
+      <RoundCheck checked={selected} />
     </TouchableOpacity>
   );
 }
@@ -435,22 +434,6 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       fontSize: 10,
       lineHeight: 14,
       fontFamily: "Poppins_500Medium",
-    },
-    radio: {
-      height: 20,
-      width: 20,
-      borderRadius: 10,
-      borderWidth: 1.5,
-      borderColor: nwcColors.border,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    radioSelected: { borderColor: nwcColors.brandNavy },
-    radioDot: {
-      height: 10,
-      width: 10,
-      borderRadius: 5,
-      backgroundColor: nwcColors.brandNavy,
     },
     walletWarning: {
       borderRadius: 15,

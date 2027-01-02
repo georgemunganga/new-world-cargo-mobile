@@ -1,3 +1,4 @@
+import { RoundCheck } from "@/src/shared/ui/round-check";
 import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { MobileInput } from "@/src/features/forms/mobile-input";
@@ -375,7 +376,7 @@ export function ChoiceTile({
   return (
     <TouchableOpacity
       accessibilityRole="radio"
-      accessibilityState={{ selected }}
+      accessibilityState={{ checked: selected }}
       accessibilityLabel={title}
       accessibilityHint={detail}
       activeOpacity={0.78}
@@ -396,9 +397,7 @@ export function ChoiceTile({
         <Text style={styles.choiceTitle}>{title}</Text>
         <Text style={styles.choiceDetail}>{detail}</Text>
       </View>
-      <View style={[styles.radio, selected && styles.radioSelected]}>
-        {selected ? <View style={styles.radioDot} /> : null}
-      </View>
+      <RoundCheck checked={selected} />
     </TouchableOpacity>
   );
 }
@@ -632,22 +631,6 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       fontSize: 12,
       lineHeight: 17,
       fontFamily: "Poppins_500Medium",
-    },
-    radio: {
-      width: 20,
-      height: 20,
-      borderRadius: 10,
-      borderWidth: 1.5,
-      borderColor: nwcColors.border,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    radioSelected: { borderColor: nwcColors.brandNavy },
-    radioDot: {
-      width: 10,
-      height: 10,
-      borderRadius: 5,
-      backgroundColor: nwcColors.brandNavy,
     },
     summaryRow: {
       paddingVertical: 14,

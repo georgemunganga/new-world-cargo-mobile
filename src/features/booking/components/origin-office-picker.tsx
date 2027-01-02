@@ -1,3 +1,4 @@
+import { RoundCheck } from "@/src/shared/ui/round-check";
 import { useState, useRef, useEffect } from "react";
 import {
   View,
@@ -147,8 +148,8 @@ export function OriginOfficePicker({
     return (
       <Pressable
         key={item.id}
-        accessibilityRole="button"
-        accessibilityState={{ selected: chosen }}
+        accessibilityRole={isOffice ? "radio" : "button"}
+        accessibilityState={isOffice ? { checked: chosen } : undefined}
         onPress={() => {
           if (!isOffice) return void preview(item);
           Keyboard.dismiss();
@@ -159,6 +160,9 @@ export function OriginOfficePicker({
           setFocus((n) => n + 1);
         }}
         style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 10,
           paddingHorizontal: 14,
           paddingVertical: 9,
           borderRadius: 18,
@@ -166,15 +170,15 @@ export function OriginOfficePicker({
           borderColor: chosen ? c.primary : c.border,
         }}
       >
-        <Text style={strong}>
-          {chosen ? "✓  " : ""}
-          {item.label}
-        </Text>
-        <Text style={muted}>
-          {isOffice
-            ? [item.city, item.country].filter(Boolean).join(", ")
-            : item.detail}
-        </Text>
+        <View style={{ flex: 1 }}>
+          <Text style={strong}>{item.label}</Text>
+          <Text style={muted}>
+            {isOffice
+              ? [item.city, item.country].filter(Boolean).join(", ")
+              : item.detail}
+          </Text>
+        </View>
+        {isOffice && <RoundCheck checked={chosen} />}
       </Pressable>
     );
   }

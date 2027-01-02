@@ -1,3 +1,4 @@
+import { RoundCheck } from "@/src/shared/ui/round-check";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { ListSkeleton } from "@/src/shared/ui/skeleton";
@@ -278,8 +279,8 @@ function SelectionPanel<T extends string>({
         {options.map((option) => (
           <TouchableOpacity
             key={option.id}
-            accessibilityRole="button"
-            accessibilityState={{ selected: value === option.id }}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: value === option.id }}
             accessibilityLabel={option.label}
             activeOpacity={0.74}
             onPress={() => onChange(option.id)}
@@ -292,11 +293,7 @@ function SelectionPanel<T extends string>({
               <Text style={styles.optionTitle}>{option.label}</Text>
               <Text style={styles.optionDetail}>{option.detail}</Text>
             </View>
-            {value === option.id ? (
-              <View style={styles.check}>
-                <Text style={styles.checkText}>✓</Text>
-              </View>
-            ) : null}
+            <RoundCheck checked={value === option.id} />
           </TouchableOpacity>
         ))}
       </View>
@@ -473,20 +470,6 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       fontSize: 10,
       lineHeight: 15,
       fontFamily: "Poppins_500Medium",
-    },
-    check: {
-      width: 22,
-      height: 22,
-      borderRadius: 11,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: nwcColors.primary,
-    },
-    checkText: {
-      color: nwcColors.primaryInk,
-      fontSize: 13,
-      lineHeight: 16,
-      fontFamily: "Poppins_600SemiBold",
     },
     footer: { paddingTop: 10, paddingBottom: 18, flexDirection: "row", gap: 9 },
     reviewRow: {

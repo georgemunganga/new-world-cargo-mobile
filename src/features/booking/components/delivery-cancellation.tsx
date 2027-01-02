@@ -1,3 +1,4 @@
+import { RoundCheck } from "@/src/shared/ui/round-check";
 import { router } from "expo-router";
 import { useState, useRef } from "react";
 import {
@@ -246,26 +247,7 @@ export function DeliveryCancellation({
                         >
                           {label}
                         </Text>
-                        <View
-                          style={{
-                            width: 29,
-                            height: 29,
-                            alignItems: "center",
-                            justifyContent: "center",
-                            borderRadius: 9,
-                            backgroundColor: checked
-                              ? colors.primary
-                              : colors.surfaceRaised,
-                          }}
-                        >
-                          {checked && (
-                            <AppIcon
-                              name="check"
-                              color={colors.brandNavy}
-                              size={20}
-                            />
-                          )}
-                        </View>
+                        <RoundCheck checked={checked} size={26} />
                       </TouchableOpacity>
                     );
                   })}

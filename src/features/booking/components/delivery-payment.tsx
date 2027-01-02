@@ -1,3 +1,4 @@
+import { RoundCheck } from "@/src/shared/ui/round-check";
 import { useState } from "react";
 import { View, TouchableOpacity, Keyboard } from "react-native";
 import { Text } from "@/src/shared/ui/typography";
@@ -130,20 +131,7 @@ function PaymentPicker({ onClose }: { onClose: () => void }) {
           <Text style={{ color: colors.muted, fontSize: 12 }}>{detail}</Text>
         )}
       </View>
-      <View
-        style={{
-          height: 24,
-          width: 24,
-          borderRadius: 12,
-          backgroundColor: selected ? colors.primary : colors.surfaceRaised,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        {selected && (
-          <AppIcon name="check" size={17} color={colors.primaryInk} />
-        )}
-      </View>
+      <RoundCheck checked={selected} size={24} />
     </TouchableOpacity>
   );
   return (

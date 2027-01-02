@@ -1,3 +1,4 @@
+import { RoundCheck } from "@/src/shared/ui/round-check";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { ListSkeleton } from "@/src/shared/ui/skeleton";
@@ -283,8 +284,8 @@ function ReschedulePanel({
         {pickupSlots.map((slot) => (
           <TouchableOpacity
             key={slot.id}
-            accessibilityRole="button"
-            accessibilityState={{ selected: selectedSlotId === slot.id }}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: selectedSlotId === slot.id }}
             accessibilityLabel={`Use ${slot.label}`}
             onPress={() => onSelect(slot.id)}
             style={[
@@ -299,13 +300,7 @@ function ReschedulePanel({
               <Text style={styles.slotLabel}>{slot.label}</Text>
               <Text style={styles.slotDetail}>{slot.detail}</Text>
             </View>
-            {selectedSlotId === slot.id ? (
-              <AppIcon
-                name="check-circle"
-                size={20}
-                color={nwcColors.success}
-              />
-            ) : null}
+            <RoundCheck checked={selectedSlotId === slot.id} />
           </TouchableOpacity>
         ))}
       </View>

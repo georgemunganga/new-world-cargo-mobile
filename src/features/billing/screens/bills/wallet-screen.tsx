@@ -1,3 +1,4 @@
+import { RoundCheck } from "@/src/shared/ui/round-check";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { InvoiceSkeleton } from "@/src/shared/ui/skeleton";
@@ -104,7 +105,7 @@ export default function WalletScreen() {
                 <TouchableOpacity
                   key={option}
                   accessibilityRole="radio"
-                  accessibilityState={{ selected: amount === option }}
+                  accessibilityState={{ checked: amount === option }}
                   accessibilityLabel={`Top up ${formatWalletAmount(option)}`}
                   activeOpacity={0.74}
                   onPress={() => {
@@ -118,6 +119,7 @@ export default function WalletScreen() {
                     minimumTouchTarget,
                   ]}
                 >
+                  <RoundCheck checked={amount===option} size={17} />
                   <Text
                     style={[
                       styles.amountText,

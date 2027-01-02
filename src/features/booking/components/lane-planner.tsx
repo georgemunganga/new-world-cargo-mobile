@@ -1,3 +1,4 @@
+import { RoundCheck } from "@/src/shared/ui/round-check";
 import { CustomerConfirmationDialog } from "@/src/shared/ui/customer-confirmation-dialog";
 import { localIntercityStops } from "@/src/domain/booking/booking-validation";
 import { useStartBooking } from "../hooks/use-start-booking";
@@ -80,18 +81,7 @@ function Option({
         }}
       >
         <AppIcon name={icon} size={24} color={c.foreground} />
-        <View
-          style={{
-            width: 20,
-            height: 20,
-            backgroundColor: chosen ? c.primary : c.surface,
-            borderRadius: 10,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          {chosen && <AppIcon name="check" color={c.brandNavy} size={15} />}
-        </View>
+        <RoundCheck checked={chosen} size={20} />
       </View>
       <Text
         style={{
@@ -782,6 +772,7 @@ function VehicleEditor({ close }: { close: () => void }) {
               borderColor: v === vehicle ? c.primary : c.border,
             }}
           >
+            <RoundCheck checked={v === vehicle} size={18} />
             <VehicleArt small vehicle={v} />
             <Text style={{ color: c.foreground, fontSize: 13 }}>
               {vehicleLabels[v]}

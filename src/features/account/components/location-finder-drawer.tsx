@@ -1,3 +1,4 @@
+import { RoundCheck } from "@/src/shared/ui/round-check";
 import { buttonRadius } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { LocalLocationPicker } from "@/src/features/navigation/maps/local-location-picker";
@@ -190,9 +191,9 @@ export function LocationFinderDrawer({
               </View>
               <View style={styles.resultCopy}>
                 <View style={styles.resultLabelRow}>
+                  <RoundCheck checked={selected?.id === suggestion.id} />
                   <PrimaryButton
                     label={suggestion.label}
-                    icon={selected?.id === suggestion.id ? "check" : undefined}
                     onPress={() => {
                       void resolveRouteSuggestion(suggestion)
                         .then((resolved) => {
@@ -306,8 +307,8 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       backgroundColor: nwcColors.surfaceNavyTint,
     },
     resultCopy: { flex: 1 },
-    resultLabelRow: { flex: 1 },
-    useAction: { minHeight: 44, borderRadius: buttonRadius },
+    resultLabelRow: { flex: 1, flexDirection: "row", gap: 10, alignItems: "center" },
+    useAction: { flex: 1, minHeight: 44, borderRadius: buttonRadius },
     actions: { flexDirection: "row", gap: 9 },
     action: { minHeight: 44, flex: 1 },
   });
