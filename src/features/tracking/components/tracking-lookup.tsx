@@ -1,3 +1,4 @@
+import { ConnectionNotice } from "@/src/shared/ui/connection-notice";
 import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { ListSkeleton } from "@/src/shared/ui/skeleton";
@@ -296,6 +297,7 @@ export function TrackingLookupOverlay({
           <TrackingLookupContent mode="overlay" onDismiss={onDismiss} />
         </View>
       </View>
+      <ConnectionNotice />
     </Modal>
   );
 }

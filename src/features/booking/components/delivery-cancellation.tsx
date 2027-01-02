@@ -1,3 +1,4 @@
+import { ConnectionNotice } from "@/src/shared/ui/connection-notice";
 import { RoundCheck } from "@/src/shared/ui/round-check";
 import { router } from "expo-router";
 import { useState, useRef } from "react";
@@ -384,6 +385,7 @@ export function DeliveryCancellation({
             />
           </View>
         </KeyboardAvoidingView>
+        <ConnectionNotice />
       </Modal>
     );
   }
@@ -559,6 +561,7 @@ export function DeliveryCancellation({
             </View>
           </View>
         </View>
+        <ConnectionNotice />
       </Modal>
     </View>
   );

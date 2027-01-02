@@ -1,3 +1,4 @@
+import { ConnectionNotice } from "@/src/shared/ui/connection-notice";
 import { useState } from "react";
 import {
   Image,
@@ -322,6 +323,7 @@ export function ParcelFields({
             </TouchableOpacity>
           </View>
         </View>
+        <ConnectionNotice />
       </Modal>
     </View>
   );

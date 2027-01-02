@@ -1,3 +1,4 @@
+import { ConnectionNotice } from "@/src/shared/ui/connection-notice";
 import { useEffect, useState } from "react";
 import {
   Animated,
@@ -244,6 +245,7 @@ export function DeliverySheet({
           </View>
         </Animated.View>
       </View>
+      <ConnectionNotice />
     </Modal>
   );
 }

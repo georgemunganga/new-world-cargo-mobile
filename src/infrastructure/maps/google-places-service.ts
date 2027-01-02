@@ -1,3 +1,4 @@
+import { monitoredFetch } from "../api/connection-status";
 import {
   LUSAKA_CENTRE,
   LOCAL_RADIUS_METRES,
@@ -85,7 +86,7 @@ export async function autocompleteGooglePlaces(
     };
   }
 
-  const response = await fetch(autocompleteUrl, {
+  const response = await monitoredFetch(autocompleteUrl, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -130,7 +131,7 @@ export async function resolveGooglePlace(
   suggestion: RouteSuggestion,
 ): Promise<RouteSuggestion> {
   if (!suggestion.placeId || !googlePlacesConfigured()) return suggestion;
-  const response = await fetch(
+  const response = await monitoredFetch(
     `https://places.googleapis.com/v1/places/${encodeURIComponent(suggestion.placeId)}`,
     {
       headers: {

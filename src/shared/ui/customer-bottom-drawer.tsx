@@ -1,3 +1,4 @@
+import { ConnectionNotice } from "@/src/shared/ui/connection-notice";
 import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import {
@@ -164,6 +165,7 @@ export function CustomerBottomDrawer({
           </View>
         </KeyboardAvoidingView>
       </View>
+      <ConnectionNotice />
     </Modal>
   );
 }

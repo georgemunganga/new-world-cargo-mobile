@@ -1,3 +1,4 @@
+import { ConnectionNotice } from "@/src/shared/ui/connection-notice";
 import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { Modal, StyleSheet, TouchableOpacity, View } from "react-native";
@@ -88,6 +89,7 @@ export function CustomerConfirmationDialog({
           </View>
         </View>
       </View>
+      <ConnectionNotice />
     </Modal>
   );
 }

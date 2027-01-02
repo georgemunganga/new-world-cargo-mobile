@@ -1,3 +1,4 @@
+import { ConnectionNotice } from "@/src/shared/ui/connection-notice";
 import { AppIcon } from "@/src/shared/ui/app-icon";
 import Constants from "expo-constants";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
@@ -61,6 +62,7 @@ export function LocalLocationPicker(props: LocalLocationPickerProps) {
           </Text>
           <PrimaryButton label="Close" onPress={props.onClose} />
         </View>
+        <ConnectionNotice />
       </Modal>
     );
   }
@@ -680,6 +682,7 @@ function ConfiguredLocalLocationPicker({
           </View>
         </Animated.View>
       </View>
+      <ConnectionNotice />
     </Modal>
   );
 }

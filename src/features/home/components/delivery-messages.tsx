@@ -1,3 +1,4 @@
+import { ConnectionNotice } from "@/src/shared/ui/connection-notice";
 import { hasDeliveryMessages } from "../message-availability";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -451,6 +452,7 @@ export function DeliveryMessages({
               )}
             </KeyboardAvoidingView>
           </SafeAreaView>
+          <ConnectionNotice />
         </Modal>
       )}
     </>

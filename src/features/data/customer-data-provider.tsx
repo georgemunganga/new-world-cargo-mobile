@@ -6,11 +6,9 @@ import {
 import { loadRouteReferenceData } from "@/src/infrastructure/maps/route-autocomplete";
 import { useEffect, useState, type PropsWithChildren } from "react";
 import { AppState } from "react-native";
-import NetInfo from "@react-native-community/netinfo";
 import {
   QueryClientProvider,
   focusManager,
-  onlineManager,
 } from "@tanstack/react-query";
 import { useCustomerAuth } from "@/src/features/auth/state/customer-auth";
 import { customerQueries } from "./customer-queries";
@@ -38,15 +36,7 @@ function CustomerDataSession({
     const app = AppState.addEventListener("change", (state) =>
       focusManager.setFocused(state === "active"),
     );
-    const network = NetInfo.addEventListener((state) =>
-      onlineManager.setOnline(
-        state.isConnected !== false && state.isInternetReachable !== false,
-      ),
-    );
-    return () => {
-      app.remove();
-      network();
-    };
+    return () => app.remove();
   }, []);
   useEffect(() => {
     if (owner === "guest") return;

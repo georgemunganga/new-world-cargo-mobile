@@ -1,3 +1,4 @@
+import { monitoredFetch } from "../api/connection-status";
 const apiKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY?.trim() ?? "";
 
 export type MapCoordinate = { latitude: number; longitude: number };
@@ -15,7 +16,7 @@ export async function googleRoadPreview(
   signal?: AbortSignal,
 ) {
   if (!apiKey) throw new Error("Road route unavailable");
-  const response = await fetch(
+  const response = await monitoredFetch(
     "https://routes.googleapis.com/directions/v2:computeRoutes",
     {
       method: "POST",
