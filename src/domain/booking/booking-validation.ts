@@ -108,6 +108,14 @@ function lanePointConsistent(d: RecordValue, side: "origin" | "destination", poi
     point.latitude === d[side + "Latitude"] && point.longitude === d[side + "Longitude"];
 }
 
+export function localIntercityStops(value: unknown) {
+  const d=objectValue(value);
+  const pickup=lanePoint(d,"origin"), destination=lanePoint(d,"destination");
+  if(d.service==="intercity" && completeBookingAddress(pickup) && completeBookingAddress(destination) &&
+    lanePointConsistent(d,"origin",pickup) && lanePointConsistent(d,"destination",destination) &&
+    validLocalRoute(pickup,destination)) return {pickup,destination};
+}
+
 export function bookingRouteReady(service: BookingService, value: unknown): boolean {
   const d = objectValue(value);
   if (service === "local" || service === "custom") {
@@ -119,7 +127,7 @@ export function bookingRouteReady(service: BookingService, value: unknown): bool
   const origin = lanePoint(d,"origin"), destination = lanePoint(d,"destination");
   if (!completeBookingAddress(origin) || !completeBookingAddress(destination) ||
       !lanePointConsistent(d,"origin",origin) || !lanePointConsistent(d,"destination",destination)) return false;
-  if (service === "intercity") return (d.fulfilment==="collection"?branchId(destination.branchId):!destination.branchId) && zambiaPin(origin) && zambiaPin(destination) && distinctPins(origin,destination);
+  if (service === "intercity") return (d.fulfilment==="collection"?branchId(destination.branchId):!destination.branchId) && zambiaPin(origin) && zambiaPin(destination) && distinctPins(origin,destination) && !validLocalRoute(origin,destination);
   return nonblank(d.originCountry,120) && !/^(zambia|zm|zmb)$/i.test(d.originCountry.trim()) &&
     branchId(origin.branchId) && choice(d.method,"air","sea") &&
     (branchId(destination.branchId) ? (hasNoPin(destination) || zambiaPin(destination)) : zambiaPin(destination)) &&
@@ -133,6 +141,8 @@ export function bookingIssues(service: BookingService, value: unknown, now = Dat
   if (!bookingRouteReady(service,d)) add("route","route", service === "import"
     ? "Select a valid origin office, Zambia destination and shipping method."
     : "Complete both pickup and destination locations.");
+  if(service==="intercity" && localIntercityStops(d))
+    errors[0]={section:"route",field:"route",message:"Both stops are in Greater Lusaka. Switch to Local Delivery or edit your route."};
   if(service==="intercity"&&d.destinationCity&&((d.fulfilment==="collection"&&!d.destinationBranchId)||(d.fulfilment==="door_delivery"&&d.destinationBranchId)))
     errors.unshift({section:"route",field:"destination",message:"Select an NWC branch for collection or a street address for door delivery."});
   errors.push(...cargoIssues(d.cargoItems));

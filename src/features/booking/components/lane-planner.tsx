@@ -1,9 +1,12 @@
+import { CustomerConfirmationDialog } from "@/src/shared/ui/customer-confirmation-dialog";
+import { localIntercityStops } from "@/src/domain/booking/booking-validation";
+import { useStartBooking } from "../hooks/use-start-booking";
 import { OriginOfficePicker } from "./origin-office-picker";
 import { NwcSwitch } from "@/src/shared/ui/nwc-switch";
 import { vehicleLabels } from "../local-vehicle";
 import { VehicleArt } from "./vehicle-art";
 import type { LocalDeliveryVehicle } from "@/src/domain/cargo";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Keyboard, TouchableOpacity, View } from "react-native";
 import { Text } from "@/src/shared/ui/typography";
 import { router, useLocalSearchParams } from "expo-router";
@@ -130,11 +133,27 @@ export function LanePlanner({
   const [field, setField] = useState<Field | null>(
     edit === "cargo" || edit === "contacts" ? edit : null,
   );
+  const startBooking = useStartBooking();
+  const localStops = !international
+    ? localIntercityStops(intercityDraft)
+    : undefined;
+  const sameCity =
+    !international &&
+    routeReady &&
+    !!pickup?.city.trim() &&
+    pickup.city.trim().toLowerCase() === destination?.city.trim().toLowerCase();
+  const guardKey =
+    localStops || sameCity ? JSON.stringify([pickup, destination]) : undefined;
+  const [dismissed, setDismissed] = useState<string>();
+  useEffect(() => setDismissed(undefined), [guardKey]);
   const issues = bookingIssues(service, draft);
   const cargoReady = !issues.some((i) => i.section === "cargo");
   const contactsReady = !issues.some((i) => i.section === "contacts");
   const focused = useIsFocused();
-  const quoteEnabled = focused && routeReady && cargoReady && !field && !target;
+  const showGuard =
+    !!guardKey && guardKey !== dismissed && focused && !target && !field;
+  const quoteEnabled =
+    !showGuard && focused && routeReady && cargoReady && !field && !target;
   const pricing = useReviewedBookingQuote(
     service,
     draft,
@@ -163,8 +182,9 @@ export function LanePlanner({
   const home = international && door && !!importDraft.destinationAddress;
   const missingHub = home && !importDraft.receivingHubBranchId;
   const invalidRoute = !routeReady && !routeMissing && !methodRequired;
-  const action =
-    routeMissing === "from"
+  const action = localStops
+    ? "Switch to Local Delivery"
+    : routeMissing === "from"
       ? international
         ? "Choose origin office"
         : "Choose pickup"
@@ -184,6 +204,7 @@ export function LanePlanner({
                   ? "Back to review"
                   : "Review" + (price ? "  \u00b7  " + price : "");
   function proceed() {
+    if (localStops) return setDismissed(undefined);
     if (routeMissing) return setTarget(routeMissing);
     if (missingHub) return void retryDelivery?.();
     if (invalidRoute) return setTarget("to");
@@ -278,6 +299,35 @@ export function LanePlanner({
   }
   return (
     <>
+      {showGuard && (
+        <CustomerConfirmationDialog
+          visible
+          title={
+            localStops
+              ? "Switch to Local Delivery?"
+              : "Both stops are in the same city"
+          }
+          detail={
+            localStops
+              ? "Both stops are in Greater Lusaka. " +
+                (pickup?.branchId || destination?.branchId
+                  ? "Choose a street address for each branch stop after switching. "
+                  : "We'll keep your addresses, parcel and contacts. ") +
+                "You can review the local price before booking."
+              : "Local Delivery is only available in Greater Lusaka. You can keep this route with City-to-City or edit your stops."
+          }
+          dismissLabel="Edit route"
+          approveLabel={localStops ? "Switch" : "Continue"}
+          onDismiss={() => {
+            setDismissed(guardKey);
+            setTarget("to");
+          }}
+          onApprove={() => {
+            setDismissed(guardKey);
+            if (localStops) void startBooking("local", true);
+          }}
+        />
+      )}
       <BookingMapDrawerFrame
         planner
         showVehicle={!!home && importDraft.onwardDelivery === "local"}
@@ -459,7 +509,7 @@ export function LanePlanner({
             </Text>
           </TouchableOpacity>
         )}
-        {invalidRoute && !missingHub && (
+        {invalidRoute && !missingHub && !localStops && (
           <Text accessibilityRole="alert" style={{ color: c.error }}>
             {issues.find((i) => i.section === "route")?.message}
           </Text>

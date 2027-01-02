@@ -1,3 +1,4 @@
+import { localHandoff } from "@/src/domain/booking/local-handoff";
 import { newBookingEntry } from "../new-booking-entry";
 import { useNavigation } from "expo-router";
 import { useLayoutEffect, useRef } from "react";
@@ -33,7 +34,12 @@ export function useStartBooking() {
     navigation.isFocused() &&
     !!accountId &&
     current.current === accountId;
-  return async (service: BookingService) => {
+  return async (service: BookingService, switchFromIntercity = false) => {
+    const transfer =
+      switchFromIntercity && service === "local"
+        ? localHandoff(draft.intercityDraft)
+        : undefined;
+    if (switchFromIntercity && !transfer) return;
     if (busy.current || !active()) return;
     busy.current = true;
     try {
@@ -59,7 +65,10 @@ export function useStartBooking() {
       else if (service === "import") draft.resetImportDraft();
       else if (service === "intercity") draft.resetIntercityDraft();
       else draft.resetCustomDraft();
-      router.push(bookingRoute(service));
+      if (transfer) {
+        draft.updateLocalDraft(transfer);
+        router.replace(bookingRoute("local"));
+      } else router.push(bookingRoute(service));
     } catch {
       if (active())
         toast.error(
