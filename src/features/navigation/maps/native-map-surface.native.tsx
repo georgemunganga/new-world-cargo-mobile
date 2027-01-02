@@ -192,7 +192,7 @@ function ConfiguredNativeMapSurface({
   const radius = useRef(180);
   const interrupted = useRef(false);
   const scanStarted = useRef(false);
-  const userControl = () => { if (scan) interrupted.current = true; };
+  const userControl = () => { interrupted.current = true; };
   const latestRoute = useRef(localCamera);
   latestRoute.current = localCamera;
   useEffect(() => {
@@ -218,12 +218,29 @@ function ConfiguredNativeMapSurface({
   useEffect(() => {
     if (!mapReady || zoom == null || latitude == null || longitude == null || operatorPosition) return;
     if (scan && (!tilesReady || reduceMotion == null)) return;
-    if (scan && interrupted.current) return;
+    if (interrupted.current) return;
     if (!scan || reduceMotion || pickupLat == null || pickupLng == null) {
+      // Android can drop camera commands while the picker or keyboard closes.
+      // Check once after layout settles, without overriding a manual pan.
+      let active = true;
       const timer = setTimeout(() => {
-        if (latestRoute.current) map.current?.animateCamera(latestRoute.current, {duration: reduceMotion ? 0 : 300});
-      },100);
-      return () => clearTimeout(timer);
+        if (!latestRoute.current || interrupted.current) return;
+        if (reduceMotion || !destination) map.current?.setCamera(latestRoute.current);
+        else map.current?.animateCamera(latestRoute.current, {duration: 300});
+      }, 120);
+      const verify = setTimeout(() => {
+        if (interrupted.current || !map.current) return;
+        void map.current.getCamera().then(camera => {
+          const desired = latestRoute.current;
+          if (!active || !desired || interrupted.current) return;
+          if (camera.zoom == null || Math.abs(camera.zoom - desired.zoom) > 0.6 ||
+              Math.abs(camera.center.latitude - desired.center.latitude) > 0.01 ||
+              Math.abs(camera.center.longitude - desired.center.longitude) > 0.01) {
+            map.current?.setCamera(desired);
+          }
+        }).catch(() => {});
+      }, 850);
+      return () => { active = false; clearTimeout(timer); clearTimeout(verify); };
     }
     if (scanStarted.current) return;
     // Road geometry can arrive after the map. Let the native camera interpolate
@@ -448,7 +465,7 @@ function ConfiguredNativeMapSurface({
               resetInternationalOverview();
             else handleZoomChange();
           }}
-          onPanDrag={scan ? userControl : undefined}
+          onPanDrag={userControl}
           onRegionChange={(region, details) => {
             if (details?.isGesture) userControl();
             updateRadius(region);
