@@ -1,3 +1,4 @@
+import { LoadingRing } from "@/src/shared/ui/screen-loader";
 import { ConnectionNotice } from "@/src/shared/ui/connection-notice";
 import { AppIcon } from "@/src/shared/ui/app-icon";
 import Constants from "expo-constants";
@@ -532,7 +533,7 @@ function ConfiguredLocalLocationPicker({
               style={styles.gps}
             >
               {locating ? (
-                <ActivityIndicator color={nwcColors.foreground} />
+                <LoadingRing size={22} label="Finding your location" />
               ) : (
                 <AppIcon
                   name="navigation"
@@ -669,7 +670,7 @@ function ConfiguredLocalLocationPicker({
                   ]}
                 >
                   {saving ? (
-                    <ActivityIndicator color={nwcColors.foreground} />
+                    <LoadingRing size={22} label="Saving place" />
                   ) : (
                     <AppIcon
                       name={saved ? "bookmark" : "bookmark-outline"}

@@ -1,8 +1,8 @@
+import { LoadingRing } from "@/src/shared/ui/screen-loader";
 import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Keyboard,
   StyleSheet,
   TouchableOpacity,
@@ -57,7 +57,7 @@ export function ContactPickerAction({
       style={[styles.action, minimumTouchTarget]}
     >
       {loading ? (
-        <ActivityIndicator color={nwcColors.foreground} />
+        <LoadingRing size={22} label="Opening contacts" />
       ) : (
         <AppIcon
           name="contacts-outline"

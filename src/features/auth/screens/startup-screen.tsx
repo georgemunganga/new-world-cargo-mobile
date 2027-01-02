@@ -1,6 +1,4 @@
-import { View } from "react-native";
-import { Screen } from "@/src/shared/ui/nwc-ui";
-import { ProfileSkeleton, ListSkeleton } from "@/src/shared/ui/skeleton";
+import { ScreenLoader } from "@/src/shared/ui/screen-loader";
 import { Redirect, router, type Href } from "expo-router";
 import { AppStateScreen } from "@/src/shared/ui/system/app-state-screen";
 import { startupDestination } from "@/src/features/startup/startup-flow";
@@ -26,14 +24,7 @@ export default function StartupScreen() {
     );
   };
   if (scenario === "restoring" || isRestoring || isRestoringOnboarding)
-    return (
-      <Screen>
-        <View style={{ padding: 20, gap: 24 }}>
-          <ProfileSkeleton />
-          <ListSkeleton count={2} />
-        </View>
-      </Screen>
-    );
+    return <ScreenLoader branded label="Opening your account" />;
   if (scenario === "normal")
     return (
       <Redirect

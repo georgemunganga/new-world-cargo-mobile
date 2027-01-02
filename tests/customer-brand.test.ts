@@ -13,20 +13,19 @@ it("uses the same wordmark artwork as Agent and Driver", () => {
 });
 
 it.each([
-  "bootstrap/RootLayout",
+  "shared/ui/screen-loader",
   "features/auth/screens/auth/welcome-screen",
   "features/auth/screens/auth/permissions-screen",
   "features/auth/components/auth-shell",
   "features/home/components/customer-home-header",
 ])("shares the brand component in %s", (file) => {
   const source = readFileSync("src/" + file + ".tsx", "utf8");
-  expect(source).toContain("<NwcWordmark ");
+  expect(source).toMatch(/<NwcWordmark\s/);
   expect(source).not.toContain("new-world-cargo-logo");
 });
 
 it("bounds each wordmark instead of inheriting the PNG height on Android", () => {
   for (const [file, styleName] of [
-    ["bootstrap/RootLayout", "splashLogo"],
     ["features/auth/screens/auth/welcome-screen", "logo"],
     ["features/auth/screens/auth/permissions-screen", "logo"],
     ["features/auth/components/auth-shell", "logo"],
@@ -86,4 +85,12 @@ it("keeps Google visible but disabled until real sign-in is connected", () => {
   expect(button).not.toContain("onPress");
   expect(source).toContain("Unavailable in this build");
   expect(source).toContain('label="Track a shipment"');
+});
+
+it("uses a bounded yellow wordmark during restoration without a fixed splash delay", () => {
+  const root = readFileSync("src/bootstrap/RootLayout.tsx", "utf8");
+  expect(root).toMatch(/if \(isRestoring\) return <ScreenLoader branded/);
+  expect(root).not.toContain("setShowSplash");
+  const loader = readFileSync("src/shared/ui/screen-loader.tsx", "utf8");
+  expect(loader).toMatch(/<NwcWordmark\s+style=\{\{\s*width: \d+, height: \d+, tintColor: colors.primary/);
 });

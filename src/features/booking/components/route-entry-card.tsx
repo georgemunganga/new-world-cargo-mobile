@@ -1,3 +1,4 @@
+import { LoadingRing } from "@/src/shared/ui/screen-loader";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import {
@@ -271,7 +272,10 @@ export function RouteEntryCard({
                   {selected ? (
                     <>
                       <View style={styles.copy}>
-                        <Text style={styles.label}>{label}</Text>
+                        <View style={{flexDirection:"row",alignItems:"center",gap:6}}>
+                          <Text style={styles.label}>{label}</Text>
+                          {searching && results.length > 0 && <LoadingRing size={14} label="Checking places" />}
+                        </View>
                         <TextInput
                           ref={field}
                           accessibilityLabel={label}

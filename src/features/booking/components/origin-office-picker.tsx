@@ -1,3 +1,5 @@
+import { LoadingRing } from "@/src/shared/ui/screen-loader";
+import { ListSkeleton } from "@/src/shared/ui/skeleton";
 import { RoundCheck } from "@/src/shared/ui/round-check";
 import { useState, useRef, useEffect } from "react";
 import {
@@ -5,7 +7,6 @@ import {
   Keyboard,
   Pressable,
   ScrollView,
-  ActivityIndicator,
 } from "react-native";
 import { Text, TextInput } from "@/src/shared/ui/typography";
 import { PrimaryButton, IconButton } from "@/src/shared/ui/nwc-ui";
@@ -278,11 +279,11 @@ export function OriginOfficePicker({
           ))}
         </ScrollView>
       )}
-      {busy && <ActivityIndicator color={c.primary} />}
+      {busy && !loading && <LoadingRing size={24} label="Finding offices" />}
       {!!error && <Text style={muted}>{error}</Text>}
       {results.map((o) => row(o, false))}
       {loading ? (
-        <ActivityIndicator color={c.primary} />
+        <ListSkeleton count={3} />
       ) : !offices.length ? (
         <PrimaryButton label="Retry loading offices" onPress={refresh} />
       ) : place && !office ? (

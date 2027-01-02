@@ -1,8 +1,7 @@
-import { NwcWordmark } from "@/src/shared/ui/nwc-wordmark";
-import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
+import { ScreenLoader } from "@/src/shared/ui/screen-loader";
 import { CustomerDataProvider } from "@/src/features/data/customer-data-provider";
 import { Stack } from "expo-router";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect } from "react";
 import {
   Poppins_400Regular,
   Poppins_500Medium,
@@ -13,7 +12,7 @@ import {
 } from "@expo-google-fonts/poppins";
 import { StatusBar } from "expo-status-bar";
 import * as ScreenOrientation from "expo-screen-orientation";
-import { Platform, StyleSheet, View } from "react-native";
+import { Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ThemeProvider } from "@/src/shared/runtime/theme-provider";
@@ -60,8 +59,6 @@ function NativeFontRoot() {
 }
 
 function AppRoot() {
-  const [showSplash, setShowSplash] = useState(true);
-
   useEffect(() => {
     analytics.track("app_opened");
     if (Platform.OS !== "web") {
@@ -72,8 +69,6 @@ function AppRoot() {
           console.warn("[NWC UI] Could not lock screen orientation", error);
       });
     }
-    const timer = setTimeout(() => setShowSplash(false), 1800);
-    return () => clearTimeout(timer);
   }, []);
 
   return (
@@ -88,8 +83,12 @@ function AppRoot() {
                     <CustomerBillingAccountProvider>
                       <NotificationPreferenceProvider>
                         <BookingDraftProvider>
-                          <StatusBar style={showSplash ? "light" : "dark"} />
-                          <ServiceSignals><SessionRoutes /></ServiceSignals>
+                          <StatusBar style="auto" />
+                          <ServiceSignals>
+                            <Suspense fallback={<ScreenLoader />}>
+                              <SessionRoutes />
+                            </Suspense>
+                          </ServiceSignals>
                         </BookingDraftProvider>
                       </NotificationPreferenceProvider>
                     </CustomerBillingAccountProvider>
@@ -100,42 +99,13 @@ function AppRoot() {
           </ThemeProvider>
         </AppToastProvider></ConnectionProvider>
       </SafeAreaProvider>
-      {showSplash ? <LaunchSplash /> : null}
     </GestureHandlerRootView>
   );
 }
 
-function LaunchSplash() {
-  const nwcColors = useNwcColors();
-  const styles = createThemedStyles_styles(nwcColors);
-
-  return (
-    <View style={styles.splash}>
-      <NwcWordmark style={styles.splashLogo} />
-    </View>
-  );
-}
-
-const createThemedStyles_styles = (nwcColors: NwcPalette) =>
-  StyleSheet.create({
-    splash: {
-      ...StyleSheet.absoluteFillObject,
-      zIndex: 1000,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: nwcColors.primary,
-    },
-    splashContent: { alignItems: "center", justifyContent: "center" },
-    splashLogo: {
-      width: 168,
-      height: 67.2,
-      tintColor: nwcColors.brandNavy,
-    },
-  });
-
 function SessionRoutes() {
   const { customer, isRestoring } = useCustomerAuth();
-  if (isRestoring) return <LaunchSplash />;
+  if (isRestoring) return <ScreenLoader branded label="Opening your account" />;
   return (
     <Stack screenOptions={{ headerShown: false, animation: "fade" }}>
       <Stack.Screen name="index" />

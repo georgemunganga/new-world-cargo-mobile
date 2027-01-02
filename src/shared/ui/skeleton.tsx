@@ -1,71 +1,56 @@
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
-import { useEffect, useRef } from "react";
+import { createContext, useContext, useMemo } from "react";
 import {
-  AccessibilityInfo,
   Animated,
   StyleSheet,
   View,
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+import { useLoadingProgress } from "./screen-loader";
+
+const Pulse = createContext<Animated.AnimatedInterpolation<number> | undefined>(
+  undefined,
+);
 
 export function Skeleton({ style }: { style?: StyleProp<ViewStyle> }) {
-  const nwcColors = useNwcColors();
-  const styles = createThemedStyles_styles(nwcColors);
-
-  return <View style={[styles.bone, style]} />;
+  const colors = useNwcColors();
+  const opacity = useContext(Pulse);
+  return (
+    <Animated.View
+      style={[
+        { backgroundColor: colors.border, borderRadius: 8 },
+        style,
+        { opacity: opacity ?? 1 },
+      ]}
+    />
+  );
 }
+
 export function SkeletonGroup({
   children,
   style,
   label = "Loading content",
 }: React.PropsWithChildren<{ style?: StyleProp<ViewStyle>; label?: string }>) {
-  const opacity = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    let active = true;
-    let animation: Animated.CompositeAnimation | undefined;
-    const update = (reduce: boolean) => {
-      animation?.stop();
-      opacity.setValue(1);
-      if (!reduce && active) {
-        animation = Animated.loop(
-          Animated.sequence([
-            Animated.timing(opacity, {
-              toValue: 0.48,
-              duration: 800,
-              useNativeDriver: true,
-            }),
-            Animated.timing(opacity, {
-              toValue: 1,
-              duration: 800,
-              useNativeDriver: true,
-            }),
-          ]),
-        );
-        animation.start();
-      }
-    };
-    void AccessibilityInfo.isReduceMotionEnabled().then(update);
-    const listener = AccessibilityInfo.addEventListener(
-      "reduceMotionChanged",
-      update,
-    );
-    return () => {
-      active = false;
-      animation?.stop();
-      listener.remove();
-    };
-  }, [opacity]);
+  const progress = useLoadingProgress(1150);
+  const pulse = useMemo(
+    () =>
+      progress.interpolate({
+        inputRange: [0, 0.1, 0.4, 0.5, 0.6, 0.9, 1],
+        outputRange: [1, 0.94, 0.42, 0.34, 0.42, 0.94, 1],
+      }),
+    [progress],
+  );
   return (
-    <Animated.View
+    <View
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel={label}
       accessibilityState={{ busy: true }}
-      style={[{ opacity, gap: 12 }, style]}
+      style={[{ gap: 12 }, style]}
     >
-      {children}
-    </Animated.View>
+      <Pulse.Provider value={pulse}>{children}</Pulse.Provider>
+    </View>
   );
 }
 export function ListSkeleton({
@@ -121,7 +106,7 @@ export function MapSkeleton({
           height: fill ? undefined : height,
           overflow: "hidden",
           borderRadius: 24,
-          backgroundColor: nwcColors.surfaceRaised,
+          backgroundColor: nwcColors.surface,
         },
         fill && StyleSheet.absoluteFillObject,
       ]}
@@ -183,14 +168,13 @@ export function InvoiceSkeleton() {
 }
 const createThemedStyles_styles = (nwcColors: NwcPalette) =>
   StyleSheet.create({
-    bone: { backgroundColor: nwcColors.surfaceRaised, borderRadius: 8 },
     card: {
       borderRadius: 20,
       borderWidth: 1,
       borderColor: nwcColors.border,
       padding: 20,
       gap: 16,
-      backgroundColor: nwcColors.surfaceRaised,
+      backgroundColor: nwcColors.surface,
     },
     row: { flexDirection: "row", alignItems: "center", gap: 12 },
   });

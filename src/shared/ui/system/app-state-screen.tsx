@@ -1,5 +1,5 @@
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
-import { Skeleton, SkeletonGroup } from "@/src/shared/ui/skeleton";
+import { LoadingRing } from "@/src/shared/ui/screen-loader";
 import { StyleSheet, View } from "react-native";
 import { Text } from "@/src/shared/ui/typography";
 import { AppIcon, type AppIconName } from "@/src/shared/ui/app-icon";
@@ -41,11 +41,9 @@ export function AppStateScreen({
   return (
     <Screen>
       <View style={styles.page}>
-        <View style={[styles.iconWrap, { backgroundColor: color }]}>
+        <View style={[styles.iconWrap, { backgroundColor: loading ? nwcColors.surface : color }]}>
           {loading ? (
-            <SkeletonGroup>
-              <Skeleton style={{ width: 52, height: 52, borderRadius: 18 }} />
-            </SkeletonGroup>
+            <LoadingRing label={title} />
           ) : (
             <AppIcon
               name={icon}
