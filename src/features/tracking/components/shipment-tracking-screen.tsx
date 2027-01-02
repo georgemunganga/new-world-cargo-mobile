@@ -1,3 +1,4 @@
+import { ShipmentPayment } from "@/src/features/billing/components/shipment-payment";
 import { shipmentServiceLabels } from "@/src/domain/shipment-service";
 import { nextShipmentStep } from "@/src/domain/tracking/next-shipment-step";
 
@@ -86,6 +87,7 @@ export function ShipmentTrackingScreen({
             </Text>
           ) : null}
           <LiveShipmentContextCard shipment={shipment} />
+          {customerActions && <ShipmentPayment id={shipment.id}/>}
           <TrackingReferenceActions reference={shipment.reference} />
           {customerActions && contact ? (
             <TrackingContactCard
@@ -134,7 +136,6 @@ export function ShipmentTrackingScreen({
           {customerActions ? (
             <TrackingActionList
               onOrder={() => router.push(`/orders/${shipment.id}` as never)}
-              onPayment={() => router.push("/bills" as never)}
               onSupport={() =>
                 router.push({
                   pathname: "/support",

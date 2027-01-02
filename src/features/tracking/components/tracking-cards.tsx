@@ -346,13 +346,11 @@ export function DeliveryProgressCard({ shipment }: { shipment: Shipment }) {
 
 export function TrackingActionList({
   onOrder,
-  onPayment,
   onSupport,
   onPickup,
   onDelivery,
 }: {
   onOrder: () => void;
-  onPayment: () => void;
   onSupport: () => void;
   onPickup?: () => void;
   onDelivery?: () => void;
@@ -383,11 +381,6 @@ export function TrackingActionList({
       label: "Order details",
       icon: "clipboard-text-outline",
       onPress: onOrder,
-    },
-    {
-      label: "Payment details",
-      icon: "credit-card-outline",
-      onPress: onPayment,
     },
     { label: "Support", icon: "lifebuoy", onPress: onSupport },
   ];

@@ -41,6 +41,15 @@ describe("mobile payment details", () => {
     status: "processing",
   };
   const checkout = { amount, invoiceId: "12", methods: ["mobile-money"] };
+  it.each(["MTN", "Airtel", "Zamtel"] as const)("sends the selected %s network with a new collection", async (provider) => {
+    get.mockResolvedValueOnce({ data: null }).mockResolvedValueOnce({
+      data: { ...checkout, mobileMoneyNetworks: [provider.toLowerCase()] },
+    });
+    post.mockResolvedValueOnce({ data: intent });
+    await billing.confirmInvoicePayment({ ...input, mobileMoney: { ...input.mobileMoney, provider } });
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(post.mock.calls[0][1]).toMatchObject({ network: provider.toLowerCase(), idempotencyKey: requestId });
+  });
   it("checks for open attempts on entry without collecting", async () => {
     for (const [data, expected] of [
       [null, false],
@@ -98,6 +107,7 @@ describe("mobile payment details", () => {
       invoiceId: 12,
       method: "mobile-money",
       phone: input.mobileMoney.phone,
+      network: "mtn",
       idempotencyKey: requestId,
     }, {headers: {"Idempotency-Key": requestId}});
   });
@@ -107,6 +117,8 @@ describe("mobile payment details", () => {
       { amount: { ...amount, currency: "USD" } },
       { invoiceId: "13" },
       { methods: ["card"] },
+      { mobileMoneyNetworks: ["airtel", "zamtel"] },
+      { mobileMoneyNetworks: [] },
     ]) {
       get
         .mockResolvedValueOnce({ data: null })

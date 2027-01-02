@@ -37,3 +37,15 @@ Sign-in, registration, verification, recovery, disabled-account, session expiry,
 | Legal | Opened Legal and Privacy on TECNO. The index marks documents as awaiting approval while individual documents show effective dates. | Reconcile status and approved dates before launch. Do not interpret opening a page as accepting legal terms. |
 | Payment and notification setup | Reviewed the mobile API mapping, confirmed the test wallet currency and separated invoice and shipment codes. Saving enabled preferences re-registers the current phone even if a different device is registered. | Confirm delivery on two devices and after switching accounts. Verify checkout, status recovery, replacement and reversed bills in staging. |
 | Other routes | Reviewed route inventory including recovery, permission details, returns, pickup and tracking entry points. | Exercise signed-out, blocked and expired sessions, public tracking, scan denial, a returnable shipment and a scheduled pickup. These remain separate release checks. |
+
+## Shipment payment checks
+
+The app uses the existing Laravel collector. The payment provider key, callback settings and settlement remain on the server. The server's mobile gateway check currently limits mobile collections to staging and testing. A configured provider by itself does not enable the production mobile route.
+
+1. Use a customer-owned shipment with an issued, fully unpaid ZMW invoice. Open tracking and order details. Compare the displayed balance to GET /api/v1/shipments/{id}/payments. No payment prompt should appear on opening either screen.
+2. Use Review & pay. Check the invoice number and amount, choose the network and enter a mobile money number. The app verifies the current checkout before submitting. Confirm that only an explicit customer action sends POST /api/v1/payments/intents. A booking awaiting conversion must never use its booking number as an invoice ID.
+3. Delay the provider response, close the app and reopen the shipment. Check payment status should recover the original request without a new collection. After confirmation compare the invoice and receipt, then return to tracking.
+4. Repeat with an amount change, a missing method, a partial balance and USD. No full mobile debit should be initiated. A quote alone must never be charged. Prepare invoice is separate from paying and is only offered when the shipment API permits it.
+5. Repeat on another account, a cancelled order, a public tracking link and a receipt for a different shipment. Confirm the customer can only read their own payment data and that one invoice never silently falls back to another.
+
+The mobile payment tests and isolated Laravel tests simulate provider responses. No funds were collected during this review.

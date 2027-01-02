@@ -33,7 +33,7 @@ export default function ReceiptHistoryScreen() {
   const paidInvoices = invoices.filter((invoice) => invoice.status === "paid");
   const openReceipt = (invoiceId: string) => {
     selectInvoice(invoiceId);
-    router.push("/bills/receipt");
+    router.push({pathname:"/bills/receipt",params:{invoiceId}});
   };
   const documentAction = (invoice: (typeof invoices)[number]) => {
     void exportReceipt(invoice).then((result) =>

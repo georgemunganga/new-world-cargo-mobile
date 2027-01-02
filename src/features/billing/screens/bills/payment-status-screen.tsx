@@ -19,7 +19,9 @@ export default function PaymentStatusScreen() {
     setPaymentState,
     confirmSelectedInvoicePayment,
   } = useCustomerBillingAccount();
-  const { invoiceId } = useLocalSearchParams<{invoiceId?: string}>();
+  const { invoiceId,shipmentId } = useLocalSearchParams<{invoiceId?: string;shipmentId?:string}>();
+  const fromShipment = typeof shipmentId==="string" && /^[1-9]\d*$/.test(shipmentId);
+  const params={invoiceId,...(fromShipment ? {shipmentId}:{})};
   const live = featureFlags.useLaravelBillingActions;
   const routeInvoice = typeof invoiceId === "string" && /^[1-9]\d*$/.test(invoiceId) ? invoiceId : undefined;
   const bound = !live || (!!routeInvoice && selectedInvoice?.id === routeInvoice && selectedInvoiceId === routeInvoice);
@@ -64,7 +66,7 @@ export default function PaymentStatusScreen() {
           ? "Payment is unconfirmed. Do not pay again. Check the status or contact your branch."
           : presentation.detail,
   };
-  const goToBill = () => router.replace("/bills" as Href);
+  const goToBill = () => fromShipment ? router.replace({pathname:"/tracking/[shipmentId]",params:{shipmentId:shipmentId!}}) : router.replace("/bills" as Href);
   if (paymentState === "pending")
     return (
       <AppStateScreen
@@ -72,7 +74,7 @@ export default function PaymentStatusScreen() {
         loading
         primaryLabel="Check payment status"
         onPrimary={check}
-        secondaryLabel="Back to Bills"
+        secondaryLabel={fromShipment?"Back to tracking":"Back to Bills"}
         onSecondary={goToBill}
       />
     );
@@ -81,8 +83,8 @@ export default function PaymentStatusScreen() {
       <AppStateScreen
         {...state}
         primaryLabel="View receipt"
-        onPrimary={() => router.replace("/bills/receipt" as Href)}
-        secondaryLabel="Back to Bills"
+        onPrimary={() => router.replace({pathname:"/bills/receipt",params})}
+        secondaryLabel={fromShipment?"Back to tracking":"Back to Bills"}
         onSecondary={goToBill}
       />
     );
@@ -93,9 +95,9 @@ export default function PaymentStatusScreen() {
         primaryLabel="Try payment again"
         onPrimary={() => {
           setPaymentState("ready");
-          router.replace("/bills/payment" as Href);
+          router.replace({pathname:"/bills/payment",params});
         }}
-        secondaryLabel="Back to Bills"
+        secondaryLabel={fromShipment?"Back to tracking":"Back to Bills"}
         onSecondary={goToBill}
       />
     );
@@ -106,9 +108,9 @@ export default function PaymentStatusScreen() {
         primaryLabel="Return to invoice"
         onPrimary={() => {
           setPaymentState("ready");
-          router.replace("/bills/payment" as Href);
+          router.replace({pathname:"/bills/payment",params});
         }}
-        secondaryLabel="Back to Bills"
+        secondaryLabel={fromShipment?"Back to tracking":"Back to Bills"}
         onSecondary={goToBill}
       />
     );
@@ -118,7 +120,7 @@ export default function PaymentStatusScreen() {
         {...state}
         primaryLabel={bound ? "Check confirmation again" : "Back to Bills"}
         onPrimary={bound ? check : goToBill}
-        secondaryLabel="Back to Bills"
+        secondaryLabel={fromShipment?"Back to tracking":"Back to Bills"}
         onSecondary={goToBill}
       />
     );
@@ -134,8 +136,8 @@ export default function PaymentStatusScreen() {
     <AppStateScreen
       {...state}
       primaryLabel="Review invoice"
-      onPrimary={() => router.replace("/bills/payment" as Href)}
-      secondaryLabel="Back to Bills"
+      onPrimary={() => router.replace({pathname:"/bills/payment",params})}
+      secondaryLabel={fromShipment?"Back to tracking":"Back to Bills"}
       onSecondary={goToBill}
     />
   );

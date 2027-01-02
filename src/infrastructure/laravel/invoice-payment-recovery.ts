@@ -13,7 +13,7 @@ type Intent = {
   method?: string;
   canRetry?: boolean;
 };
-type Checkout = { invoiceId?: string; amount?: PortalMoney; methods?: string[] };
+type Checkout = { invoiceId?: string; amount?: PortalMoney; methods?: string[]; mobileMoneyNetworks?: string[] };
 type Invoice = { id?: string; status?: string; total?: PortalMoney; paidAt?: string };
 type Response<T> = { data: T };
 type Api = {
@@ -153,6 +153,11 @@ export function createInvoicePaymentRecovery(api: Api, store: PaymentMarkerStore
           if (!checkout || checkout.invoiceId !== invoiceId || !matches(checkout.amount, minor) ||
               !Array.isArray(checkout.methods) || !checkout.methods.includes("mobile-money"))
             throw Error("Refresh this invoice or contact your branch before paying.");
+          const network = input.mobileMoney?.provider?.toLowerCase();
+          const available = checkout.mobileMoneyNetworks;
+          if (!network || !["mtn", "airtel", "zamtel"].includes(network) ||
+              (available !== undefined && (!Array.isArray(available) || !available.includes(network))))
+            throw Error("Choose an available mobile money network.");
           marker = {version: 1, invoiceId, amountMinor: minor, requestId: input.requestId};
           // The durable write MUST complete before the only collection POST.
           // If storage writes fail (even ambiguously), never send the request.
@@ -161,7 +166,7 @@ export function createInvoicePaymentRecovery(api: Api, store: PaymentMarkerStore
           try {
             active(session);
             intent = (await api.post<Response<Intent>>("/api/v1/payments/intents", {
-              invoiceId: Number(invoiceId), method: "mobile-money", phone,
+              invoiceId: Number(invoiceId), method: "mobile-money", phone, network,
               idempotencyKey: marker.requestId,
             }, {headers: {"Idempotency-Key": marker.requestId!}})).data;
             active(session);

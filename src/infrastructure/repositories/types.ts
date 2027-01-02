@@ -78,6 +78,8 @@ export type TrackingRepository = {
 };
 
 export type BillingRepository = {
+  shipmentBalance?: (id:string,prepare?:boolean)=>Promise<import("@/src/domain/shipment-payment").ShipmentBalance>;
+  reviewInvoice?: (id:string)=>Promise<import("@/src/domain/shipment-payment").PaymentReview>;
   listInvoices(): Promise<CustomerInvoice[]>;
   getInvoice(id: string): Promise<CustomerInvoice | null>;
 };

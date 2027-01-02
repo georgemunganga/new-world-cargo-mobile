@@ -66,7 +66,7 @@ export default function InvoiceDetailScreen() {
   const reminderOn = Boolean(reminders[invoice.id]);
   const pay = () => {
     selectInvoice(invoice.id);
-    router.push("/bills/payment" as Href);
+    router.push({pathname:"/bills/payment",params:{invoiceId:invoice.id}});
   };
   const documentAction = (kind: "invoice" | "receipt") => {
     const request =
@@ -280,7 +280,7 @@ export default function InvoiceDetailScreen() {
             <PrimaryButton
               label="View receipt"
               icon="receipt-text-outline"
-              onPress={() => router.push("/bills/receipt" as Href)}
+              onPress={() => router.push({pathname:"/bills/receipt",params:{invoiceId:invoice.id}})}
             />
           )}
         </ScrollView>

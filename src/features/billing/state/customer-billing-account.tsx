@@ -64,6 +64,7 @@ type CustomerBillingAccountContextValue = {
   clearActionError: () => void;
   setPaymentState: (state: MockPaymentState) => void;
   selectInvoice: (invoiceId?: string) => void;
+  openShipmentInvoice: (invoice:MockInvoice)=>void;
   setSelectedPaymentMethod: (method: MockPaymentMethod) => void;
   selectSavedPaymentMethod: (methodId: string) => void;
   setDefaultPaymentMethod: (methodId: string) => void;
@@ -101,7 +102,7 @@ export function CustomerBillingAccountProvider({
       ? repositories.billingActions.hasInvoiceAttempt(invoiceId, accountId ? {accountId, isActive: () => sessionActive.current} : undefined)
       : Promise.resolve(false), [accountId]);
   const refreshBillingCache = () => {
-    for (const key of ["invoices", "methods", "wallet", "shipments"])
+    for (const key of ["invoices", "methods", "wallet", "shipments", "shipment-payment"])
       void queryClient.invalidateQueries({ queryKey: [key] });
   };
   const useLiveBilling = featureFlags.useLaravelBilling;
@@ -452,6 +453,13 @@ export function CustomerBillingAccountProvider({
     setPaymentState,
     mobileMoney,
     setMobileMoney,
+    openShipmentInvoice:(invoice)=>{
+      selectionVersion.current++;
+      setInvoices(current=>[invoice,...current.filter(entry=>entry.id!==invoice.id)]);
+      setActionError("");
+      setPaymentState("ready");
+      selectInvoice(invoice.id);
+    },
     selectInvoice: (id) => {
       if (id === selectedInvoiceId) return;
       selectionVersion.current++;

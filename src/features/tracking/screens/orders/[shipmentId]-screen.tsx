@@ -1,3 +1,4 @@
+import { ShipmentPayment } from "@/src/features/billing/components/shipment-payment";
 import { orderStopLabel } from "@/src/features/booking/local-stop-label";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { ListSkeleton } from "@/src/shared/ui/skeleton";
@@ -70,6 +71,7 @@ export default function OrderDetailsScreen() {
               </View>
             ))}
           </View>
+          <ShipmentPayment id={shipment.id}/>
         </ScrollView>
       </View>
     </Screen>

@@ -9,7 +9,7 @@ import { isValidMobileMoneyPhone } from "@/src/domain/auth/auth-flow";
 import { InvoiceSkeleton } from "@/src/shared/ui/skeleton";
 import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "@/src/shared/ui/typography";
-import { router, type Href } from "expo-router";
+import { router, useLocalSearchParams, type Href } from "expo-router";
 import { AppIcon } from "@/src/shared/ui/app-icon";
 import {
   Card,
@@ -45,7 +45,8 @@ export default function PaymentScreen() {
     confirmSelectedInvoicePayment,
     hasInvoiceAttempt,
   } = useCustomerBillingAccount();
-  const invoice = selectedInvoice;
+  const {invoiceId:requested,shipmentId} = useLocalSearchParams<{invoiceId?:string;shipmentId?:string}>();
+  const invoice = (requested && selectedInvoice?.id!==requested) || selectedInvoice?.status==="paid" ? undefined : selectedInvoice;
   const method = selectedPaymentMethod;
   const live = featureFlags.useLaravelBillingActions;
   const invoiceId = invoice?.id;
@@ -91,7 +92,7 @@ export default function PaymentScreen() {
       confirmSelectedInvoicePayment(true);
       router.push({
         pathname: "/bills/payment-status",
-        params: { invoiceId },
+        params: { invoiceId, ...(shipmentId ? {shipmentId}: {}) },
       } as Href);
       return;
     }
@@ -105,7 +106,7 @@ export default function PaymentScreen() {
     confirmSelectedInvoicePayment();
     router.push({
       pathname: "/bills/payment-status",
-      params: { invoiceId },
+      params: { invoiceId, ...(shipmentId ? {shipmentId}: {}) },
     } as Href);
   };
   if (!invoice)

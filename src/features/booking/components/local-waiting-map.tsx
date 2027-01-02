@@ -1,3 +1,4 @@
+import { ShipmentPayment } from "@/src/features/billing/components/shipment-payment";
 import { intercityJourney } from "@/src/domain/tracking/intercity-journey";
 import { trackingRouteOverview } from "@/src/domain/navigation/tracking-route";
 import { DeliveryProgress, DeliverySummary } from "./delivery-progress";
@@ -397,6 +398,7 @@ export function LocalWaitingMap({
                 )}
             </View>
           )}
+          <ShipmentPayment id={id} compact={!full}/>
           {full && details && <DeliverySummary details={details} />}
           <View
             style={{

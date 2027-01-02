@@ -88,7 +88,6 @@ export default function LiveTrackingScreen() {
         )}
         <TrackingActionList
           onOrder={() => router.push(("/orders/" + shipment.id) as never)}
-          onPayment={() => router.push("/bills" as never)}
           onSupport={() =>
             router.push({
               pathname: "/support",

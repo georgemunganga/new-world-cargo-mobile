@@ -105,6 +105,16 @@ function mapInvoice(raw: LaravelInvoiceResponse): CustomerInvoice {
 }
 
 export const laravelBillingRepository: BillingRepository = {
+  async shipmentBalance(id,prepare=false){
+    if (!/^[1-9]\d*$/.test(id)) throw Error("Invalid shipment.");
+    const path="/api/v1/shipments/"+id+"/payments";
+    type Reply={data:import("@/src/domain/shipment-payment").ShipmentBalance};
+    return (prepare ? await apiClient.post<Reply>(path+"/checkout",{}) : await apiClient.get<Reply>(path)).data;
+  },
+  async reviewInvoice(id){
+    if (!/^[1-9]\d*$/.test(id)) throw Error("Invalid invoice.");
+    return (await apiClient.get<{data:import("@/src/domain/shipment-payment").PaymentReview}>("/api/v1/payments/invoices/"+id+"/checkout")).data;
+  },
   async listInvoices() {
     const response = await apiClient.get<{ data: LaravelInvoiceResponse[] }>("/api/v1/invoices");
     return response.data.map(mapInvoice);

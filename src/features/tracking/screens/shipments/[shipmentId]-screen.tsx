@@ -1,3 +1,4 @@
+import { ShipmentPayment } from "@/src/features/billing/components/shipment-payment";
 import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { ListSkeleton } from "@/src/shared/ui/skeleton";
@@ -218,6 +219,7 @@ export default function ShipmentDetailScreen() {
               </View>
             </View>
           </View>
+          <ShipmentPayment id={shipment.id}/>
           <TrackingReferenceActions reference={shipment.reference} />
           {shipment.status === "out_for_delivery" ? (
             <View style={styles.deliveryNote}>

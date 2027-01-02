@@ -4,7 +4,7 @@ import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { InvoiceSkeleton } from "@/src/shared/ui/skeleton";
 import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "@/src/shared/ui/typography";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { AppIcon } from "@/src/shared/ui/app-icon";
 import {
   Card,
@@ -31,7 +31,9 @@ export default function ReceiptScreen() {
     lastPaidInvoiceId,
     selectedInvoice,
   } = useCustomerBillingAccount();
-  const invoice =
+  const {invoiceId, shipmentId}=useLocalSearchParams<{invoiceId?:string;shipmentId?:string}>();
+  const fromShipment=typeof shipmentId==="string" && /^[1-9]\d*$/.test(shipmentId);
+  const invoice = invoiceId ? invoices.find(item=>item.id===invoiceId) :
     invoices.find((item) => item.id === lastPaidInvoiceId) ??
     selectedInvoice ??
     invoices.find((item) => item.status === "paid");
@@ -115,9 +117,9 @@ export default function ReceiptScreen() {
         </TouchableOpacity>
         <View style={styles.actions}>
           <PrimaryButton
-            label="Back to Bills"
+            label={fromShipment?"Back to tracking":"Back to Bills"}
             icon="receipt-text-outline"
-            onPress={() => router.replace("/bills")}
+            onPress={() => fromShipment?router.replace({pathname:"/tracking/[shipmentId]",params:{shipmentId:shipmentId!}}):router.replace("/bills")}
           />
           <SecondaryButton
             label="Receipt history"
