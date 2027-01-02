@@ -1,7 +1,14 @@
+import { TouchableOpacity } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
+import { RoundCheck } from "@/src/shared/ui/round-check";
+import { useNwcColors } from "@/src/shared/ui/use-nwc-colors";
 import { router } from "expo-router";
 import { CargoItemsForm } from "@/src/features/booking/components/cargo-items-form";
 import { BookingScreen } from "@/src/features/booking/components/booking-ui";
-import { blankCargoItem, hasCompleteCargoItems } from "@/src/domain/booking/booking-cargo";
+import {
+  blankCargoItem,
+  hasCompleteCargoItems,
+} from "@/src/domain/booking/booking-cargo";
 import { intercitySteps } from "@/src/domain/booking/service-booking";
 import { useBookingDraft } from "@/src/features/booking/state/booking-draft";
 
@@ -18,19 +25,54 @@ export default function IntercityCargoScreen() {
       title="Tell us about the cargo"
       detail="List items and add proof only when it is useful."
       continueLabel="Continue to contacts"
-      continueDisabled={!hasCompleteCargoItems(items)}
+      continueDisabled={
+        !hasCompleteCargoItems(items) ||
+        items.some((item) => !(Number(item.weight) > 0))
+      }
       onContinue={() => router.push("/intercity/contacts" as never)}
     >
-      <IntercityCargoFields {...{intercityDraft,updateIntercityDraft}} />
+      <IntercityCargoFields {...{ intercityDraft, updateIntercityDraft }} />
     </BookingScreen>
   );
 }
 
-export function IntercityCargoFields({intercityDraft,updateIntercityDraft}:Pick<ReturnType<typeof useBookingDraft>,"intercityDraft"|"updateIntercityDraft">){
+export function IntercityCargoFields({
+  intercityDraft,
+  updateIntercityDraft,
+}: Pick<
+  ReturnType<typeof useBookingDraft>,
+  "intercityDraft" | "updateIntercityDraft"
+>) {
   const items = intercityDraft.cargoItems?.length
     ? intercityDraft.cargoItems
     : [blankCargoItem()];
-  return <>
+  const colors = useNwcColors();
+  const fragile = intercityDraft.handling === "fragile";
+  return (
+    <>
+      <TouchableOpacity
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: fragile }}
+        onPress={() =>
+          updateIntercityDraft({
+            handling: fragile ? "standard" : "fragile",
+            quote: undefined,
+          })
+        }
+        style={{
+          minHeight: 48,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 10,
+        }}
+      >
+        <RoundCheck checked={fragile} />
+        <Text
+          style={{ color: colors.foreground, fontFamily: "Poppins_500Medium" }}
+        >
+          Contains fragile items
+        </Text>
+      </TouchableOpacity>
       <CargoItemsForm
         service="intercity"
         items={items}
@@ -54,5 +96,6 @@ export function IntercityCargoFields({intercityDraft,updateIntercityDraft}:Pick<
           updateIntercityDraft({ supportingDocument })
         }
       />
-</>
+    </>
+  );
 }

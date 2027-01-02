@@ -163,6 +163,7 @@ export type ImportBookingDraft = {
 };
 
 export type IntercityBookingDraft = {
+  handling?: "standard" | "fragile";
   originAddress?: Address;
   destinationAddress?: Address;
   service: "intercity";

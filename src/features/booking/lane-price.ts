@@ -18,7 +18,7 @@ export function lanePrice(
   return {
     amount,
     title:
-      amount ?? (international ? "Request a USD quote" : "Request a quote"),
+      amount ?? (international ? "Request a USD quote" : "Price unavailable"),
     note: amount
       ? international
         ? "Rates vary by origin and shipping date. Estimates may change before payment."

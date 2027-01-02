@@ -51,13 +51,16 @@ describe("service-specific booking readiness", () => {
       destinationCity: "Kitwe",
       destinationBranchId: "3",
       cargoCategory: "cartons",
-      cargoItems: [{id:"1",name:"Box",quantity:1}],
+      cargoItems: [{id:"1",name:"Box",quantity:1,weight:2}],
       originLatitude:-15.40, originLongitude:28.30, destinationLatitude:-12.82, destinationLongitude:28.21,
       sender: { name: "Chanda", phone: "+260971000000" },
       receiver: { name: "Mwila", phone: "+260977000000" },
       fulfilment: "collection" as const,
     };
     expect(isIntercityReady(draft)).toBe(true);
+    for (const weight of [undefined,0,-1]) {
+      expect(isIntercityReady({...draft,cargoItems:[{...draft.cargoItems[0],weight}]})).toBe(false);
+    }
     expect(isIntercityReady({...draft,destinationBranchId:undefined})).toBe(false);
     expect(isIntercityReady({...draft,originBranchId:undefined})).toBe(true);
     expect(isIntercityReady({...draft,destinationBranchId:undefined,fulfilment:"door_delivery"})).toBe(true);

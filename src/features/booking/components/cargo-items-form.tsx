@@ -80,6 +80,7 @@ export function CargoItemsForm({
   };
   return (
     <ParcelFields
+      intercity={service === "intercity"}
       measurements={service !== "local"}
       {...{
         items,

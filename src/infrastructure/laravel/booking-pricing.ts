@@ -284,6 +284,7 @@ function normalizeQuote(
       "",
   ).toUpperCase();
   const pending = raw?.breakdown?.pricingStatus === "pending_operations_pricing";
+  if (request.service === "intercity" && (pending || !(total > 0))) throw new MobileApiError("QUOTE_REQUIRED","We could not get a price for this route. Please retry.");
   if (pending && total !== 0) throw new MobileApiError("QUOTE_REQUIRED", "The pending price is invalid. Please refresh.");
   if (!acceptedCurrency(request.service, currency, pending))
     throw new MobileApiError(
@@ -346,6 +347,7 @@ export function requireReviewedQuote(
     !acceptedCurrency(service, quote.currency, pending) ||
     numeric(quote.quotePayload.total) !== quote.total ||
     String(quote.quotePayload.currency ?? "").toUpperCase() !== quote.currency ||
+    (service === "intercity" && (pending || quote.total <= 0)) ||
     (pending && quote.total !== 0) ||
     !Number.isFinite(quote.total) ||
     quote.total < 0 ||

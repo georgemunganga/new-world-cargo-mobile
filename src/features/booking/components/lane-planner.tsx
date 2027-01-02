@@ -187,7 +187,7 @@ export function LanePlanner({
                 ? "Add contact details"
                 : edit
                   ? "Back to review"
-                  : "Review" + (price ? "  \u00b7  " + price : "");
+                  : "Review" + (international && price ? "  \u00b7  " + price : "");
   function proceed() {
     if (localStops) return setDismissed(undefined);
     if (routeMissing) return setTarget(routeMissing);
@@ -339,12 +339,12 @@ export function LanePlanner({
             {quoteEnabled &&
               !pricing.loading &&
               !pricing.error &&
-              (!contactsReady || !price) && (
+              (!international || !contactsReady || !price) && (
                 <Text
                   accessibilityLiveRegion="polite"
-                  style={{ textAlign: "center", color: c.foreground }}
+                  style={{ textAlign: "center", color: c.foreground, ...(!international && price ? {fontSize:23,fontFamily:"Poppins_700Bold"} : {}) }}
                 >
-                  {price || (international ? "USD quote on request" : "Quote on request")}
+                  {price || (international ? "USD quote on request" : "Checking price...")}
                 </Text>
               )}
             {quoteEnabled && !!pricing.error && (

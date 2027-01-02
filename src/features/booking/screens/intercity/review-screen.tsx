@@ -64,7 +64,7 @@ export default function IntercityReviewScreen() {
             ? "Retry price"
             : submission.busy
               ? "Submitting..."
-              : intercityDraft.quote?.breakdown?.pricingStatus==="pending_operations_pricing"?"Request a quote": "Confirm shipment request"
+              : "Confirm shipment request"
       }
       continueDisabled={
         !detailsComplete ||
@@ -96,8 +96,14 @@ export default function IntercityReviewScreen() {
           onEdit={() => router.push("/intercity/route?edit=cargo" as never)}
         />
       ) : null}
+      <SummaryRow
+        label={intercityDraft.handling==="fragile"?"Fragile cargo":"Packed weight"}
+        value={Number((intercityDraft.cargoItems??[]).reduce((kg,item)=>kg+Number(item.weight||0)*item.quantity,0).toFixed(3))+" kg"}
+        onEdit={() => router.push("/intercity/route?edit=cargo" as never)}
+      />
+      <Text style={{color:nwcColors.muted}}>The price may change if the measured weight differs.</Text>
       <ShipmentCharges
-        quote={detailsComplete ? intercityDraft.quote : undefined}
+        quote={detailsComplete && !pricing.error && !pricing.loading ? intercityDraft.quote : undefined}
         loading={pricing.loading}
         error={pricing.error}
       />

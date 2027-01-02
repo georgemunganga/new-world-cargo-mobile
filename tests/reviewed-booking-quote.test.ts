@@ -167,7 +167,12 @@ describe("reviewed server quotes", () => {
     expect(apiClient.post).toHaveBeenNthCalledWith(1,"/api/v1/shipment-drafts",expect.objectContaining({
       payload:expect.objectContaining({pricing:expect.objectContaining({quotePayload:server.quotePayload,quoteSignature:"signed"})})}),expect.any(Object));
   });
-  it.each(["local","intercity","import","custom"] as const)("keeps %s manual quotation separate from a payable price", async service => {
+  it("requires a positive City-to-City price even on an older server",async()=>{
+    vi.mocked(apiClient.post).mockResolvedValue({data:{...quote(),currency:"ZMW",total:0,
+      quotePayload:{total:0,currency:"ZMW"},breakdown:{pricingStatus:"pending_operations_pricing"}}});
+    await expect(estimateBookingQuote("intercity",{originCity:"A",destinationCity:"B"})).rejects.toMatchObject({code:"QUOTE_REQUIRED"});
+  });
+  it.each(["local","import","custom"] as const)("keeps %s manual quotation separate from a payable price", async service => {
     const input = service === "local" || service === "custom" ? draft : {originCity:"A",destinationCity:"B"};
     vi.mocked(apiClient.post).mockResolvedValue({data:{...quote(),currency:"ZMW",total:0,
       quotePayload:{total:0,currency:"ZMW"},breakdown:{pricingStatus:"pending_operations_pricing"}}});

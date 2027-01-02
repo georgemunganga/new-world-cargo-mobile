@@ -1,3 +1,4 @@
+import { ParcelSize } from "./parcel-size";
 import { ConnectionNotice } from "@/src/shared/ui/connection-notice";
 import { useState } from "react";
 import {
@@ -28,6 +29,7 @@ import { AppIcon, type AppIconName } from "@/src/shared/ui/app-icon";
 import { useNwcColors } from "@/src/shared/ui/use-nwc-colors";
 
 type Props = {
+  intercity?: boolean;
   measurements?: boolean;
   items: BookingCargoItem[];
   description: string;
@@ -46,6 +48,7 @@ type Props = {
 
 export function ParcelFields({
   measurements,
+  intercity,
   items,
   description,
   photos,
@@ -177,7 +180,13 @@ export function ParcelFields({
                 )}
               </View>
             </View>
-            {measurements && <Measurements item={item} update={updateItem} />}
+            {measurements && (
+              <Measurements
+                intercity={intercity}
+                item={item}
+                update={updateItem}
+              />
+            )}
             {!item.quantity && (
               <Text accessibilityRole="alert" style={{ color: colors.error }}>
                 Enter a quantity from 1 to 100,000.
@@ -371,15 +380,17 @@ const measures = [
   ["heightCm", "Height (cm)"],
 ] as const;
 function Measurements({
+  intercity,
   item,
   update,
 }: {
+  intercity?: boolean;
   item: BookingCargoItem;
   update: Props["updateItem"];
 }) {
   const colors = useNwcColors();
   const [expanded, toggle] = useState(() =>
-    measures.some(([key]) => item[key] != null),
+    measures.slice(intercity ? 1 : 0).some(([key]) => item[key] != null),
   );
   const [inputs, setInputs] = useState<Record<string, string>>({});
   const volume = cargoVolume([item]);
@@ -391,8 +402,62 @@ function Measurements({
   ]
     .filter(Boolean)
     .join("  \u00b7  ");
+  const fields = (weightOnly: boolean) => (
+    <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}>
+      {measures
+        .filter(([key]) => !intercity || (key === "weight") === weightOnly)
+        .map(([key, label]) => (
+          <View
+            key={key}
+            style={{ width: weightOnly ? "100%" : "47%", gap: 4 }}
+          >
+            <Text style={{ fontSize: 13, color: colors.muted }}>
+              {weightOnly ? "Packed weight (kg)" : label}
+            </Text>
+            <TextInput
+              accessibilityLabel={label + " for " + (item.name || "parcel")}
+              keyboardType="decimal-pad"
+              maxLength={10}
+              style={{
+                borderRadius: 22,
+                minHeight: 46,
+                borderWidth: 1,
+                borderColor: colors.border,
+                paddingHorizontal: 14,
+                color: colors.foreground,
+              }}
+              value={inputs[key] ?? String(item[key] ?? "")}
+              onChangeText={(raw) => {
+                const text = raw.replace(",", ".");
+                setInputs((old) => ({ ...old, [key]: text }));
+                const value = Number(text);
+                update(item.id, {
+                  [key]: !text
+                    ? undefined
+                    : /^\d*\.?\d{0,3}$/.test(text) && value > 0
+                      ? value
+                      : -1,
+                });
+              }}
+            />
+          </View>
+        ))}
+    </View>
+  );
   return (
     <View style={{ paddingBottom: 6 }}>
+      {intercity && (
+        <>
+          <ParcelSize
+            weight={item.weight}
+            choose={(weight) => {
+              setInputs((old) => ({ ...old, weight: String(weight) }));
+              update(item.id, { weight });
+            }}
+          />
+          {fields(true)}
+        </>
+      )}
       <TouchableOpacity
         accessibilityRole="button"
         accessibilityState={{ expanded }}
@@ -411,7 +476,11 @@ function Measurements({
             fontFamily: "Poppins_500Medium",
           }}
         >
-          {summary || "Weight and size (optional)"}
+          {intercity
+            ? summary
+              ? summary + " total  \u00b7  Dimensions"
+              : "Dimensions (optional)"
+            : summary || "Weight and size (optional)"}
         </Text>
         <AppIcon
           name={expanded ? "chevron-up" : "chevron-down"}
@@ -423,41 +492,7 @@ function Measurements({
           <Text style={{ color: colors.muted }}>
             Per item, including packaging
           </Text>
-          <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}>
-            {measures.map(([key, label]) => (
-              <View key={key} style={{ width: "47%", gap: 4 }}>
-                <Text style={{ fontSize: 13, color: colors.muted }}>
-                  {label}
-                </Text>
-                <TextInput
-                  accessibilityLabel={label + " for " + (item.name || "parcel")}
-                  keyboardType="decimal-pad"
-                  maxLength={10}
-                  style={{
-                    borderRadius: 22,
-                    minHeight: 46,
-                    borderWidth: 1,
-                    borderColor: colors.border,
-                    paddingHorizontal: 14,
-                    color: colors.foreground,
-                  }}
-                  value={inputs[key] ?? String(item[key] ?? "")}
-                  onChangeText={(raw) => {
-                    const text = raw.replace(",", ".");
-                    setInputs((old) => ({ ...old, [key]: text }));
-                    const value = Number(text);
-                    update(item.id, {
-                      [key]: !text
-                        ? undefined
-                        : /^\d*\.?\d{0,3}$/.test(text) && value > 0
-                          ? value
-                          : -1,
-                    });
-                  }}
-                />
-              </View>
-            ))}
-          </View>
+          {fields(false)}
         </View>
       )}
     </View>
