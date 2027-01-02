@@ -1,3 +1,4 @@
+import {nearestReceivingBranch} from "@/src/domain/navigation/international-route";
 import { cityForPoint, isInLocalCity, type LocalCity } from "@/src/domain/navigation/local-city";
 import type { Address } from "@/src/domain/cargo";
 import { apiClient } from "@/src/infrastructure/api/client";
@@ -263,12 +264,15 @@ export function loadRouteReferenceData() {
 
 // Filter before limiting results so the ordering of the office directory
 // cannot hide all origin offices or all Zambia receiving branches.
-export function importOffices(target:"from"|"to",query:string) {
+export function importOffices(target:"from"|"to",query:string,nearby?:{latitude:number;longitude:number}) {
   const term=query.trim().toLowerCase();
-  return branchPoolForScope("import").filter(item=>{
+  const offices=branchPoolForScope("import").filter(item=>{
     const zm=item.countryCode==="ZM" || /^(zm|zambia|zmb)$/i.test(item.country?.trim()??"");
     return !!item.branchId && (target==="from" ? !zm && !!item.country : zm) && (!term||matchesSearch(item,term));
   });
+  if(!nearby||target==="from"||term)return offices;
+  const first=nearestReceivingBranch(offices.filter((o):o is RouteSuggestion&{latitude:number;longitude:number}=>Number.isFinite(o.latitude)&&Number.isFinite(o.longitude)),nearby);
+  return first?[first,...offices.filter(o=>o!==first)]:offices;
 }
 
 export function searchRouteSuggestions(

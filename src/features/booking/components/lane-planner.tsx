@@ -1,8 +1,9 @@
+import { NwcSwitch } from "@/src/shared/ui/nwc-switch";
 import { vehicleLabels } from "../local-vehicle";
 import { VehicleArt } from "./vehicle-art";
 import type { LocalDeliveryVehicle } from "@/src/domain/cargo";
 import { useState, type ReactNode } from "react";
-import { Switch, Keyboard, TouchableOpacity, View } from "react-native";
+import { Keyboard, TouchableOpacity, View } from "react-native";
 import { Text } from "@/src/shared/ui/typography";
 import { router, useLocalSearchParams } from "expo-router";
 import { useIsFocused } from "@react-navigation/native";
@@ -224,11 +225,9 @@ export function LanePlanner({
                   : "Choose a location in Zambia"}
         </Text>
       </View>
-      <Switch
+      <NwcSwitch
         accessibilityLabel="Deliver to my address"
         value={!!door}
-        trackColor={{ true: c.primary, false: c.border }}
-        thumbColor={door ? c.brandNavy : c.surface}
         onValueChange={(next) => {
           const restored = switchDelivery?.(next);
           if (!restored) setTarget("to");
@@ -280,7 +279,7 @@ export function LanePlanner({
     <>
       <BookingMapDrawerFrame
         planner
-        showVehicle={!!home && importDraft.onwardDelivery==="local"}
+        showVehicle={!!home && importDraft.onwardDelivery === "local"}
         service={service}
         title={title}
         serviceLabel={title}
@@ -349,9 +348,11 @@ export function LanePlanner({
             const point = i ? destination : pickup;
             const label = international
               ? i
-                ? door
-                  ? "Delivery address"
-                  : "Collection branch"
+                ? !destination
+                  ? "Receive in Zambia"
+                  : door
+                    ? "Delivery address"
+                    : "Collection branch"
                 : "Origin office"
               : i
                 ? "Destination"
@@ -429,9 +430,7 @@ export function LanePlanner({
                     {value ||
                       (international
                         ? i
-                          ? door
-                            ? "Enter an address in Zambia"
-                            : "Select an NWC branch"
+                          ? "Address or NWC branch"
                           : "Choose an NWC office"
                         : i
                           ? "Where to?"
@@ -561,7 +560,11 @@ export function LanePlanner({
           onClose={() => setTarget(null)}
           footer={null}
         >
-          {target === "to" && toggle}
+          {international && target === "to" && (
+            <Text style={{ color: c.muted, fontSize: 13, paddingBottom: 10 }}>
+              Choose a branch to collect, or an address for delivery.
+            </Text>
+          )}
           {!international && target === "to" && (
             <Text style={{ color: c.muted, paddingBottom: 8 }}>
               Choose an NWC branch for collection or an address for door

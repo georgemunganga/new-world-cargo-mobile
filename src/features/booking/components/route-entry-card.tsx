@@ -36,7 +36,7 @@ type RoutePoint = { value: string; detail: string };
 type RouteTarget = "from" | "to";
 
 export function RouteEntryCard({
-  deliveryAddress,
+  nearby,
   savedPlaces,
   from,
   to,
@@ -52,7 +52,7 @@ export function RouteEntryCard({
   requireBranch = false,
   manualEntryLabel = "Enter a location manually",
 }: {
-  deliveryAddress?:boolean;
+  nearby?:{latitude:number;longitude:number};
   from: RoutePoint;
   to: RoutePoint;
   scope: RouteSearchScope;
@@ -129,10 +129,10 @@ export function RouteEntryCard({
         if (scope === "import") return item.countryCode === "ZM" || item.country === "Zambia" || Boolean(item.placeId);
         return true;
       });
-    const offices=scope==="import"&&!(active==="to"&&deliveryAddress)?importOffices(active,query):[];
+    const offices=scope==="import"?importOffices(active,query,nearby):[];
     setResults(scope==="import"?offices:priceable(searchRouteSuggestions(scope, query, localCity)));
     setSearchError("");
-    if (scope==="import"&&(active==="from"||deliveryAddress===false)){
+    if (scope==="import"&&active==="from"){
       setSearching(referenceVersion===0);
       return ()=>{mounted=false};
     }
@@ -144,7 +144,7 @@ export function RouteEntryCard({
     }
     setSearching(true);
     const timer = setTimeout(() => {
-      void searchLiveRouteSuggestions(scope==="import"&&deliveryAddress?"intercity":scope, query, localCity)
+      void searchLiveRouteSuggestions(scope==="import"?"intercity":scope, query, localCity)
         .then((next) => {
           if (mounted) setResults(scope==="import"?[...offices,...priceable(next).filter(x=>x.kind!=="branch")]:priceable(next));
         })
@@ -164,7 +164,7 @@ export function RouteEntryCard({
       mounted = false;
       clearTimeout(timer);
     };
-  }, [active, query, scope, referenceVersion, requireBranch, localCity,deliveryAddress]);
+  }, [active, query, scope, referenceVersion, requireBranch, localCity,nearby]);
   const open = (target: RouteTarget) => {
     version.current++;
     const next = active === target ? null : target;
@@ -242,10 +242,10 @@ export function RouteEntryCard({
         <View style={styles.card}>
           {(["from", "to"] as const).map((target) => {
             const pickup = target === "from";
-            const label = scope==="import"?(pickup?"Origin office":deliveryAddress?"Delivery address":"Collection branch"):pickup ? "Pickup" : "Destination";
+            const label = scope==="import"?(pickup?"Origin office":"Receive in Zambia"):pickup ? "Pickup" : "Destination";
             const point = pickup ? from : to;
             const selected = active === target;
-            const placeholder = scope==="import"?(pickup?"Country or office":deliveryAddress?"Search anywhere in Zambia":"Choose an NWC branch"):pickup ? "Where from?" : "Where to?";
+            const placeholder = scope==="import"?(pickup?"Country or office":"Address or NWC branch"):pickup ? "Where from?" : "Where to?";
             return (
               <View key={target}>
                 {!pickup && <View style={styles.localDivider} />}
@@ -356,6 +356,7 @@ export function RouteEntryCard({
             {results.map((suggestion) => (
               <SuggestionRow
                 key={suggestion.id}
+                collection={active==="to"&&(scope==="import"||scope==="intercity")&&!!suggestion.branchId}
                 query={query}
                 suggestion={suggestion}
                 onPress={() => select(suggestion)}
@@ -403,13 +404,13 @@ export function RouteEntryCard({
                 accessibilityLiveRegion="polite"
               >
                 {searchError ||
-                  (scope==="import"&&active==="to"&&deliveryAddress===false?"No matching branch. Try another city.":scope==="import" && active==="from"?importOffices("from","").length?"No matching office. Try another city or country.":"No origin offices available.":query.trim().length < 3
+                  (scope==="import" && active==="from"?importOffices("from","").length?"No matching office. Try another city or country.":"No origin offices available.":query.trim().length < 3
                     ? "Type at least 3 characters to search."
                     : routeGuardForSearch(scope, query).reason ||
                       "No matching places. Try the map.")}
               </Text>
             ) : null}
-            {scope==="import" && (active==="from"||deliveryAddress===false) && !searching && !importOffices(active,"").length && (
+            {scope==="import" && (active==="from"||!query.trim()) && !searching && !importOffices(active,"").length && (
               <TouchableOpacity accessibilityRole="button" style={{minHeight:48,justifyContent:"center"}} onPress={()=>{setReferenceVersion(0);reloadDirectory(v=>v+1);}}>
                 <Text style={{color:nwcColors.foreground,fontFamily:"Poppins_600SemiBold"}}>Retry loading offices</Text>
               </TouchableOpacity>
@@ -649,11 +650,13 @@ function RouteField({
 }
 
 function SuggestionRow({
+  collection,
   query = "",
   suggestion,
   onPress,
 }: {
   query?: string;
+  collection?:boolean;
   suggestion: RouteSuggestion;
   onPress: () => void;
 }) {
@@ -687,7 +690,7 @@ function SuggestionRow({
     <TouchableOpacity
       accessibilityRole="button"
       accessibilityLabel={`Select ${suggestion.label}`}
-      accessibilityHint={suggestion.detail}
+      accessibilityHint={collection?"Collect at this branch. "+suggestion.detail:suggestion.detail}
       onPress={onPress}
       activeOpacity={0.72}
       style={[minimumTouchTarget, styles.suggestionRow]}
@@ -711,9 +714,9 @@ function SuggestionRow({
             </>
           )}
         </Text>
-        {!!suggestion.detail && suggestion.detail !== suggestion.label && (
+        {(collection||!!suggestion.detail && suggestion.detail !== suggestion.label) && (
           <Text numberOfLines={2} style={styles.suggestionDetail}>
-            {suggestion.detail}
+            {collection?"Collect here \u00b7 ":""}{suggestion.detail}
           </Text>
         )}
       </View>

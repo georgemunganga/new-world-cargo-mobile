@@ -1,10 +1,10 @@
+import { NwcSwitch } from "@/src/shared/ui/nwc-switch";
 import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { useState } from "react";
 import {
   Platform,
   StyleSheet,
-  Switch,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -79,12 +79,10 @@ export function PickupScheduleControl({
             {value ? pickupTimeLabel(value) : "As soon as possible"}
           </Text>
         </TouchableOpacity>
-        <Switch
+        <NwcSwitch
           accessibilityLabel="Schedule pickup"
           value={Boolean(value) || open}
           onValueChange={(enabled) => (enabled ? show() : onChange(undefined))}
-          trackColor={{ false: nwcColors.border, true: nwcColors.primary }}
-          thumbColor={nwcColors.white}
         />
       </View>
       <CustomerBottomDrawer

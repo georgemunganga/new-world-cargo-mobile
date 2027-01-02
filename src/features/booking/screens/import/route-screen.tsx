@@ -1,3 +1,7 @@
+import {
+  locationService,
+  type DeviceLocation,
+} from "@/src/infrastructure/device/location-service";
 import { LanePlanner } from "../../components/lane-planner";
 import { bookingRouteReady } from "@/src/domain/booking/booking-validation";
 import { LocalLocationPicker } from "@/src/features/navigation/maps/local-location-picker";
@@ -43,27 +47,36 @@ export default function ImportRouteScreen() {
   const { savedPlaces } = useAddressBook();
   const [homeMapOpen, setHomeMapOpen] = useState(false);
   const [homeMapInitial, setHomeMapInitial] = useState<Address>();
+  const [nearby, setNearby] = useState<DeviceLocation>();
   const [requestedDoor, setDoor] = useState(false);
   const door = importDraft.destinationCity
     ? !importDraft.destinationBranchId
     : requestedDoor;
   const previous = useRef<{ branch?: Address; door?: Address }>({});
   const branches = () => importOffices("to", "").map(routeSuggestionToAddress);
-  const setHome = (address?: Address) => {
+  const lastVehicle = useRef(importDraft.onwardVehicle);
+  const setHome = (address: Address) => {
+    const old = importDraft.destinationAddress;
+    if (old) previous.current[old.branchId ? "branch" : "door"] = old;
+    if (importDraft.onwardVehicle)
+      lastVehicle.current = importDraft.onwardVehicle;
     const patch = importDestination(address, branches());
-    if (patch.onwardDelivery === "local" && importDraft.onwardVehicle)
-      patch.onwardVehicle = importDraft.onwardVehicle;
+    if (patch.onwardDelivery === "local" && lastVehicle.current)
+      patch.onwardVehicle = lastVehicle.current;
+    setDoor(!address.branchId);
     updateImportDraft(patch);
   };
   const switchDelivery = (next: boolean) => {
-    previous.current[door ? "door" : "branch"] = importDraft.destinationAddress;
     const cached = previous.current[next ? "door" : "branch"];
-    setDoor(next);
-    setHome(cached);
+    if (cached) setHome(cached);
+    else if (!importDraft.destinationCity) setDoor(next);
     return !!cached;
   };
   useEffect(() => {
     let active = true;
+    void locationService.recentPosition().then((pos) => {
+      if (active) setNearby(pos);
+    });
     void loadRouteReferenceData().then((offices) => {
       if (active) setOfficeMapPoints(offices.map(routeSuggestionToAddress));
     });
@@ -128,7 +141,7 @@ export default function ImportRouteScreen() {
         {(editingTarget, change) => (
           <RouteEntryCard
             key={door ? "door" : "branch"}
-            deliveryAddress={door}
+            nearby={nearby}
             editingTarget={editingTarget}
             onActiveTargetChange={change}
             scope="import"
@@ -162,34 +175,28 @@ export default function ImportRouteScreen() {
                 : setHome(routeSuggestionToAddress(suggestion));
             }}
             accessibilityHint="Choose an origin office and destination"
-            onManualEntryPress={
-              door
-                ? (_, current) => {
-                    change(null);
-                    setHomeMapInitial(
-                      current || importDraft.destinationBranchId
-                        ? undefined
-                        : importDraft.destinationAddress,
-                    );
-                    setHomeMapOpen(true);
-                  }
-                : undefined
-            }
+            onManualEntryPress={(_, current) => {
+              change(null);
+              setHomeMapInitial(
+                current || importDraft.destinationBranchId
+                  ? undefined
+                  : importDraft.destinationAddress,
+              );
+              setHomeMapOpen(true);
+            }}
             savedPlaces={
-              door && (
-                <SavedStops
-                  places={savedPlaces}
-                  select={(place) => {
-                    const address = savedPlaceToAddress(place);
-                    change(null);
-                    if (address.latitude == null || address.longitude == null) {
-                      setHomeMapInitial(undefined);
-                      setHomeMapOpen(true);
-                      toast.info("Confirm this saved place on the map.");
-                    } else setHome(address);
-                  }}
-                />
-              )
+              <SavedStops
+                places={savedPlaces}
+                select={(place) => {
+                  const address = savedPlaceToAddress(place);
+                  change(null);
+                  if (address.latitude == null || address.longitude == null) {
+                    setHomeMapInitial(undefined);
+                    setHomeMapOpen(true);
+                    toast.info("Confirm this saved place on the map.");
+                  } else setHome(address);
+                }}
+              />
             }
           />
         )}

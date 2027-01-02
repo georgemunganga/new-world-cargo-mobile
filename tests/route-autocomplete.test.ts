@@ -70,3 +70,12 @@ it("does not use the province centre for a named Lusaka office",async()=>{
  expect(routes.importOffices("to","")[0]).toMatchObject({city:"Lusaka",longitude:28.3228});
  expect(routes.importOffices("to","")[1]).toMatchObject({city:"Kitwe",longitude:28.2});
 });
+
+it("suggests the nearest collection office first without selecting or hiding other branches",async()=>{
+ const routes=await import("../src/infrastructure/maps/route-autocomplete");
+ await routes.loadRouteReferenceData();
+ const nearby={latitude:-12.82,longitude:28.2};
+ expect(routes.importOffices("to","",nearby).map(item=>item.city)).toEqual(["Kitwe","Lusaka"]);
+ expect(routes.importOffices("to","Lusaka",nearby).map(item=>item.city)).toEqual(["Lusaka"]);
+ expect(routes.importOffices("from","",nearby).map(item=>item.city)).toEqual(["Guangzhou"]);
+});

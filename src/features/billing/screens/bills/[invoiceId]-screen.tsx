@@ -1,3 +1,4 @@
+import { SwitchTrack } from "@/src/shared/ui/nwc-switch";
 import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { InvoiceSkeleton } from "@/src/shared/ui/skeleton";
@@ -167,19 +168,7 @@ export default function InvoiceDetailScreen() {
                     : "Turn this on for a payment reminder."}
                 </Text>
               </View>
-              <View
-                style={[
-                  styles.reminderToggle,
-                  reminderOn && styles.reminderToggleOn,
-                ]}
-              >
-                <View
-                  style={[
-                    styles.reminderThumb,
-                    reminderOn && styles.reminderThumbOn,
-                  ]}
-                />
-              </View>
+              <SwitchTrack value={reminderOn}/>
             </TouchableOpacity>
           ) : null}
           <View style={styles.charges}>
@@ -520,25 +509,6 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       lineHeight: 14,
       fontFamily: "Poppins_500Medium",
     },
-    reminderToggle: {
-      width: 37,
-      height: 23,
-      padding: 3,
-      borderRadius: 12,
-      backgroundColor: nwcColors.tintCAD4D8,
-      justifyContent: "center",
-    },
-    reminderToggleOn: {
-      alignItems: "flex-end",
-      backgroundColor: nwcColors.brandNavy,
-    },
-    reminderThumb: {
-      width: 17,
-      height: 17,
-      borderRadius: 9,
-      backgroundColor: nwcColors.surfaceElevated,
-    },
-    reminderThumbOn: { backgroundColor: nwcColors.primary },
     charges: {
       gap: 0,
       padding: 15,

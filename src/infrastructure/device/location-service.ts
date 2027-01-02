@@ -27,6 +27,7 @@ type ExpoLocationModule = {
       isoCountryCode?: string | null;
     }[]
   >;
+  getForegroundPermissionsAsync?:()=>Promise<{status:string}>;
   hasServicesEnabledAsync?: () => Promise<boolean>;
   requestForegroundPermissionsAsync?: () => Promise<{ status: string }>;
   getLastKnownPositionAsync?: (options: {
@@ -53,6 +54,13 @@ function loadExpoLocation(): ExpoLocationModule | null {
 }
 
 export const locationService = {
+  async recentPosition():Promise<DeviceLocation|undefined>{
+    const location=loadExpoLocation();
+    try{
+      if((await location?.getForegroundPermissionsAsync?.())?.status!=="granted")return;
+      return (await location?.getLastKnownPositionAsync?.({maxAge:300000,requiredAccuracy:1000}))?.coords;
+    }catch{return}
+  },
   async getCurrentAddress() {
     const result = await locationService.getCurrentLocation();
     if (!result.ok) throw new Error(result.message);

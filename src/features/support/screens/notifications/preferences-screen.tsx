@@ -1,3 +1,4 @@
+import { NwcSwitch } from "@/src/shared/ui/nwc-switch";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { ListSkeleton } from "@/src/shared/ui/skeleton";
@@ -5,7 +6,6 @@ import { useState } from "react";
 import {
   ScrollView,
   StyleSheet,
-  Switch,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -46,13 +46,11 @@ function PreferenceRow({
         <Text style={styles.rowTitle}>{title}</Text>
         <Text style={styles.rowDetail}>{detail}</Text>
       </View>
-      <Switch
+      <NwcSwitch
         accessibilityLabel={`${title} notifications`}
         accessibilityHint={detail}
         value={enabled}
         onValueChange={onValueChange}
-        trackColor={{ false: nwcColors.tintDDE6E9, true: nwcColors.brandNavy }}
-        thumbColor={nwcColors.white}
       />
     </View>
   );
