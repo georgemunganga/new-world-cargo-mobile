@@ -5,7 +5,6 @@ export default function SavedPlacesScreen() {
     <AccountDirectoryScreen
       kind="places"
       title="Saved places"
-      heading="Your frequent stops"
       detail="Keep pickup and destination details ready for a future booking."
       itemLabel="Place name"
       itemDetail="Address or area"

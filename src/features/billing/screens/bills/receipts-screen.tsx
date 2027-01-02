@@ -1,12 +1,7 @@
 import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { ListSkeleton } from "@/src/shared/ui/skeleton";
-import {
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "@/src/shared/ui/typography";
 import { router } from "expo-router";
 import { AppIcon } from "@/src/shared/ui/app-icon";
@@ -64,12 +59,6 @@ export default function ReceiptHistoryScreen() {
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.titleBlock}>
-            <Text style={styles.title}>Payment receipts</Text>
-            <Text style={styles.detail}>
-              Every paid invoice is kept here for your cargo records.
-            </Text>
-          </View>
           {billingLoading && !invoices.length ? (
             <ListSkeleton kind="invoice" />
           ) : billingError && !invoices.length ? (

@@ -2,12 +2,7 @@ import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { ListSkeleton } from "@/src/shared/ui/skeleton";
 import { useState } from "react";
-import {
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "@/src/shared/ui/typography";
 import { router } from "expo-router";
 
@@ -15,7 +10,12 @@ import { DirectoryEntryModal } from "@/src/features/account/components/directory
 import { LocationFinderDrawer } from "@/src/features/account/components/location-finder-drawer";
 import { CustomerConfirmationDialog } from "@/src/shared/ui/customer-confirmation-dialog";
 import { AppIcon } from "@/src/shared/ui/app-icon";
-import { Card, IconButton, PrimaryButton, Screen } from "@/src/shared/ui/nwc-ui";
+import {
+  Card,
+  IconButton,
+  PrimaryButton,
+  Screen,
+} from "@/src/shared/ui/nwc-ui";
 import { getCustomerApprovalPresentation } from "@/src/features/account/customer-approval";
 import type {
   AddressBookItem,
@@ -28,7 +28,6 @@ import { useAddressBook } from "@/src/features/account/hooks/use-address-book";
 type DirectoryScreenProps = {
   kind: AddressBookKind;
   title: string;
-  heading: string;
   detail: string;
   itemLabel: string;
   itemDetail: string;
@@ -38,7 +37,6 @@ type DirectoryScreenProps = {
 export function AccountDirectoryScreen({
   kind,
   title,
-  heading,
   detail,
   itemLabel,
   itemDetail,
@@ -60,12 +58,25 @@ export function AccountDirectoryScreen({
   const items = kind === "places" ? savedPlaces : recipients;
   const [editing, setEditing] = useState<AddressBookItem | null>(null);
   const [removing, setRemoving] = useState<AddressBookItem | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
   const presentation = getDirectoryEditorPresentation(kind);
-  const beginEdit = (item?: AddressBookItem) =>
+  const beginEdit = (item?: AddressBookItem) => {
+    setProblem("");
     setEditing(item ?? { id: "", label: "", detail: "" });
-  const save = async (item: { id?: string; label: string; detail: string }) => {
-    await saveDirectoryItem(kind, item);
-    setEditing(null);
+  };
+  const save = async (item: Omit<AddressBookItem, "id"> & { id?: string }) => {
+    if (busy) return;
+    setBusy(true);
+    setProblem("");
+    try {
+      await saveDirectoryItem(kind, item);
+      setEditing(null);
+    } catch {
+      setProblem("Couldn't save your changes. Please try again.");
+    } finally {
+      setBusy(false);
+    }
   };
   const removal = getCustomerApprovalPresentation(
     "remove-directory-item",
@@ -88,15 +99,16 @@ export function AccountDirectoryScreen({
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.titleBlock}>
-            <Text style={styles.title}>{heading}</Text>
-            <Text style={styles.detail}>{detail}</Text>
-          </View>
           <PrimaryButton
-            label={`Add ${itemLabel.toLowerCase()}`}
+            label={kind === "places" ? "Add place" : "Add recipient"}
             icon="plus"
             onPress={() => beginEdit()}
           />
+          {problem && !editing && !removing && (
+            <Text accessibilityRole="alert" style={{ color: nwcColors.error }}>
+              {problem}
+            </Text>
+          )}
           {errorMessage ? (
             <PrimaryButton
               label="Retry loading saved details"
@@ -132,7 +144,10 @@ export function AccountDirectoryScreen({
                     <TouchableOpacity
                       accessibilityRole="button"
                       accessibilityLabel={`Remove ${item.label}`}
-                      onPress={() => setRemoving(item)}
+                      onPress={() => {
+                        setProblem("");
+                        setRemoving(item);
+                      }}
                       style={[styles.action, minimumTouchTarget]}
                     >
                       <Text style={styles.removeText}>Remove</Text>
@@ -153,9 +168,7 @@ export function AccountDirectoryScreen({
               <Text style={styles.emptyTitle}>
                 No {title.toLowerCase()} yet
               </Text>
-              <Text style={styles.emptyDetail}>
-                Add one now so it is ready to use in a future booking.
-              </Text>
+              <Text style={styles.emptyDetail}>{detail}</Text>
             </Card>
           )}
         </ScrollView>
@@ -163,7 +176,11 @@ export function AccountDirectoryScreen({
           <LocationFinderDrawer
             visible={Boolean(editing)}
             item={editing}
-            onDismiss={() => setEditing(null)}
+            saving={busy}
+            problem={problem}
+            onDismiss={() => {
+              if (!busy) setEditing(null);
+            }}
             onSave={save}
           />
         ) : (
@@ -172,17 +189,31 @@ export function AccountDirectoryScreen({
             item={editing}
             itemLabel={itemLabel}
             itemDetail={itemDetail}
-            onDismiss={() => setEditing(null)}
+            saving={busy}
+            problem={problem}
+            onDismiss={() => {
+              if (!busy) setEditing(null);
+            }}
             onSave={save}
           />
         )}
         <CustomerConfirmationDialog
           visible={Boolean(removing)}
           {...removal}
-          onDismiss={() => setRemoving(null)}
+          onDismiss={() => {
+            if (!busy) setRemoving(null);
+          }}
           onApprove={async () => {
-            if (removing) await removeDirectoryItem(kind, removing.id);
-            setRemoving(null);
+            if (!removing || busy) return;
+            setBusy(true);
+            try {
+              await removeDirectoryItem(kind, removing.id);
+            } catch {
+              setProblem("Could not remove this entry. Please try again.");
+            } finally {
+              setBusy(false);
+              setRemoving(null);
+            }
           }}
         />
       </View>
@@ -251,22 +282,22 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
     itemDetail: {
       color: nwcColors.muted,
-      fontSize: 11,
-      lineHeight: 16,
+      fontSize: 13,
+      lineHeight: 19,
       fontFamily: "Poppins_500Medium",
     },
     itemActions: { alignItems: "flex-end", gap: 3 },
     action: { minHeight: 44, justifyContent: "center", paddingHorizontal: 2 },
     editText: {
       color: nwcColors.info,
-      fontSize: 10,
-      lineHeight: 14,
+      fontSize: 13,
+      lineHeight: 19,
       fontFamily: "Poppins_600SemiBold",
     },
     removeText: {
       color: nwcColors.error,
-      fontSize: 10,
-      lineHeight: 14,
+      fontSize: 13,
+      lineHeight: 19,
       fontFamily: "Poppins_600SemiBold",
     },
     empty: { alignItems: "center", gap: 6, paddingVertical: 26 },

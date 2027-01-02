@@ -8,11 +8,13 @@ export function AccountRow({
   icon,
   title,
   detail,
+  hint,
   onPress,
 }: {
   icon: AppIconName;
   title: string;
-  detail: string;
+  detail?: string;
+  hint?: string;
   onPress?: () => void;
 }) {
   const nwcColors = useNwcColors();
@@ -25,7 +27,7 @@ export function AccountRow({
       </View>
       <View style={styles.copy}>
         <Text style={styles.title}>{title}</Text>
-        <Text style={styles.detail}>{detail}</Text>
+        {detail && <Text style={styles.detail}>{detail}</Text>}
       </View>
       {onPress ? (
         <AppIcon name="chevron-right" size={21} color={nwcColors.muted} />
@@ -37,7 +39,7 @@ export function AccountRow({
       <TouchableOpacity
         accessibilityRole="button"
         accessibilityLabel={title}
-        accessibilityHint={detail}
+        accessibilityHint={hint ?? detail}
         activeOpacity={0.75}
         onPress={onPress}
         style={[styles.row, minimumTouchTarget]}
@@ -51,18 +53,18 @@ export function AccountRow({
 const createThemedStyles_styles = (nwcColors: NwcPalette) =>
   StyleSheet.create({
     row: {
-      minHeight: 88,
+      minHeight: 64,
       flexDirection: "row",
       alignItems: "center",
       gap: 16,
-      paddingVertical: 18,
+      paddingVertical: 10,
     },
     iconWrap: {
       height: 44,
       width: 44,
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 8,
+      borderRadius: 14,
       backgroundColor: nwcColors.surfaceRaised,
     },
     copy: { flex: 1, gap: 2 },

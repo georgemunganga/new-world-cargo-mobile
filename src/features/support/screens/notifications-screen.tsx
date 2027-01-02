@@ -1,12 +1,7 @@
 import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { ListSkeleton } from "@/src/shared/ui/skeleton";
-import {
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "@/src/shared/ui/typography";
 import { router, type Href } from "expo-router";
 import { AppIcon } from "@/src/shared/ui/app-icon";
@@ -29,12 +24,14 @@ export default function NotificationsScreen() {
     <Screen>
       <View style={styles.page}>
         <View style={styles.header}>
-          <View>
-            <Text style={styles.title}>Notifications</Text>
-            <Text style={styles.summary}>
-              Your latest delivery and payment updates.
-            </Text>
-          </View>
+          <IconButton
+            label="Go back"
+            icon="arrow-left"
+            onPress={() => router.back()}
+          />
+          <Text accessibilityRole="header" style={[styles.title, { flex: 1 }]}>
+            Notifications
+          </Text>
           <View style={styles.headerActions}>
             {notifications.some((notice) => notice.unread) ? (
               <TouchableOpacity
@@ -62,11 +59,6 @@ export default function NotificationsScreen() {
                 color={nwcColors.foreground}
               />
             </TouchableOpacity>
-            <IconButton
-              label="Go back"
-              icon="arrow-left"
-              onPress={() => router.back()}
-            />
           </View>
         </View>
         <ScrollView
@@ -179,8 +171,8 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     header: {
       flexDirection: "row",
       justifyContent: "space-between",
-      alignItems: "flex-start",
-      gap: 12,
+      alignItems: "center",
+      gap: 8,
     },
     headerActions: { flexDirection: "row", gap: 8 },
     settingsButton: {
@@ -195,7 +187,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
     title: {
       color: nwcColors.foreground,
-      fontSize: 29,
+      fontSize: 22,
       lineHeight: 37,
       fontFamily: "Poppins_600SemiBold",
       letterSpacing: -0.5,

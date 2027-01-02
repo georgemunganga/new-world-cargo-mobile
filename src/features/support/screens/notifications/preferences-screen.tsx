@@ -3,18 +3,18 @@ import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { ListSkeleton } from "@/src/shared/ui/skeleton";
 import { useState } from "react";
-import {
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "@/src/shared/ui/typography";
 import { router } from "expo-router";
 
 import { CustomerConfirmationDialog } from "@/src/shared/ui/customer-confirmation-dialog";
 import { AppIcon, type AppIconName } from "@/src/shared/ui/app-icon";
-import { IconButton, PrimaryButton, Screen, StatusBadge } from "@/src/shared/ui/nwc-ui";
+import {
+  IconButton,
+  PrimaryButton,
+  Screen,
+  StatusBadge,
+} from "@/src/shared/ui/nwc-ui";
 import type { NotificationPreferences } from "@/src/domain/notifications";
 
 import { useNotificationPreferences } from "@/src/features/notifications/state/notification-preferences";
@@ -126,17 +126,14 @@ export default function NotificationPreferencesScreen() {
     <Screen>
       <View style={styles.page}>
         <View style={styles.header}>
-          <View style={styles.headerCopy}>
-            <Text style={styles.title}>Notification settings</Text>
-            <Text style={styles.summary}>
-              Choose the updates you want to receive.
-            </Text>
-          </View>
           <IconButton
             label="Go back"
             icon="arrow-left"
             onPress={() => router.back()}
           />
+          <Text accessibilityRole="header" style={[styles.title, { flex: 1 }]}>
+            Notification settings
+          </Text>
         </View>
         <ScrollView
           showsVerticalScrollIndicator={false}
@@ -149,17 +146,25 @@ export default function NotificationPreferencesScreen() {
                   ? "Updates paused"
                   : pushRegistered
                     ? "Push ready"
-                    : "Updates active"
+                    : "Setup needed"
               }
-              tone={allPaused ? "warning" : "success"}
-              icon={allPaused ? "bell-off-outline" : "check"}
+              tone={
+                allPaused ? "warning" : pushRegistered ? "success" : "neutral"
+              }
+              icon={
+                allPaused
+                  ? "bell-off-outline"
+                  : pushRegistered
+                    ? "check"
+                    : "bell-outline"
+              }
             />
             <Text style={styles.statusDetail}>
               {allPaused
                 ? "You can turn delivery updates back on anytime."
                 : pushRegistered
                   ? "This device is registered for cargo alerts."
-                  : "Save to register this device for cargo alerts."}
+                  : "Save to enable alerts on this phone."}
             </Text>
           </View>
           {errorMessage ? (
@@ -172,10 +177,7 @@ export default function NotificationPreferencesScreen() {
               <Text style={styles.errorText}>{errorMessage}</Text>
             </View>
           ) : null}
-          <Section
-            title="Cargo updates"
-            detail="Useful updates about the shipments you are sending or receiving."
-          >
+          <Section title="Cargo updates">
             <PreferenceRow
               icon="truck-fast-outline"
               title="Shipment updates"
@@ -194,10 +196,7 @@ export default function NotificationPreferencesScreen() {
               onValueChange={(value) => updatePreference("billUpdates", value)}
             />
           </Section>
-          <Section
-            title="From Newworld Cargo"
-            detail="Optional news and offers. These never replace cargo updates."
-          >
+          <Section title="From Newworld Cargo">
             <PreferenceRow
               icon="tag-outline"
               title="Offers and news"
@@ -263,11 +262,9 @@ export default function NotificationPreferencesScreen() {
 
 function Section({
   title,
-  detail,
   children,
 }: {
   title: string;
-  detail: string;
   children: React.ReactNode;
 }) {
   const nwcColors = useNwcColors();
@@ -277,7 +274,6 @@ function Section({
     <View style={styles.section}>
       <View style={styles.sectionCopy}>
         <Text style={styles.sectionTitle}>{title}</Text>
-        <Text style={styles.sectionDetail}>{detail}</Text>
       </View>
       <View style={styles.sectionCard}>{children}</View>
     </View>
@@ -293,7 +289,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       flexDirection: "row",
       gap: 14,
       justifyContent: "space-between",
-      alignItems: "flex-start",
+      alignItems: "center",
     },
     headerCopy: { flex: 1, gap: 2 },
     eyebrow: {
@@ -306,7 +302,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
     title: {
       color: nwcColors.foreground,
-      fontSize: 28,
+      fontSize: 22,
       lineHeight: 36,
       fontFamily: "Poppins_600SemiBold",
       letterSpacing: -0.5,

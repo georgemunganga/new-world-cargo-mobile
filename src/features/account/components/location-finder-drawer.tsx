@@ -1,12 +1,13 @@
-import { RoundCheck } from "@/src/shared/ui/round-check";
-import { buttonRadius } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { LocalLocationPicker } from "@/src/features/navigation/maps/local-location-picker";
 import { useAppToast } from "@/src/shared/ui/app-toast";
-import { useMobileInputStyles, MobileInput } from "@/src/features/forms/mobile-input";
-import { useEffect, useState } from "react";
-import { StyleSheet, View } from "react-native";
-import { TextInput } from "@/src/shared/ui/typography";
+import {
+  useMobileInputStyles,
+  MobileInput,
+} from "@/src/features/forms/mobile-input";
+import { useEffect, useRef, useState } from "react";
+import { StyleSheet, View, TouchableOpacity, Keyboard } from "react-native";
+import { Text, TextInput } from "@/src/shared/ui/typography";
 
 import { CustomerMap } from "@/src/features/navigation/maps/customer-map";
 import { CustomerBottomDrawer } from "@/src/shared/ui/customer-bottom-drawer";
@@ -26,6 +27,8 @@ type LocationFinderDrawerProps = {
   visible: boolean;
   item: AddressBookItem | null;
   onDismiss: () => void;
+  problem: string;
+  saving: boolean;
   onSave: (item: Omit<AddressBookItem, "id"> & { id?: string }) => void;
 };
 
@@ -34,12 +37,16 @@ export function LocationFinderDrawer({
   item,
   onDismiss,
   onSave,
+  saving,
+  problem,
 }: LocationFinderDrawerProps) {
   const mobileInputStyles = useMobileInputStyles();
 
   const nwcColors = useNwcColors();
   const styles = createThemedStyles_styles(nwcColors);
 
+  const selection = useRef(0);
+  const [resolving, setResolving] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const toast = useAppToast();
   const [label, setLabel] = useState("");
@@ -47,6 +54,9 @@ export function LocationFinderDrawer({
   const [selected, setSelected] = useState<RouteSuggestion | null>(null);
   const [suggestions, setSuggestions] = useState<RouteSuggestion[]>([]);
   useEffect(() => {
+    selection.current++;
+    setResolving(false);
+    setMapOpen(false);
     if (visible) {
       setLabel(item?.label ?? "");
       setQuery(item?.detail ?? "");
@@ -80,7 +90,7 @@ export function LocationFinderDrawer({
   }, [visible]);
   useEffect(() => {
     let mounted = true;
-    if (!visible)
+    if (!visible || selected)
       return () => {
         mounted = false;
       };
@@ -100,7 +110,7 @@ export function LocationFinderDrawer({
       mounted = false;
       clearTimeout(timer);
     };
-  }, [query, referenceVersion, visible]);
+  }, [query, referenceVersion, visible, selected]);
   const selectedAddress = selected
     ? routeSuggestionToAddress(selected)
     : undefined;
@@ -109,7 +119,7 @@ export function LocationFinderDrawer({
     onSave({
       id: item?.id || undefined,
       label: label.trim(),
-      detail: selected?.detail ?? query.trim(),
+      detail: selected?.detail || query.trim(),
       city: selected?.city,
       area: selected?.area,
       country: selected?.country,
@@ -123,39 +133,44 @@ export function LocationFinderDrawer({
         visible={visible}
         overline="Saved place"
         title={item?.id ? "Edit saved place" : "Find a place"}
-        detail="Search nearby locations, inspect the map, then save a name you will recognize."
         initialSnap="expanded"
         onDismiss={onDismiss}
         footer={
-          <View style={styles.actions}>
-            <SecondaryButton
-              label="Cancel"
-              onPress={onDismiss}
-              style={styles.action}
-            />
-            <PrimaryButton
-              label="Save place"
-              icon="check"
-              disabled={!label.trim() || !query.trim() || !selected}
-              onPress={save}
-              style={styles.action}
-            />
+          <View style={{ gap: 8 }}>
+            {problem && (
+              <Text
+                accessibilityRole="alert"
+                style={{ color: nwcColors.error }}
+              >
+                {problem}
+              </Text>
+            )}
+            <View style={styles.actions}>
+              <SecondaryButton
+                label="Cancel"
+                onPress={onDismiss}
+                style={styles.action}
+              />
+              <PrimaryButton
+                label="Save place"
+                icon="check"
+                loading={saving}
+                disabled={
+                  saving ||
+                  resolving ||
+                  !label.trim() ||
+                  !query.trim() ||
+                  !selected
+                }
+                onPress={save}
+                style={styles.action}
+              />
+            </View>
           </View>
         }
       >
-        <CustomerMap
-          mode="location-picker"
-          destination={selectedAddress}
-          height={300}
-          style={styles.map}
-        />
-        <SecondaryButton
-          label="Choose on map"
-          icon="map-marker-outline"
-          onPress={() => setMapOpen(true)}
-        />
         <MobileInput
-          label="Place name (Home, Work...)"
+          label="Name, e.g. Home or Work"
           value={label}
           onChangeText={setLabel}
           returnKeyType="next"
@@ -163,61 +178,105 @@ export function LocationFinderDrawer({
         <View style={[styles.search, mobileInputStyles.frame]}>
           <AppIcon name="magnify" size={19} color={nwcColors.info} />
           <TextInput
-            accessibilityLabel="Find a nearby location"
+            accessibilityLabel="Search for an address"
             value={query}
             onChangeText={(value) => {
+              selection.current++;
+              setResolving(false);
               setQuery(value);
               setSelected(null);
             }}
-            placeholder="Find a nearby location"
+            placeholder="Search for an address"
             placeholderTextColor={nwcColors.tint91A0AE}
             returnKeyType="search"
             style={[styles.searchInput, mobileInputStyles.text]}
           />
         </View>
-        <View style={styles.results}>
-          {suggestions.map((suggestion) => (
-            <View key={suggestion.id} style={styles.result}>
-              <View style={styles.resultIcon}>
-                <AppIcon
-                  name={
-                    suggestion.kind === "branch"
-                      ? "warehouse"
-                      : "map-marker-outline"
+        <SecondaryButton
+          label={selected ? "Adjust on map" : "Choose on map"}
+          icon="map-marker-outline"
+          onPress={() => {
+            Keyboard.dismiss();
+            selection.current++;
+            setResolving(false);
+            setMapOpen(true);
+          }}
+        />
+        {selectedAddress && (
+          <CustomerMap
+            mode="route-preview"
+            purpose="snapshot"
+            destination={selectedAddress}
+            height={180}
+            style={styles.map}
+          />
+        )}
+        {resolving && (
+          <Text accessibilityLiveRegion="polite">Checking address...</Text>
+        )}
+        {!selected && (
+          <View style={styles.results}>
+            {suggestions.map((suggestion) => (
+              <TouchableOpacity
+                key={suggestion.id}
+                style={styles.result}
+                accessibilityRole="button"
+                disabled={saving || resolving}
+                onPress={async () => {
+                  Keyboard.dismiss();
+                  const request = ++selection.current;
+                  setResolving(true);
+                  try {
+                    const resolved = await resolveRouteSuggestion(suggestion);
+                    if (request !== selection.current) return;
+                    if (
+                      resolved.countryCode !== "ZM" &&
+                      resolved.country !== "Zambia"
+                    ) {
+                      toast.error("Choose a place in Zambia.");
+                      return;
+                    }
+                    setSelected(resolved);
+                    setQuery(resolved.detail || resolved.label);
+                  } catch {
+                    if (request === selection.current)
+                      toast.error(
+                        "Could not confirm this place. Please try again.",
+                      );
+                  } finally {
+                    if (request === selection.current) setResolving(false);
                   }
-                  size={18}
-                  color={nwcColors.foreground}
-                />
-              </View>
-              <View style={styles.resultCopy}>
-                <View style={styles.resultLabelRow}>
-                  <RoundCheck checked={selected?.id === suggestion.id} />
-                  <PrimaryButton
-                    label={suggestion.label}
-                    onPress={() => {
-                      void resolveRouteSuggestion(suggestion)
-                        .then((resolved) => {
-                          if (
-                            resolved.countryCode !== "ZM" &&
-                            resolved.country !== "Zambia"
-                          )
-                            throw new Error("Choose a place within Zambia.");
-                          setSelected(resolved);
-                          setQuery(resolved.detail);
-                        })
-                        .catch(() =>
-                          toast.error(
-                            "Could not confirm this place. Please try again.",
-                          ),
-                        );
-                    }}
-                    style={styles.useAction}
+                }}
+              >
+                <View style={styles.resultIcon}>
+                  <AppIcon
+                    name={
+                      suggestion.kind === "branch"
+                        ? "warehouse"
+                        : "map-marker-outline"
+                    }
+                    size={18}
+                    color={nwcColors.foreground}
                   />
                 </View>
-              </View>
-            </View>
-          ))}
-        </View>
+                <View style={styles.resultCopy}>
+                  <Text style={styles.resultName}>{suggestion.label}</Text>
+                  {!!suggestion.detail &&
+                    suggestion.detail !== suggestion.label && (
+                      <Text style={styles.resultDetail}>
+                        {suggestion.detail}
+                      </Text>
+                    )}
+                </View>
+                <AppIcon
+                  name="chevron-right"
+                  size={20}
+                  color={nwcColors.muted}
+                />
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
       </CustomerBottomDrawer>
       {mapOpen ? (
         <LocalLocationPicker
@@ -289,7 +348,8 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
     results: { gap: 7 },
     result: {
-      minHeight: 53,
+      minHeight: 64,
+      paddingVertical: 10,
       borderRadius: 15,
       paddingLeft: 9,
       paddingRight: 7,
@@ -307,8 +367,16 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       backgroundColor: nwcColors.surfaceNavyTint,
     },
     resultCopy: { flex: 1 },
-    resultLabelRow: { flex: 1, flexDirection: "row", gap: 10, alignItems: "center" },
-    useAction: { flex: 1, minHeight: 44, borderRadius: buttonRadius },
+    resultName: {
+      fontFamily: "Poppins_600SemiBold",
+      fontSize: 15,
+      color: nwcColors.foreground,
+    },
+    resultDetail: {
+      fontFamily: "Poppins_500Medium",
+      fontSize: 13,
+      color: nwcColors.muted,
+    },
     actions: { flexDirection: "row", gap: 9 },
     action: { minHeight: 44, flex: 1 },
   });

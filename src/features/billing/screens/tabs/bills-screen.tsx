@@ -8,12 +8,7 @@ import {
 import { useMobileInputStyles } from "@/src/features/forms/mobile-input";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import {
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text, TextInput } from "@/src/shared/ui/typography";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 
@@ -21,7 +16,7 @@ import { AppIcon } from "@/src/shared/ui/app-icon";
 import { useFloatingNavigationClearance } from "@/src/shared/ui/navigation/use-floating-navigation-clearance";
 import { Card, Screen, StatusBadge } from "@/src/shared/ui/nwc-ui";
 import {
-  calculateDisplayOutstandingBalance,
+  outstandingByCurrency,
   filterDisplayInvoices,
   invoiceReminderLabel,
   type BillingDisplayInvoice,
@@ -43,6 +38,7 @@ export default function BillsScreen() {
     refreshBilling,
     invoices,
     selectInvoice,
+    walletCurrency,
     walletBalance,
     reminders,
   } = useCustomerBillingAccount();
@@ -56,19 +52,12 @@ export default function BillsScreen() {
     () => filterDisplayInvoices(invoices, query, filter),
     [filter, invoices, query],
   );
-  const recent = visibleInvoices.slice(0, 3);
-  const older = visibleInvoices.slice(3);
-  const outstanding = calculateDisplayOutstandingBalance(invoices);
-  const outstandingLabel = formatAggregateAmount(
-    outstanding,
-    invoices
-      .filter((invoice) => invoice.status === "unpaid")
-      .map((invoice) => invoice.amount),
-  );
-  const walletLabel = formatAggregateAmount(
-    walletBalance,
-    invoices.map((invoice) => invoice.amount),
-  );
+  const balances = outstandingByCurrency(invoices);
+  const due = invoices.filter((invoice) => invoice.status === "unpaid").length;
+  const outstandingLabel = balances
+    ?.map(({ currency, amount }) => formatBalance(amount, currency))
+    .join("\n");
+  const walletLabel = formatBalance(walletBalance, walletCurrency);
   const openInvoice = (invoiceId: string) => {
     selectInvoice(invoiceId);
     router.push(`/bills/${invoiceId}` as Href);
@@ -117,35 +106,17 @@ export default function BillsScreen() {
             <Text accessibilityRole="header" style={styles.title}>
               Bills
             </Text>
-            <Text style={styles.detail}>
-              Every cargo charge and receipt, in one place.
-            </Text>
           </View>
-          <BillBalancePanel
-            label={outstanding ? "Outstanding balance" : "All bills paid"}
-            amount={
-              outstanding
-                ? outstandingLabel
-                : formatAggregateAmount(
-                    0,
-                    invoices.map((invoice) => invoice.amount),
-                  )
-            }
-            detail={
-              outstanding
-                ? "Review an invoice to see charges or pay."
-                : "Your paid receipts are ready when you need them."
-            }
-          >
-            <StatusBadge
-              label={
-                outstanding
-                  ? `${invoices.filter((invoice) => invoice.status === "unpaid").length} due`
-                  : "Up to date"
-              }
-              tone={outstanding ? "warning" : "success"}
-            />
-          </BillBalancePanel>
+          {invoices.length > 0 && (
+            <BillBalancePanel
+              label="Outstanding balance"
+              amount={due ? outstandingLabel || "See invoices" : "All paid"}
+            >
+              {due > 0 && (
+                <StatusBadge label={String(due) + " due"} tone="warning" />
+              )}
+            </BillBalancePanel>
+          )}
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel="Open Cargo Wallet"
@@ -223,21 +194,11 @@ export default function BillsScreen() {
             ))}
           </View>
           <InvoiceSection
-            title="Recent invoices"
-            eyebrow="Latest"
-            invoices={recent}
+            title="Invoices"
+            invoices={visibleInvoices}
             onOpen={openInvoice}
             reminders={reminders}
           />
-          {older.length ? (
-            <InvoiceSection
-              title="Older invoices"
-              eyebrow="Archive"
-              invoices={older}
-              onOpen={openInvoice}
-              reminders={reminders}
-            />
-          ) : null}
           {visibleInvoices.length === 0 ? (
             <Card style={styles.empty}>
               <View style={styles.emptyIcon}>
@@ -284,7 +245,7 @@ export function BillBalancePanel({
 }: {
   label: string;
   amount: string;
-  detail: string;
+  detail?: string;
   children?: ReactNode;
 }) {
   const colors = useNwcColors();
@@ -296,32 +257,29 @@ export function BillBalancePanel({
         {children}
       </View>
       <Text style={styles.amount}>{amount}</Text>
-      <Text style={styles.balanceFooter}>{detail}</Text>
+      {detail && <Text style={styles.balanceFooter}>{detail}</Text>}
     </View>
   );
 }
 
-function formatAggregateAmount(amount: number, formattedSamples: string[]) {
-  const currencies = Array.from(
-    new Set(
-      formattedSamples
-        .map((sample) => sample.trim().split(/\s+/)[0])
-        .filter(Boolean),
-    ),
+function formatBalance(amount: number, currency: string) {
+  return (
+    currency +
+    " " +
+    amount.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
   );
-  const currency = currencies.length === 1 ? currencies[0] : "Total";
-  return `${currency} ${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export function InvoiceSection({
   title,
-  eyebrow,
   invoices,
   onOpen,
   reminders,
 }: {
   title: string;
-  eyebrow: string;
   invoices: BillingDisplayInvoice[];
   onOpen: (invoiceId: string) => void;
   reminders: Record<string, boolean>;
@@ -334,10 +292,8 @@ export function InvoiceSection({
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
         <View>
-          <Text style={styles.eyebrow}>{eyebrow}</Text>
           <Text style={styles.sectionTitle}>{title}</Text>
         </View>
-        <Text style={styles.shown}>{invoices.length} shown</Text>
       </View>
       <Card style={styles.ledger}>
         {invoices.map((invoice, index) => (

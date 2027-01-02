@@ -15,6 +15,8 @@ type DirectoryEntryModalProps = {
   itemLabel: string;
   itemDetail: string;
   onDismiss: () => void;
+  problem: string;
+  saving: boolean;
   onSave: (item: { id?: string; label: string; detail: string }) => void;
 };
 
@@ -25,6 +27,8 @@ export function DirectoryEntryModal({
   itemDetail,
   onDismiss,
   onSave,
+  saving,
+  problem,
 }: DirectoryEntryModalProps) {
   const nwcColors = useNwcColors();
   const styles = createThemedStyles_styles(nwcColors);
@@ -50,23 +54,30 @@ export function DirectoryEntryModal({
       visible={visible}
       overline="Recipient"
       title={item?.id ? "Edit recipient" : "Add recipient"}
-      detail="Save the details needed for a faster booking later."
       initialSnap="half"
       onDismiss={onDismiss}
       footer={
-        <View style={styles.actions}>
-          <SecondaryButton
-            label="Cancel"
-            onPress={onDismiss}
-            style={styles.action}
-          />
-          <PrimaryButton
-            label="Save recipient"
-            icon="check"
-            disabled={!label.trim() || !detail.trim()}
-            onPress={save}
-            style={styles.action}
-          />
+        <View style={{ gap: 8 }}>
+          {problem && (
+            <Text accessibilityRole="alert" style={{ color: nwcColors.error }}>
+              {problem}
+            </Text>
+          )}
+          <View style={styles.actions}>
+            <SecondaryButton
+              label="Cancel"
+              onPress={onDismiss}
+              style={styles.action}
+            />
+            <PrimaryButton
+              label="Save recipient"
+              icon="check"
+              loading={saving}
+              disabled={saving || !label.trim() || !detail.trim()}
+              onPress={save}
+              style={styles.action}
+            />
+          </View>
         </View>
       }
     >

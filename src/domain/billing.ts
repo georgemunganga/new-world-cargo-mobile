@@ -95,7 +95,10 @@ export type WalletTopUpResult = WalletSnapshot & {
   depositId?: string;
 };
 
-export type InvoicePaymentSession = { accountId: string; isActive?: () => boolean };
+export type InvoicePaymentSession = {
+  accountId: string;
+  isActive?: () => boolean;
+};
 
 export type ConfirmInvoicePaymentInput = {
   invoice: Pick<CustomerInvoice, "id" | "reference" | "amount">;
@@ -206,6 +209,27 @@ export function displayInvoiceFromCustomerInvoice(
       : [{ label: "Cargo charge", amount: invoice.amount.formatted }],
     ...(invoice.resolution ? { resolution: invoice.resolution } : {}),
   };
+}
+
+export function outstandingByCurrency(
+  invoices: Pick<
+    BillingDisplayInvoice,
+    "status" | "amountValue" | "currencyCode"
+  >[],
+) {
+  const balances = new Map<string, number>();
+  for (const invoice of invoices) {
+    if (invoice.status !== "unpaid") continue;
+    const code = invoice.currencyCode?.trim().toUpperCase();
+    if (
+      !code ||
+      !/^[A-Z]{3}$/.test(code) ||
+      !Number.isFinite(invoice.amountValue)
+    )
+      return null;
+    balances.set(code, (balances.get(code) ?? 0) + invoice.amountValue);
+  }
+  return Array.from(balances, ([currency, amount]) => ({ currency, amount }));
 }
 
 export function calculateDisplayOutstandingBalance(

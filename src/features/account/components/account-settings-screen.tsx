@@ -1,10 +1,5 @@
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
-import {
-  TouchableOpacity,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
+import { TouchableOpacity, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "@/src/shared/ui/typography";
 import { router, type Href } from "expo-router";
 import { AccountRow } from "@/src/features/account/components/account-row";
@@ -46,7 +41,7 @@ const entries: {
     path: "/bills/receipts",
   },
   {
-    title: "Notifications",
+    title: "Notification settings",
     detail: "Choose the updates you receive",
     icon: "bell-outline",
     path: "/notifications/preferences",
@@ -64,12 +59,6 @@ const entries: {
     path: "/account/legal",
   },
   {
-    title: "Delete account",
-    detail: "Request deletion of your account and personal data",
-    icon: "account-outline",
-    path: "/account/delete",
-  },
-  {
     title: "About Newworld Cargo",
     detail: "Learn about your cargo partner",
     icon: "information-outline",
@@ -80,6 +69,12 @@ const entries: {
     detail: "Get help with your shipment",
     icon: "headset",
     path: "/support",
+  },
+  {
+    title: "Delete account",
+    detail: "Request account deletion",
+    icon: "account-outline",
+    path: "/account/delete",
   },
 ];
 
@@ -126,7 +121,9 @@ export function AccountSettingsScreen({
           {entries.map((entry) => (
             <View key={entry.path} style={styles.row}>
               <AccountRow
-                {...entry}
+                title={entry.title}
+                icon={entry.icon}
+                hint={entry.detail}
                 onPress={() => router.push(entry.path as Href)}
               />
             </View>
@@ -134,7 +131,6 @@ export function AccountSettingsScreen({
         </View>
         <AccountRow
           title="Sign out"
-          detail="Sign out of your account on this device"
           icon="logout"
           onPress={async () => {
             await signOut();

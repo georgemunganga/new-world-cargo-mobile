@@ -64,6 +64,7 @@ export default function HomeScreen() {
     refetchInterval: focused ? 15000 : false,
   });
   const totals = dashboard.data;
+  const unpaidCount = totals?.unpaidInvoices ?? unpaid.length;
   const queries = [profile, alerts, invoices, bookings, dashboard];
   const offline = queries.some((q) => q.fetchStatus === "paused");
   // Keep background order and dashboard polls separate from pull-to-refresh.
@@ -292,8 +293,12 @@ export default function HomeScreen() {
                         <AppIcon
                           name={
                             order.service === "local"
-                              ? "package-variant"
-                              : "truck"
+                              ? "bike-fast"
+                              : order.service === "import"
+                                ? "airplane"
+                                : order.service === "intercity"
+                                  ? "truck"
+                                  : "package-variant"
                           }
                           size={19}
                           color={nwcColors.brandNavy}
@@ -406,38 +411,33 @@ export default function HomeScreen() {
             <DeliveryMessages key={customer.id} />
           )}
           <View style={{ gap: 12 }}>
-            <TouchableOpacity
-              accessibilityRole="button"
-              onPress={() => router.push("/bills" as Href)}
-              style={styles.actionCard}
-            >
-              <AppIcon
-                name="wallet-outline"
-                size={23}
-                color={nwcColors.foreground}
-              />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={styles.actionTitle}>Outstanding payments</Text>
-                <Text style={styles.stateDetail}>
-                  {totals
-                    ? totals.unpaidInvoices
-                      ? totals.unpaidInvoices +
-                        (totals.unpaidInvoices === 1
-                          ? " unpaid invoice"
-                          : " unpaid invoices")
-                      : "No unpaid invoices"
-                    : invoices.status === "loading"
-                      ? "Checking invoices..."
-                      : invoices.isError
-                        ? "Invoice summary unavailable"
-                        : unpaid.length
-                          ? unpaid.length +
-                            " unpaid or overdue in recent invoices"
-                          : "No unpaid invoices in recent activity"}
-                </Text>
-              </View>
-              <AppIcon name="chevron-right" size={19} color={nwcColors.muted} />
-            </TouchableOpacity>
+            {unpaidCount > 0 && (
+              <TouchableOpacity
+                accessibilityRole="button"
+                onPress={() => router.push("/bills" as Href)}
+                style={styles.actionCard}
+              >
+                <AppIcon
+                  name="wallet-outline"
+                  size={23}
+                  color={nwcColors.foreground}
+                />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={styles.actionTitle}>Outstanding payments</Text>
+                  <Text style={styles.stateDetail}>
+                    {unpaidCount +
+                      (unpaidCount === 1
+                        ? " unpaid invoice"
+                        : " unpaid invoices")}
+                  </Text>
+                </View>
+                <AppIcon
+                  name="chevron-right"
+                  size={19}
+                  color={nwcColors.muted}
+                />
+              </TouchableOpacity>
+            )}
             <TouchableOpacity
               accessibilityRole="button"
               onPress={() => router.push("/support" as Href)}
