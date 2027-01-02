@@ -124,7 +124,9 @@ export function LanePlanner({
     updateIntercityDraft,
   } = useBookingDraft();
   const draft = international ? importDraft : intercityDraft;
-  const [target, setTarget] = useState<Stop | null>(null);
+  const [target, setTarget] = useState<Stop | null>(
+    edit === "destination" ? "to" : null,
+  );
   const [field, setField] = useState<Field | null>(
     edit === "cargo" || edit === "contacts" ? edit : null,
   );
@@ -268,7 +270,7 @@ export function LanePlanner({
                   {price ||
                     (draft.quote?.breakdown?.pricingStatus ===
                     "pending_operations_pricing"
-                      ? "Price pending"
+                      ? "Quote required before payment"
                       : "Price unavailable")}
                 </Text>
               )}
@@ -315,7 +317,9 @@ export function LanePlanner({
                 ? [importDraft.originCity, importDraft.originCountry]
                     .filter(Boolean)
                     .join(", ")
-                : point.branchId && point.label ? point.label : localStopLabel({ detail: point.detail }) || point.city
+                : point.branchId && point.label
+                  ? point.label
+                  : localStopLabel({ detail: point.detail }) || point.city
               : "";
             return (
               <TouchableOpacity
@@ -432,10 +436,12 @@ export function LanePlanner({
                 icon="storefront-outline"
                 chosen={intercityDraft.fulfilment === "collection"}
                 onPress={() =>
-                  updateIntercityDraft({
-                    fulfilment: "collection",
-                    quote: undefined,
-                  })
+                  destination && !destination.branchId
+                    ? setTarget("to")
+                    : updateIntercityDraft({
+                        fulfilment: "collection",
+                        quote: undefined,
+                      })
                 }
               />
               <Option
@@ -444,10 +450,12 @@ export function LanePlanner({
                 icon="home-outline"
                 chosen={intercityDraft.fulfilment === "door_delivery"}
                 onPress={() =>
-                  updateIntercityDraft({
-                    fulfilment: "door_delivery",
-                    quote: undefined,
-                  })
+                  destination && destination.branchId
+                    ? setTarget("to")
+                    : updateIntercityDraft({
+                        fulfilment: "door_delivery",
+                        quote: undefined,
+                      })
                 }
               />
             </>
@@ -501,6 +509,12 @@ export function LanePlanner({
           onClose={() => setTarget(null)}
           footer={null}
         >
+          {!international && target === "to" && (
+            <Text style={{ color: c.muted, paddingBottom: 8 }}>
+              Choose an NWC branch for collection or an address for door
+              delivery.
+            </Text>
+          )}
           {children(target, (next) => {
             if (!next) Keyboard.dismiss();
             setTarget(next);
@@ -667,7 +681,9 @@ function ReceivingEditor({
           </Text>
         </TouchableOpacity>
       )}
-      <Text style={{color:c.muted}}>Branch locations on the map are approximate.</Text>
+      <Text style={{ color: c.muted }}>
+        Branch locations on the map are approximate.
+      </Text>
       {branches.map((o) => {
         const selected = o.branchId === patch.receivingHubBranchId;
         return (

@@ -8,7 +8,7 @@ export default function ImportConfirmationScreen() {
       service="import"
       icon="airplane-check"
       title="Import request received"
-      detail="We will review your Air or Sea Freight request and share the next step in your shipment."
+      detail="Keep this reference for your supplier. Wait for warehouse instructions before sending cargo."
       onReset={resetImportDraft}
     />
   );

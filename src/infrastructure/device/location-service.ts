@@ -10,6 +10,7 @@ export type DeviceLocation = {
 
 type ExpoLocationModule = {
   reverseGeocodeAsync?: (point: { latitude: number; longitude: number }) => Promise<{ city?: string | null; district?: string | null; subregion?: string | null; street?: string | null; streetNumber?: string | null; name?: string | null; isoCountryCode?: string | null }[]>;
+  hasServicesEnabledAsync?:()=>Promise<boolean>;
   requestForegroundPermissionsAsync?: () => Promise<{ status: string }>;
   getCurrentPositionAsync?: (options?: { accuracy?: unknown }) => Promise<{ coords: { latitude: number; longitude: number; accuracy?: number | null } }>;
   Accuracy?: { Balanced?: unknown; High?: unknown };
@@ -36,7 +37,8 @@ export const locationService = {
     const Location = loadExpoLocation();
     const addresses = await Location?.reverseGeocodeAsync?.(point);
     const address = addresses?.[0];
-    if (address?.isoCountryCode?.toUpperCase() !== "ZM") throw new Error("Local delivery is available in Zambia. Enable location and try again while in Zambia.");
+    if(!address?.isoCountryCode) throw new Error("Address unavailable. Move the pin slightly or retry.");
+    if (address.isoCountryCode.toUpperCase() !== "ZM") throw new Error("Choose a location in Zambia.");
     const resolvedCity = address.city?.trim() || address.subregion?.trim();
     if (!resolvedCity) throw new Error("We could not identify your city. Check location services and try again.");
     return { ...point, city: resolvedCity, cityDistrict: address.subregion?.trim() || undefined, area: address.district || resolvedCity,
@@ -57,7 +59,13 @@ export const locationService = {
       return nativeUnavailable("permission-denied", "Location permission was not granted.");
     }
 
-    const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy?.Balanced });
+    if(await Location.hasServicesEnabledAsync?.()===false)
+      return nativeUnavailable("not-configured","Turn on location services and try again.");
+    let timer:ReturnType<typeof setTimeout>|undefined;
+    const position = await Promise.race([
+      Location.getCurrentPositionAsync({accuracy:Location.Accuracy?.High??Location.Accuracy?.Balanced}),
+      new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(new Error("Location timed out. Move the pin or retry.")),12000)})
+    ]).finally(()=>clearTimeout(timer));
     return nativeSuccess({
       latitude: position.coords.latitude,
       longitude: position.coords.longitude,

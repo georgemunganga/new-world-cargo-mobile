@@ -46,6 +46,9 @@ export type BookingCargoItem = {
   name: string;
   quantity: number;
   weight?: number;
+  lengthCm?: number;
+  widthCm?: number;
+  heightCm?: number;
   amount?: number;
 };
 

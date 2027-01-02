@@ -7,8 +7,8 @@ export default function IntercityConfirmationScreen() {
     <BookingConfirmation
       service="intercity"
       icon="truck-check-outline"
-      title="Quote request received"
-      detail="We will confirm the next available City-to-City movement and your shipment quote."
+      title="Request received"
+      detail="Check Current orders for updates. Wait for pickup or drop-off instructions before handing over the parcel."
       onReset={resetIntercityDraft}
     />
   );

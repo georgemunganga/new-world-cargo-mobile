@@ -58,9 +58,13 @@ describe("service-specific booking readiness", () => {
       fulfilment: "collection" as const,
     };
     expect(isIntercityReady(draft)).toBe(true);
+    expect(isIntercityReady({...draft,destinationBranchId:undefined})).toBe(false);
+    expect(isIntercityReady({...draft,originBranchId:undefined})).toBe(true);
+    expect(isIntercityReady({...draft,destinationBranchId:undefined,fulfilment:"door_delivery"})).toBe(true);
     expect(
       isIntercityReady({
         ...draft,
+        fulfilment:"door_delivery",
         originBranchId: undefined,
         destinationBranchId: undefined,
       }),

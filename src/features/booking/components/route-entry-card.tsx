@@ -60,7 +60,7 @@ export function RouteEntryCard({
     target: RouteTarget,
     suggestion: RouteSuggestion,
   ) => void;
-  onManualEntryPress?: (target: RouteTarget) => void;
+  onManualEntryPress?: (target: RouteTarget,current?:boolean) => void;
   savedPlaces?: React.ReactNode;
   editingTarget?: RouteTarget | null;
   onActiveTargetChange?: (target: RouteTarget | null) => void;
@@ -343,6 +343,12 @@ export function RouteEntryCard({
             );
           })}
         </View>
+        {active && !query.trim() && onManualEntryPress && !(scope==="import"&&active==="from") && (
+          <TouchableOpacity accessibilityRole="button" onPress={()=>{version.current++; Keyboard.dismiss();onManualEntryPress(active,true)}} style={{flexDirection:"row",gap:12,alignItems:"center",minHeight:54,paddingHorizontal:6}}>
+            <AppIcon name="crosshairs-gps" color={nwcColors.foreground} size={23}/>
+            <Text style={{fontFamily:"Poppins_600SemiBold",color:nwcColors.foreground}}>Use my location</Text>
+          </TouchableOpacity>
+        )}
         {scope!=="local" && active==="to" && !query.trim() && savedPlaces}
         {active && (
           <View>

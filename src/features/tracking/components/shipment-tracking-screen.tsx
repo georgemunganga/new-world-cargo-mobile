@@ -1,3 +1,4 @@
+import { nextShipmentStep } from "@/src/domain/tracking/next-shipment-step";
 import {useLivePosition} from "./use-live-position";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { useState } from "react";
@@ -40,6 +41,7 @@ export function ShipmentTrackingScreen({
       : shipment.service === "intercity"
         ? "City-to-City shipping"
         : "Local delivery";
+  const next=nextShipmentStep(shipment);
   const contact = shipment.trackingContact;
   const live=useLivePosition(shipment.id,customerActions && !isStale && shipment.service==="local");
   return (
@@ -87,14 +89,18 @@ export function ShipmentTrackingScreen({
               onMessage={() => router.push({pathname:"/support",params:{delivery:shipment.reference}})}
             />
           ) : null}
-          <DeliveryProgressCard shipment={shipment} />
+          {next&&!isStale&&<View style={{gap:5,borderRadius:20,padding:16,backgroundColor:nwcColors.surfaceRaised}}>
+            <Text style={{fontFamily:"Poppins_600SemiBold",fontSize:15,color:nwcColors.foreground}}>What happens next</Text>
+            <Text style={{color:nwcColors.foreground,fontSize:14,lineHeight:21}}>{next}</Text>
+          </View>}
+          {!shipment.id.startsWith("booking-")&&<DeliveryProgressCard shipment={shipment} />}
           {customerActions ? (
             <TrackingActionList
               onOrder={() => router.push(`/orders/${shipment.id}` as never)}
               onPayment={() => router.push("/bills" as never)}
               onSupport={() => router.push({pathname:"/support",params:{delivery:shipment.reference}})}
               onPickup={
-                shipment.status === "pending"
+                shipment.status === "pending" && !shipment.id.startsWith("booking-")
                   ? () => router.push(`/pickups/${shipment.id}` as never)
                   : undefined
               }

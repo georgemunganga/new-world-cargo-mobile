@@ -27,12 +27,16 @@ export function parseCargoQuantity(value: string): number {
   // A cleared/invalid field stays incomplete; it never becomes one item.
   return /^\d+$/.test(value) && validCargoQuantity(Number(value)) ? Number(value) : 0;
 }
+export function cargoVolume(items:readonly {lengthCm?:number;widthCm?:number;heightCm?:number;quantity:number}[]){
+ if(!items.length||!items.every(i=>i.lengthCm&&i.widthCm&&i.heightCm&&validCargoQuantity(i.quantity)))return undefined;
+ return items.reduce((sum,i)=>sum+i.lengthCm!*i.widthCm!*i.heightCm!*i.quantity,0)/1000000;
+}
 export function cargoIssues(items: unknown): BookingIssue[] {
   const issue = (field: string, message: string): BookingIssue => ({section:"cargo",field,message});
   if (!Array.isArray(items) || items.length < 1 || items.length > MAX_CARGO_ITEMS)
     return [issue("cargoItems", "Add between 1 and 100 cargo items.")];
   const errors: BookingIssue[] = [];
-  let weight = 0, value = 0;
+  let weight = 0, value = 0, measured=0, weighed=0;
   const ids = new Set<string>();
   items.forEach((item, i) => {
     const row = objectValue(item);
@@ -41,6 +45,12 @@ export function cargoIssues(items: unknown): BookingIssue[] {
     else ids.add(row.id.trim());
     if (!nonblank(row.name)) errors.push(issue(field + ".name", "Enter a cargo description (up to 255 characters)."));
     if (!validCargoQuantity(row.quantity)) errors.push(issue(field + ".quantity", "Enter a whole quantity from 1 to 100,000."));
+    const dims=[row.lengthCm,row.widthCm,row.heightCm];
+    if(dims.some(v=>v!==undefined)){
+      measured++;
+      if(!dims.every(v=>numeric(v,0.001,100000)))errors.push(issue(field+".size","Enter all three dimensions in cm or clear them."));
+    }
+    if(row.weight!==undefined)weighed++;
     if (row.weight !== undefined && !numeric(row.weight, 0, MAX_CARGO_WEIGHT)) errors.push(issue(field + ".weight", "Enter a valid non-negative weight."));
     if (row.amount !== undefined && !numeric(row.amount, 0, MAX_DECLARED_VALUE)) errors.push(issue(field + ".amount", "Enter a valid non-negative declared value."));
     if (validCargoQuantity(row.quantity)) {
@@ -48,6 +58,9 @@ export function cargoIssues(items: unknown): BookingIssue[] {
       if (numeric(row.amount, 0, MAX_DECLARED_VALUE)) value += row.quantity * row.amount;
     }
   });
+  if(measured && measured!==items.length) errors.push(issue("cargoItems","Add dimensions for each item or clear the sizes."));
+  if(weighed && weighed!==items.length) errors.push(issue("cargoItems","Add weight for each item or clear the weights."));
+  if(measured && errors.length===0 && (cargoVolume(items)??0)>10000)errors.push(issue("cargoItems","Total volume exceeds 10,000 m\u00b3."));
   if (weight > MAX_CARGO_WEIGHT) errors.push(issue("cargoItems", "Total cargo weight exceeds the supported limit."));
   if (value > MAX_DECLARED_VALUE) errors.push(issue("cargoItems", "Total declared value exceeds the supported limit."));
   return errors;
@@ -106,7 +119,7 @@ export function bookingRouteReady(service: BookingService, value: unknown): bool
   const origin = lanePoint(d,"origin"), destination = lanePoint(d,"destination");
   if (!completeBookingAddress(origin) || !completeBookingAddress(destination) ||
       !lanePointConsistent(d,"origin",origin) || !lanePointConsistent(d,"destination",destination)) return false;
-  if (service === "intercity") return zambiaPin(origin) && zambiaPin(destination) && distinctPins(origin,destination);
+  if (service === "intercity") return (d.fulfilment==="collection"?branchId(destination.branchId):!destination.branchId) && zambiaPin(origin) && zambiaPin(destination) && distinctPins(origin,destination);
   return nonblank(d.originCountry,120) && !/^(zambia|zm|zmb)$/i.test(d.originCountry.trim()) &&
     branchId(origin.branchId) && choice(d.method,"air","sea") &&
     (branchId(destination.branchId) ? (hasNoPin(destination) || zambiaPin(destination)) : zambiaPin(destination)) &&
@@ -120,6 +133,8 @@ export function bookingIssues(service: BookingService, value: unknown, now = Dat
   if (!bookingRouteReady(service,d)) add("route","route", service === "import"
     ? "Select a valid origin office, Zambia destination and shipping method."
     : "Complete both pickup and destination locations.");
+  if(service==="intercity"&&d.destinationCity&&((d.fulfilment==="collection"&&!d.destinationBranchId)||(d.fulfilment==="door_delivery"&&d.destinationBranchId)))
+    errors.unshift({section:"route",field:"destination",message:"Select an NWC branch for collection or a street address for door delivery."});
   errors.push(...cargoIssues(d.cargoItems));
   if (!optionalText(d.cargoDescription,4000) || !optionalText(d.requestDetail,4000))
     add("cargo","description","Shorten the cargo or request details.");

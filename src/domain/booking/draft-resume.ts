@@ -23,7 +23,7 @@ const contact = (v: unknown) => records(v) && text(v.name) && text(v.phone);
 const supplier = (v: unknown) => contact(v) && records(v) &&
   ["company","email","notes"].every(key => optional(v[key], text));
 const cargo = (v: unknown) => records(v) && filled(v.id) && text(v.name) &&
-  (positiveInteger(v.quantity) || v.quantity === 0) && optional(v.weight, nonNegative) && optional(v.amount, nonNegative);
+  (positiveInteger(v.quantity) || v.quantity === 0) && optional(v.lengthCm, nonNegative) && optional(v.widthCm, nonNegative) && optional(v.heightCm, nonNegative) && optional(v.weight, nonNegative) && optional(v.amount, nonNegative);
 const attachment = (v: unknown) => records(v) && filled(v.id) && filled(v.name) &&
   oneOf("photo","supporting_document")(v.kind) && optional(v.type, text) &&
   optional(v.uri, text) && optional(v.size, nonNegative) && optional(v.fileId, filled);

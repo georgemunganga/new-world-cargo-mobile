@@ -7,14 +7,11 @@ import {
   ShipmentCharges,
 } from "@/src/features/booking/components/shipment-ticket";
 import { ShipmentReviewScreen } from "@/src/features/booking/components/shipment-review-screen";
-import { useState } from "react";
 import { router } from "expo-router";
 import { Text } from "react-native";
 
-import { BookingQuickEditDrawer } from "@/src/features/booking/components/booking-quick-edit-drawer";
 import { SummaryRow } from "@/src/features/booking/components/booking-ui";
 
-import { intercityFulfilmentEditChoices } from "@/src/features/booking/booking-review-edits";
 import { intercitySteps } from "@/src/domain/booking/service-booking";
 import { useSubmitBooking } from "@/src/features/booking/hooks/use-submit-booking";
 import { useBookingDraft } from "@/src/features/booking/state/booking-draft";
@@ -33,7 +30,6 @@ export default function IntercityReviewScreen() {
     updateIntercityDraft,
     detailsComplete&&focused,
   );
-  const [collectionEditOpen, setCollectionEditOpen] = useState(false);
   const submit = async () => {
     if (!detailsComplete || !pricing.confirmable()) return;
     const result = await submission.submit(
@@ -67,7 +63,7 @@ export default function IntercityReviewScreen() {
             ? "Retry price"
             : submission.status === "submitting"
               ? "Submitting..."
-              : "Confirm shipment request"
+              : intercityDraft.quote?.breakdown?.pricingStatus==="pending_operations_pricing"?"Request a quote": "Confirm shipment request"
       }
       continueDisabled={
         !detailsComplete ||
@@ -84,13 +80,13 @@ export default function IntercityReviewScreen() {
         onEditContacts={() => router.push("/intercity/route?edit=contacts" as never)}
       />
       <SummaryRow
-        label="Collection"
+        label="Delivery option"
         value={
           intercityDraft.fulfilment === "door_delivery"
             ? "Door delivery"
-            : "Collection point"
+            : intercityDraft.destinationAddress?.label || "Branch collection"
         }
-        onEdit={() => setCollectionEditOpen(true)}
+        onEdit={() => router.push("/intercity/route?edit=destination" as never)}
       />
       {intercityDraft.supportingDocument ? (
         <SummaryRow
@@ -115,24 +111,6 @@ export default function IntercityReviewScreen() {
           {submission.errorMessage}
         </Text>
       ) : null}
-      <BookingQuickEditDrawer<"collection" | "door_delivery">
-        visible={collectionEditOpen}
-        overline="Collection"
-        title="Change collection"
-        detail="Update this preference without leaving your review."
-        value={
-          (intercityDraft.fulfilment ?? "collection") as
-            | "collection"
-            | "door_delivery"
-        }
-        choices={intercityFulfilmentEditChoices}
-        approveLabel="Update collection"
-        onDismiss={() => setCollectionEditOpen(false)}
-        onApprove={(fulfilment) => {
-          updateIntercityDraft({ fulfilment,quote:undefined });
-          setCollectionEditOpen(false);
-        }}
-      />
     </ShipmentReviewScreen>
   );
 }

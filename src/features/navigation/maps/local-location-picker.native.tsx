@@ -1,3 +1,4 @@
+import { AppIcon } from "@/src/shared/ui/app-icon";
 import Constants from "expo-constants";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { MapLoadingOverlay } from "@/src/features/navigation/maps/map-loading-overlay";
@@ -5,7 +6,15 @@ import { Skeleton, SkeletonGroup } from "@/src/shared/ui/skeleton";
 import { BrandedMapPin } from "@/src/features/navigation/maps/branded-map-pin";
 import { brandMapStyle } from "@/src/domain/navigation/brand-map-style";
 import { useEffect, useRef, useState } from "react";
-import { Modal, StyleSheet, Text, View } from "react-native";
+import {
+  Linking,
+  Platform,
+  TouchableOpacity,
+  Modal,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import MapView, { PROVIDER_GOOGLE } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { IconButton, PrimaryButton } from "@/src/shared/ui/nwc-ui";
@@ -13,20 +22,39 @@ import {
   locationService,
   type DeviceLocation,
 } from "@/src/infrastructure/device/location-service";
-import { isInLocalCity, LOCAL_AREA_MESSAGE } from "@/src/domain/navigation/local-city";
+import {
+  isInLocalCity,
+  LOCAL_AREA_MESSAGE,
+} from "@/src/domain/navigation/local-city";
 
 import type { Address } from "@/src/domain/cargo";
 import type { LocalLocationPickerProps } from "@/src/features/navigation/maps/local-location-picker";
 
 export function LocalLocationPicker(props: LocalLocationPickerProps) {
   const colors = useNwcColors();
-  if (Constants.executionEnvironment !== "storeClient" && Constants.expoConfig?.extra?.previewWithoutMaps) {
-    return (<Modal visible onRequestClose={props.onClose}>
-      <View style={{ flex: 1, backgroundColor: colors.background, justifyContent: "center", padding: 24, gap: 20 }}>
-        <Text style={{ color: colors.foreground }}>Map selection needs the customer Maps key. Close this window to return to the address form.</Text>
-        <PrimaryButton label="Close" onPress={props.onClose} />
-      </View>
-    </Modal>);
+  if (
+    Constants.executionEnvironment !== "storeClient" &&
+    Constants.expoConfig?.extra?.previewWithoutMaps
+  ) {
+    return (
+      <Modal visible onRequestClose={props.onClose}>
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: colors.background,
+            justifyContent: "center",
+            padding: 24,
+            gap: 20,
+          }}
+        >
+          <Text style={{ color: colors.foreground }}>
+            Map selection needs the customer Maps key. Close this window to
+            return to the address form.
+          </Text>
+          <PrimaryButton label="Close" onPress={props.onClose} />
+        </View>
+      </Modal>
+    );
   }
   return <ConfiguredLocalLocationPicker {...props} />;
 }
@@ -62,27 +90,59 @@ function ConfiguredLocalLocationPicker({
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
+  const locatingId = useRef(0);
+  const [locating, setLocating] = useState(startAtCurrentLocation);
+  const [gpsError, setGpsError] = useState("");
+  const [settings, setSettings] = useState("");
+  const [ready, setReady] = useState(false);
+  const manual = useRef(false);
+  const interrupt = () => {
+    manual.current = true;
+    locatingId.current++;
+    setGpsError("");
+    setSettings("");
+    setLocating(false);
+  };
+  const centerCurrentLocation = async () => {
+    const id = ++locatingId.current;
+    setLocating(true);
+    setGpsError("");
+    setSettings("");
+    try {
+      const result = await locationService.getCurrentLocation();
+      if (id !== locatingId.current) return;
+      if (!result.ok) {
+        setGpsError(result.message);
+        setSettings(
+          result.reason === "permission-denied"
+            ? "app"
+            : result.reason === "not-configured"
+              ? "gps"
+              : "",
+        );
+        return;
+      }
+      const { latitude, longitude } = result.value;
+      initialPoint.current = { latitude, longitude };
+      movePin(initialPoint.current);
+      map.current?.animateCamera(
+        { center: { latitude, longitude }, zoom: 17 },
+        { duration: 350 },
+      );
+    } catch {
+      if (id === locatingId.current)
+        setGpsError("Could not find you. Retry or move the pin.");
+    } finally {
+      if (id === locatingId.current) setLocating(false);
+    }
+  };
   useEffect(() => {
-    if (!startAtCurrentLocation) return;
-    let active = true;
-    void locationService
-      .getCurrentLocation()
-      .then((result) => {
-        if (!active || !result.ok || moving.current) return;
-        initialPoint.current = result.value;
-        setPoint(result.value);
-        map.current?.animateCamera({ center: result.value, zoom: 15 });
-      })
-      .catch(() => {
-        if (active)
-          setError(
-            "Could not get your current location. Use the map to select a place.",
-          );
-      });
+    if (ready && startAtCurrentLocation && !manual.current)
+      void centerCurrentLocation();
     return () => {
-      active = false;
+      locatingId.current++;
     };
-  }, [startAtCurrentLocation]);
+  }, [ready, startAtCurrentLocation]);
   useEffect(() => {
     let active = true;
     const version = ++requestVersion.current;
@@ -125,27 +185,16 @@ function ConfiguredLocalLocationPicker({
       clearTimeout(timer);
       clearTimeout(timeout);
     };
-  }, [point, city, retry, restrictToCity]);
+  }, [point, city.city, city.latitude, city.longitude, retry, restrictToCity]);
   const movePin = (next: DeviceLocation) => {
     moving.current = false;
+    initialPoint.current = {
+      latitude: next.latitude,
+      longitude: next.longitude,
+    };
     setBusy(true);
     setAddress(undefined);
     setPoint({ latitude: next.latitude, longitude: next.longitude });
-  };
-  const centerCurrentLocation = async () => {
-    try {
-      const result = await locationService.getCurrentLocation();
-      if (!result.ok) {
-        setError(result.message);
-        return;
-      }
-      map.current?.animateCamera({ center: result.value, zoom: 15 });
-      movePin(result.value);
-    } catch {
-      setError(
-        "Could not get your current location. Check location services and try again.",
-      );
-    }
   };
   return (
     <Modal visible animationType="slide" onRequestClose={onClose}>
@@ -173,23 +222,22 @@ function ConfiguredLocalLocationPicker({
               latitudeDelta: 0.025,
               longitudeDelta: 0.025,
             }}
-            onMapReady={() =>
+            onMapReady={() => setReady(true)}
+            onPanDrag={interrupt}
+            onPress={({ nativeEvent: { coordinate } }) => {
+              interrupt();
+              movePin(coordinate);
               map.current?.animateCamera(
-                {
-                  center: {
-                    latitude: initialPoint.current.latitude,
-                    longitude: initialPoint.current.longitude,
-                  },
-                  zoom: 15,
-                },
+                { center: coordinate },
                 { duration: 250 },
-              )
-            }
+              );
+            }}
             minZoomLevel={restrictToCity ? 9 : 5}
             toolbarEnabled={false}
             rotateEnabled={false}
             pitchEnabled={false}
-            onRegionChange={() => {
+            onRegionChange={(_, details) => {
+              if (details?.isGesture) interrupt();
               if (!moving.current) {
                 moving.current = true;
                 requestVersion.current += 1;
@@ -250,21 +298,88 @@ function ConfiguredLocalLocationPicker({
             { paddingBottom: Math.max(insets.bottom, 20) },
           ]}
         >
-          <Text style={styles.hint}>Move the map to place the pin.</Text>
-          {busy ? (
+          <TouchableOpacity
+            accessibilityRole="button"
+            disabled={locating}
+            onPress={() => void centerCurrentLocation()}
+            style={{
+              minHeight: 46,
+              alignItems: "center",
+              justifyContent: "center",
+              flexDirection: "row",
+              gap: 9,
+              borderRadius: 24,
+              backgroundColor: nwcColors.surfaceRaised,
+            }}
+          >
+            <AppIcon
+              name="crosshairs-gps"
+              color={nwcColors.foreground}
+              size={21}
+            />
+            <Text
+              accessibilityLiveRegion="polite"
+              style={{
+                color: nwcColors.foreground,
+                fontFamily: "Poppins_600SemiBold",
+              }}
+            >
+              {locating ? "Finding your location..." : "Use my location"}
+            </Text>
+          </TouchableOpacity>
+          {gpsError ? (
+            <Text accessibilityRole="alert" style={{ color: nwcColors.error }}>
+              {gpsError}
+            </Text>
+          ) : (
+            <Text style={styles.hint}>
+              Tap or drag the map to adjust the pin.
+            </Text>
+          )}
+          {!!settings && (
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={{ minHeight: 44, justifyContent: "center" }}
+              onPress={() =>
+                void (
+                  settings === "gps" && Platform.OS === "android"
+                    ? Linking.sendIntent(
+                        "android.settings.LOCATION_SOURCE_SETTINGS",
+                      )
+                    : Linking.openSettings()
+                ).catch(() =>
+                  setGpsError("Open location settings on your phone."),
+                )
+              }
+            >
+              <Text style={styles.address}>Open settings</Text>
+            </TouchableOpacity>
+          )}
+          {busy || locating ? (
             <SkeletonGroup label="Finding selected address">
               <Skeleton style={{ height: 26, width: "85%" }} />
             </SkeletonGroup>
           ) : (
             <Text accessibilityLiveRegion="polite" style={styles.address}>
-              {error || address?.detail}
+              {gpsError
+                ? "Move the pin or retry location"
+                : error || address?.detail}
             </Text>
           )}
           <PrimaryButton
-            label={error ? "Retry address lookup" : "Confirm location"}
-            disabled={busy || (!error && !address)}
+            label={
+              gpsError
+                ? "Retry location"
+                : error
+                  ? "Retry address lookup"
+                  : target === "pickup"
+                    ? "Confirm pickup"
+                    : "Confirm destination"
+            }
+            disabled={locating || (!gpsError && (busy || (!error && !address)))}
             onPress={() => {
-              if (error) setRetry((v) => v + 1);
+              if (gpsError) void centerCurrentLocation();
+              else if (error) setRetry((v) => v + 1);
               else if (address) onConfirm(address);
             }}
           />
@@ -275,7 +390,7 @@ function ConfiguredLocalLocationPicker({
 }
 const createThemedStyles_styles = (nwcColors: NwcPalette) =>
   StyleSheet.create({
-    page: { flex: 1, backgroundColor: "white" },
+    page: { flex: 1, backgroundColor: nwcColors.surface },
     header: {
       flexDirection: "row",
       alignItems: "center",
@@ -298,10 +413,10 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     controls: { position: "absolute", right: 16, top: 16, gap: 8 },
     footer: {
       padding: 20,
-      gap: 12,
+      gap: 8,
       borderTopLeftRadius: 28,
       borderTopRightRadius: 28,
-      backgroundColor: nwcColors.surfaceAccent,
+      backgroundColor: nwcColors.surface,
     },
     hint: { color: nwcColors.muted, fontSize: 14 },
     address: {

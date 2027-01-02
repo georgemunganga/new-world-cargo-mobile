@@ -77,7 +77,7 @@ export function CargoItemsForm({
   const removeItem = (id: string) =>
     onChangeItems(
       items.length === 1
-        ? [{ ...items[0], name: "", quantity: 1 }]
+        ? [{ id:items[0].id, name: "", quantity: 1 }]
         : items.filter((item) => item.id !== id),
     );
   const choosePhoto = async (capture = false) => {
@@ -110,6 +110,7 @@ export function CargoItemsForm({
   if (service === "local" || service === "import" || service === "intercity")
     return (
       <ParcelFields
+        measurements={service!=="local"}
         {...{
           items,
           description,

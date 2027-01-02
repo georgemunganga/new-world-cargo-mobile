@@ -71,7 +71,7 @@ export default function ImportReviewScreen() {
             ? "Retry price"
             : submission.status === "submitting"
               ? "Submitting..."
-              : "Confirm import request"
+              : importDraft.quote?.breakdown?.pricingStatus==="pending_operations_pricing"?"Request a quote": "Confirm import request"
       }
       continueDisabled={
         !detailsComplete ||

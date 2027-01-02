@@ -2,8 +2,6 @@ import { LanePlanner } from "../../components/lane-planner";
 import { bookingRouteReady } from "@/src/domain/booking/booking-validation";
 import { useState } from "react";
 import { LocalLocationPicker } from "@/src/features/navigation/maps/local-location-picker";
-import { useAppToast } from "@/src/shared/ui/app-toast";
-import { locationService } from "@/src/infrastructure/device/location-service";
 import { routeSuggestionToAddress } from "@/src/infrastructure/maps/route-autocomplete";
 import { RouteEntryCard } from "@/src/features/booking/components/route-entry-card";
 import { useBookingDraft } from "@/src/features/booking/state/booking-draft";
@@ -32,24 +30,9 @@ export default function IntercityRouteScreen() {
   const { intercityDraft, updateIntercityDraft } = useBookingDraft();
   const [target, setTarget] = useState<"pickup" | "destination" | null>(null);
   const [mapInitial, setMapInitial] = useState<Address>();
-  const toast = useAppToast();
-  const openMap = async (next: "pickup" | "destination") => {
-    const selected =
-      next === "pickup"
-        ? intercityDraft.originAddress
-        : intercityDraft.destinationAddress;
-    if (selected) {
-      setMapInitial(selected);
-      setTarget(next);
-      return;
-    }
-    try {
-      const address = await locationService.getCurrentAddress();
-      setMapInitial(address);
-    } catch {
-      toast.info("Choose a place on the Zambia map.");
-      setMapInitial(undefined);
-    }
+  const openMap = (next:"pickup"|"destination",current=false)=>{
+    const selected=next==="pickup"?intercityDraft.originAddress:intercityDraft.destinationAddress;
+    setMapInitial(current||selected?.branchId?undefined:selected);
     setTarget(next);
   };
   const ready = bookingRouteReady("intercity", intercityDraft);
@@ -114,6 +97,7 @@ export default function IntercityRouteScreen() {
                     originLongitude: suggestion.longitude,
                   })
                 : updateIntercityDraft({
+                    fulfilment:suggestion.branchId?"collection":"door_delivery",
                     destinationAddress: routeSuggestionToAddress(suggestion),
                     quote: undefined,
                     destinationCity: suggestion.city,
@@ -122,9 +106,9 @@ export default function IntercityRouteScreen() {
                     destinationLongitude: suggestion.longitude,
                   })
             }
-            onManualEntryPress={(next) => {
+            onManualEntryPress={(next,current) => {
               change(null);
-              void openMap(next === "from" ? "pickup" : "destination");
+              openMap(next === "from" ? "pickup" : "destination",current);
             }}
             manualEntryLabel="Use map"
             accessibilityHint="Set pickup and delivery addresses anywhere in Zambia"
@@ -140,6 +124,7 @@ export default function IntercityRouteScreen() {
           }}
           restrictToCity={false}
           initial={mapInitial}
+          startAtCurrentLocation={!mapInitial}
           target={target}
           onClose={() => setTarget(null)}
           onConfirm={(address) => {
@@ -154,6 +139,7 @@ export default function IntercityRouteScreen() {
                     quote: undefined,
                   }
                 : {
+                    fulfilment:"door_delivery",
                     destinationAddress: address,
                     destinationCity: address.city,
                     destinationBranchId: address.branchId,

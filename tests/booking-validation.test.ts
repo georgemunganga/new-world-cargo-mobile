@@ -74,3 +74,11 @@ describe("Milestone 2C — booking validation",()=>{
     expect(bookingIssues("local",{...local,schedule:"scheduled",scheduledAt:"2026-12-31T12:00:00Z"},now)).toEqual([]);
   });
 });
+
+it("requires a branch for collection and a non-branch address for door delivery",()=>{
+ const collection={...intercity,fulfilment:"collection"};
+ const atBranch={...collection,destinationBranchId:"4",destinationAddress:{...collection.destinationAddress,branchId:"4"}};
+ expect(bookingIssues("intercity",collection).some(i=>i.section==="route")).toBe(true);
+ expect(bookingIssues("intercity",atBranch)).toEqual([]);
+ expect(bookingIssues("intercity",{...atBranch,fulfilment:"door_delivery"}).some(i=>i.section==="route")).toBe(true);
+});

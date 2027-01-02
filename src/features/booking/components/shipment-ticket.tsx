@@ -1,3 +1,4 @@
+import {cargoVolume} from "@/src/domain/booking/booking-validation";
 import { vehicleLabels } from "../local-vehicle";
 import { localEstimateLabel } from "../local-estimate";
 import { localStopLabel } from "@/src/features/booking/local-stop-label";
@@ -50,6 +51,7 @@ export function ShipmentTicket({
   const receiver = international ? draft.consignee : draft.receiver;
   const items = draft.cargoItems ?? [];
   const quantity = items.reduce((total, item) => total + item.quantity, 0);
+  const volume=cargoVolume(items);
   const weight =
     items.length && items.every((item) => item.weight != null)
       ? items.reduce((total, item) => total + item.weight! * item.quantity, 0)
@@ -217,6 +219,7 @@ export function ShipmentTicket({
               quantity
                 ? `${quantity} item${quantity === 1 ? "" : "s"}`
                 : undefined,
+              volume ? Number(volume.toFixed(6))+" m\u00b3" : undefined,
               weight != null ? `${weight} kg` : undefined,
             ]
               .filter(Boolean)
@@ -257,7 +260,7 @@ export function ShipmentCharges({
           {localEstimateLabel(quote) ?? "Price pending"}
         </Text>
         <Text style={styles.note}>
-          Our team will confirm the price before payment.
+          Send a request to get a price. No payment is due now.
         </Text>
       </View>
     );

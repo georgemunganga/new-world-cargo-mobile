@@ -192,17 +192,10 @@ export default function ImportRouteScreen() {
                 : setHome(routeSuggestionToAddress(suggestion));
             }}
             accessibilityHint="Choose an origin office and destination"
-            onManualEntryPress={async () => {
+            onManualEntryPress={(_,current) => {
               manuallySelectedDestination.current = true;
               change(null);
-              if (importDraft.destinationAddress)
-                setHomeMapInitial(importDraft.destinationAddress);
-              else
-                try {
-                  setHomeMapInitial(await locationService.getCurrentAddress());
-                } catch {
-                  setHomeMapInitial(undefined);
-                }
+              setHomeMapInitial(current||importDraft.destinationBranchId?undefined:importDraft.destinationAddress);
               setHomeMapOpen(true);
             }}
             savedPlaces={
@@ -231,6 +224,7 @@ export default function ImportRouteScreen() {
           }}
           restrictToCity={false}
           initial={homeMapInitial}
+          startAtCurrentLocation={!homeMapInitial}
           target="destination"
           onClose={() => setHomeMapOpen(false)}
           onConfirm={(address) => {

@@ -1,3 +1,4 @@
+import {ScrollView} from "react-native";
 import { LocalWaitingMap } from "./local-waiting-map";
 import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
@@ -181,7 +182,7 @@ export function BookingConfirmation({
   }
   return (
     <Screen>
-      <View style={styles.screen}>
+      <ScrollView contentContainerStyle={styles.screen}>
         <View style={styles.hero}>
           <View style={styles.successIcon}>
             <AppIcon name={icon} size={34} color={nwcColors.primaryInk} />
@@ -212,7 +213,7 @@ export function BookingConfirmation({
             onPress={() => void leave("/" as Href)}
           />
         </View>
-      </View>
+      </ScrollView>
     </Screen>
   );
 }
@@ -220,7 +221,8 @@ export function BookingConfirmation({
 const createThemedStyles_styles = (nwcColors: NwcPalette) =>
   StyleSheet.create({
     screen: {
-      flex: 1,
+      flexGrow: 1,
+      paddingTop:24,
       backgroundColor: nwcColors.background,
       justifyContent: "center",
       paddingHorizontal: 24,

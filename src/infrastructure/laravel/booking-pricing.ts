@@ -1,3 +1,4 @@
+import {cargoVolume} from "@/src/domain/booking/booking-validation";
 import { cargoIssues } from "@/src/domain/booking/booking-validation";
 import { apiClient } from "@/src/infrastructure/api/client";
 import { featureFlags } from "@/src/infrastructure/config/feature-flags";
@@ -44,6 +45,7 @@ export type BookingQuoteRequest = {
       amount?: number;
     }[];
     totalWeight?: number;
+    totalVolume?:number;
     declaredValue?: number;
     fragile: boolean;
     packageType: "standard" | "container";
@@ -156,6 +158,7 @@ function cargoFrom(
       ...(item.weight ? { weight: item.weight } : {}),
       ...(item.amount ? { amount: item.amount } : {}),
     }));
+  const totalVolume=rows.length?cargoVolume(items??[]):undefined;
   const totalWeight = rows.reduce(
     (sum, item) => sum + (item.weight ?? 0) * item.quantity,
     0,
@@ -167,6 +170,7 @@ function cargoFrom(
   return {
     items: rows,
     ...(totalWeight ? { totalWeight } : {}),
+    ...(totalVolume ? {totalVolume} : {}),
     ...(declaredValue ? { declaredValue } : {}),
     fragile,
     packageType: "standard",

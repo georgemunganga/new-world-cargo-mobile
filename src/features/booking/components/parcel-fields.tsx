@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
+  cargoVolume,
   MAX_CARGO_ITEMS,
   MAX_CARGO_QUANTITY,
   parseCargoQuantity,
@@ -27,6 +28,7 @@ import { AppIcon, type AppIconName } from "@/src/shared/ui/app-icon";
 import { useNwcColors } from "@/src/shared/ui/use-nwc-colors";
 
 type Props = {
+  measurements?: boolean;
   items: BookingCargoItem[];
   description: string;
   photos: BookingCargoAttachment[];
@@ -43,6 +45,7 @@ type Props = {
 };
 
 export function ParcelFields({
+  measurements,
   items,
   description,
   photos,
@@ -174,6 +177,7 @@ export function ParcelFields({
                 )}
               </View>
             </View>
+            {measurements && <Measurements item={item} update={updateItem} />}
             {!item.quantity && (
               <Text accessibilityRole="alert" style={{ color: colors.error }}>
                 Enter a quantity from 1 to 100,000.
@@ -358,3 +362,103 @@ const s = StyleSheet.create({
     alignItems: "center",
   },
 });
+
+const measures = [
+  ["weight", "Weight (kg)"],
+  ["lengthCm", "Length (cm)"],
+  ["widthCm", "Width (cm)"],
+  ["heightCm", "Height (cm)"],
+] as const;
+function Measurements({
+  item,
+  update,
+}: {
+  item: BookingCargoItem;
+  update: Props["updateItem"];
+}) {
+  const colors = useNwcColors();
+  const [expanded, toggle] = useState(() =>
+    measures.some(([key]) => item[key] != null),
+  );
+  const [inputs, setInputs] = useState<Record<string, string>>({});
+  const volume = cargoVolume([item]);
+  const summary = [
+    item.weight && item.quantity
+      ? (item.weight * item.quantity).toFixed(3).replace(/\.?0+$/, "") + " kg"
+      : null,
+    volume ? Number(volume.toFixed(6)) + " m\u00b3" : null,
+  ]
+    .filter(Boolean)
+    .join("  \u00b7  ");
+  return (
+    <View style={{ paddingBottom: 6 }}>
+      <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+        onPress={() => toggle(!expanded)}
+        style={{
+          minHeight: 46,
+          flexDirection: "row",
+          gap: 8,
+          alignItems: "center",
+        }}
+      >
+        <Text
+          style={{
+            flex: 1,
+            color: colors.foreground,
+            fontFamily: "Poppins_500Medium",
+          }}
+        >
+          {summary || "Weight and size (optional)"}
+        </Text>
+        <AppIcon
+          name={expanded ? "chevron-up" : "chevron-down"}
+          color={colors.muted}
+        />
+      </TouchableOpacity>
+      {expanded && (
+        <View style={{ gap: 8, paddingBottom: 10 }}>
+          <Text style={{ color: colors.muted }}>
+            Per item, including packaging
+          </Text>
+          <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}>
+            {measures.map(([key, label]) => (
+              <View key={key} style={{ width: "47%", gap: 4 }}>
+                <Text style={{ fontSize: 13, color: colors.muted }}>
+                  {label}
+                </Text>
+                <TextInput
+                  accessibilityLabel={label + " for " + (item.name || "parcel")}
+                  keyboardType="decimal-pad"
+                  maxLength={10}
+                  style={{
+                    borderRadius: 22,
+                    minHeight: 46,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                    paddingHorizontal: 14,
+                    color: colors.foreground,
+                  }}
+                  value={inputs[key] ?? String(item[key] ?? "")}
+                  onChangeText={(raw) => {
+                    const text = raw.replace(",", ".");
+                    setInputs((old) => ({ ...old, [key]: text }));
+                    const value = Number(text);
+                    update(item.id, {
+                      [key]: !text
+                        ? undefined
+                        : /^\d*\.?\d{0,3}$/.test(text) && value > 0
+                          ? value
+                          : -1,
+                    });
+                  }}
+                />
+              </View>
+            ))}
+          </View>
+        </View>
+      )}
+    </View>
+  );
+}

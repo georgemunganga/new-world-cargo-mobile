@@ -80,6 +80,7 @@ export default function LocalDeliveryRouteScreen() {
   const [activeTarget, setActiveTarget] =
     useState<LocalDeliveryRouteTarget | null>(initialStop);
 
+  const [useGps,setUseGps]=useState(false);
   const [adjustingTarget, setAdjustingTarget] = useState<
     "pickup" | "destination" | null
   >(null);
@@ -320,12 +321,7 @@ export default function LocalDeliveryRouteScreen() {
       {adjustingTarget ? (
         <LocalLocationPicker
           city={localCity ?? defaultMapCity}
-          startAtCurrentLocation={
-            !localDraft[adjustingTarget] &&
-            !locationError &&
-            !!deviceCity &&
-            deviceCity === localCity
-          }
+          startAtCurrentLocation={useGps||!localDraft[adjustingTarget]}
           target={adjustingTarget}
           initial={localDraft[adjustingTarget]}
           onClose={() => setAdjustingTarget(null)}
@@ -480,9 +476,7 @@ export default function LocalDeliveryRouteScreen() {
                 if (!target) Keyboard.dismiss();
                 if (target) setAdjustingTarget(null);
               }}
-              onManualEntryPress={(target) =>
-                openPinAdjustment(target === "from" ? "pickup" : "destination")
-              }
+              onManualEntryPress={(target,current) => {setUseGps(!!current);openPinAdjustment(target === "from" ? "pickup" : "destination")}}
               manualEntryLabel="Use map"
               accessibilityHint="Search nearby local pickup and destination locations"
             />

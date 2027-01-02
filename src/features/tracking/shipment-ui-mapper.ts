@@ -30,7 +30,7 @@ export function toUiShipment(shipment: CustomerShipment): Shipment {
     title: shipment.title,
     pickup: toUiAddress(shipment.origin),
     destination: toUiAddress(shipment.destination),
-    eta: shipment.etaLabel || shipment.dateLabel || "To be confirmed",
+    eta: shipment.etaLabel || "To be confirmed",
     dateLabel: shipment.dateLabel || shipment.etaLabel || "Pending",
     actionLabel: shipment.actionLabel,
     trackingContact: shipment.trackingContact,
