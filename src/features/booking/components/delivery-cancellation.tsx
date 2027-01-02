@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import {
   Modal,
   ScrollView,
@@ -16,6 +16,7 @@ import { repositories } from "@/src/infrastructure/repositories";
 import { sendCancellationFeedback } from "@/src/infrastructure/laravel/laravel-shipment-adapter";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DeliveryProgress, DeliverySummary } from "./delivery-progress";
+import { cancellationOption } from "../local-waiting-status";
 import { orderStopLabel } from "../local-stop-label";
 import { PrimaryButton } from "@/src/shared/ui/nwc-ui";
 import { AppIcon } from "@/src/shared/ui/app-icon";
@@ -37,15 +38,41 @@ export function DeliveryCancellation({
   option,
   onDone,
   onRefresh,
+  checkOrder,
 }: {
   shipment: CustomerShipment | null;
   option: "cancel" | "offline" | "support" | null;
   onDone: () => void;
   onRefresh: () => void;
+  checkOrder: () => Promise<CustomerShipment | null>;
 }) {
   const colors = useNwcColors();
   const client = useQueryClient();
-  const [confirm, setConfirm] = useState<{ id: string; mode: typeof option }>();
+  const [confirm, setConfirm] = useState<{
+    id: string;
+    mode: typeof option | "checking";
+    revision?: number;
+  }>();
+  const attempt = useRef(0);
+  async function reviewOrder(id: string) {
+    const current = ++attempt.current;
+    setError("");
+    setConfirm({ id, mode: "checking" });
+    try {
+      const fresh = await checkOrder();
+      if (current !== attempt.current) return;
+      if (!fresh) throw Error();
+      const mode = cancellationOption(fresh, false, 0);
+      if (fresh.id !== id || !mode) {
+        setConfirm(undefined);
+        onRefresh();
+        return;
+      }
+      setConfirm({ id, mode, revision: fresh.revision });
+    } catch {
+      if (current === attempt.current) setConfirm({ id, mode: "offline" });
+    }
+  }
   const insets = useSafeAreaInsets();
   const [cancelled, setCancelled] = useState<CustomerShipment>();
   const [busy, setBusy] = useState(false);
@@ -55,6 +82,7 @@ export function DeliveryCancellation({
   const eligible =
     option === "cancel" &&
     confirm?.mode === "cancel" &&
+    confirm.revision === shipment?.revision &&
     shipment?.status === "pending" &&
     shipment.service === "local" &&
     shipment.revision &&
@@ -379,19 +407,30 @@ export function DeliveryCancellation({
     );
   }
   if (!option || !shipment) return null;
-  const retry = option === "offline" || !!error;
+  const checking = confirm?.mode === "checking";
+  const changed =
+    !!confirm &&
+    !checking &&
+    (confirm.mode !== option || confirm.revision !== shipment.revision);
+  const retry =
+    option === "offline" || confirm?.mode === "offline" || changed || !!error;
+  const legacy =
+    shipment.id.startsWith("booking-") &&
+    !shipment.deliveryDetails &&
+    option === "support";
   const direct = !!eligible && !retry;
   const dismiss = () => {
     if (!busy) {
+      attempt.current++;
       setConfirm(undefined);
       setError("");
     }
   };
   function primaryAction() {
     if (direct) return void cancel();
+    if (retry) return void reviewOrder(shipment!.id);
     dismiss();
-    if (retry) onRefresh();
-    else router.push("/support" as never);
+    router.push("/support" as never);
   }
   return (
     <View style={{ alignItems: "center" }}>
@@ -400,10 +439,7 @@ export function DeliveryCancellation({
         accessibilityHint="Opens cancellation options"
         accessibilityRole="button"
         disabled={busy}
-        onPress={() => {
-          setError("");
-          setConfirm({ id: shipment.id, mode: option });
-        }}
+        onPress={() => void reviewOrder(shipment.id)}
         style={{ alignItems: "center", paddingHorizontal: 4, gap: 3 }}
       >
         <View
@@ -433,9 +469,7 @@ export function DeliveryCancellation({
         transparent
         statusBarTranslucent
         animationType="fade"
-        onRequestClose={() => {
-          if (!busy) setConfirm(undefined);
-        }}
+        onRequestClose={dismiss}
       >
         <View style={{ flex: 1, backgroundColor: "rgba(1,18,31,0.42)" }}>
           <TouchableOpacity
@@ -443,7 +477,7 @@ export function DeliveryCancellation({
             accessibilityLabel="Dismiss cancellation"
             disabled={busy}
             style={{ flex: 1 }}
-            onPress={() => setConfirm(undefined)}
+            onPress={dismiss}
           />
           <View
             accessibilityViewIsModal
@@ -464,28 +498,60 @@ export function DeliveryCancellation({
                 color: colors.foreground,
               }}
             >
-              {retry
-                ? "Check delivery status"
-                : direct
-                  ? "Cancel delivery?"
-                  : "Cancellation options"}
+              {checking
+                ? "Checking delivery..."
+                : retry
+                  ? "Check delivery status"
+                  : direct
+                    ? "Cancel delivery?"
+                    : "Cancellation options"}
             </Text>
             <Text style={{ fontSize: 15, lineHeight: 22, color: colors.muted }}>
-              {error ||
-                (retry
-                  ? "Reconnect and refresh this order before cancelling."
-                  : direct
-                    ? "If you cancel now, you will need to book again and wait for a courier."
-                    : "This order cannot be cancelled directly right now. Contact Support to request cancellation. Your order is still active.")}
+              {checking
+                ? "Checking whether this order can still be cancelled."
+                : error ||
+                  (retry
+                    ? changed &&
+                      option !== "offline" &&
+                      confirm?.mode !== "offline"
+                      ? "The order has changed. Check it again before cancelling."
+                      : "Reconnect and refresh this order before cancelling."
+                    : direct
+                      ? "If you cancel now, you will need to book again and wait for a courier."
+                      : legacy
+                        ? "Online cancellation is unavailable for this booking. Try again or contact Support. Your order is still active."
+                        : "This delivery cannot be cancelled in the app. Contact Support for help.")}
             </Text>
+            {legacy && !checking && !retry && (
+              <TouchableOpacity
+                accessibilityRole="button"
+                onPress={() => void reviewOrder(shipment.id)}
+                style={{ minHeight: 44, justifyContent: "center" }}
+              >
+                <Text
+                  style={{
+                    fontFamily: "Poppins_600SemiBold",
+                    color: colors.foreground,
+                  }}
+                >
+                  Check again
+                </Text>
+              </TouchableOpacity>
+            )}
             <View style={{ flexDirection: "row", gap: 10, marginTop: 18 }}>
               {[
-                retry ? "Refresh" : direct ? "Cancel order" : "Contact Support",
+                checking
+                  ? "Checking..."
+                  : retry
+                    ? "Refresh"
+                    : direct
+                      ? "Cancel order"
+                      : "Contact Support",
                 "Keep waiting",
               ].map((item, i) => (
                 <TouchableOpacity
                   key={item}
-                  disabled={busy}
+                  disabled={busy || (!i && checking)}
                   accessibilityRole="button"
                   onPress={() => (i ? dismiss() : primaryAction())}
                   style={{

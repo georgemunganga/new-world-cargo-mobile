@@ -445,14 +445,24 @@ export function LocalWaitingMap({
           }}
         >
           <DeliveryCancellation
-            key={customer?.id}
+            key={customer?.id + "-" + shipmentId}
             shipment={state.shipment}
             option={
               full && !busy
-                ? cancellationOption(state.shipment, offline, progress)
+                ? cancellationOption(
+                    state.shipment,
+                    id.startsWith("booking-")
+                      ? state.isStale || state.status !== "success"
+                      : offline,
+                    progress,
+                  )
                 : null
             }
             onDone={onHome}
+            checkOrder={async () => {
+              const result = await state.refetch({ cancelRefetch: false });
+              return result.isSuccess ? (result.data ?? null) : null;
+            }}
             onRefresh={refresh}
           />
           {!full && !expired && (

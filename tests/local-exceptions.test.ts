@@ -1,3 +1,4 @@
+import { cancellationOption } from "../src/features/booking/local-waiting-status";
 import { MobileApiError } from "../src/infrastructure/api/errors";
 import { beforeEach, expect, it, vi } from "vitest";
 import { localExceptions as flow } from "../src/infrastructure/laravel/local-exceptions";
@@ -357,4 +358,25 @@ it("only displays no cancellation fee when confirmed by the server", async () =>
   ).toBeUndefined();
   get.mockResolvedValueOnce({ data: { ...data, cancellationFeeMinor: 0 } });
   expect((await shipments.getShipment("8"))?.cancellationFeeMinor).toBe(0);
+});
+
+it("refreshes a pending booking after online cancellation becomes available without posting on review", async () => {
+  const pending = {
+    ...shipment,
+    id: "booking-8",
+    revision: 1,
+    shipmentId: null,
+  };
+  get
+    .mockResolvedValueOnce({
+      data: { ...pending, allowedActions: ["report_issue"] },
+    })
+    .mockResolvedValueOnce({ data: pending });
+  expect(
+    cancellationOption(await shipments.getShipment("booking-8"), false, 0),
+  ).toBe("support");
+  expect(
+    cancellationOption(await shipments.getShipment("booking-8"), false, 0),
+  ).toBe("cancel");
+  expect(post).not.toHaveBeenCalled();
 });
