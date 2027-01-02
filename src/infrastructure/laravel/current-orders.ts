@@ -10,6 +10,7 @@ type Row = Omit<PortalShipment, "status"> & {
   bookingId?: string;
   shipmentId?: string | null;
 };
+export type OrderRow = Row;
 type Page = { data: Row[]; meta?: { nextCursor?: string | null } };
 
 export async function readOrderPages(path: string, signal?: AbortSignal) {
@@ -95,7 +96,7 @@ export function supportOrders(bookings: Row[], shipments: Row[]) {
       item.status === "canceled" ||
       item.status === "rejected"
         ? "cancelled"
-        : item.status;
+        : item.status === "completed" ? "delivered" : item.status;
     seen.set(
       String(item.id),
       mapPortalShipment({ ...item, status } as PortalShipment),
@@ -104,6 +105,7 @@ export function supportOrders(bookings: Row[], shipments: Row[]) {
   for (const item of bookings) {
     if (
       item.shipmentId != null ||
+      item.status === "draft" ||
       !item.bookingId ||
       !/^\d+$/.test(item.bookingId) ||
       item.id !== "booking-" + item.bookingId

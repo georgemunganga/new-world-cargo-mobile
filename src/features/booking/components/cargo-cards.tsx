@@ -111,9 +111,11 @@ export function ServiceCard({
 }
 
 export function ShipmentCard({
+  category,
   shipment,
   onPress,
 }: {
+  category?: { label: string; service: ServiceType | "custom" };
   shipment: Shipment;
   onPress: () => void;
 }) {
@@ -122,8 +124,31 @@ export function ShipmentCard({
 
   const presentation = statusPresentation[shipment.status];
   const statusLabel = shipment.statusLabel || presentation.label;
-  const service = serviceInfo[shipment.service];
-  const isImport = shipment.service === "import";
+  const kind = category?.service ?? shipment.service;
+  const service =
+    kind === "custom"
+      ? {
+          label: "Custom Request",
+          icon: "package-variant-closed-check" as const,
+        }
+      : (serviceInfo[kind] ?? serviceInfo.local);
+  const label = category?.label ?? service.label;
+  const isImport = kind === "import";
+  const dated =
+    category &&
+    (shipment.id.startsWith("booking-") ||
+      ["delivered", "cancelled", "failed"].includes(shipment.status));
+  const date = Date.parse(shipment.updatedAt ?? "");
+  const footer = dated
+    ? Number.isFinite(date)
+      ? new Date(date).toLocaleDateString()
+      : shipment.reference
+    : shipment.eta;
+  const footerLabel = dated
+    ? Number.isFinite(date)
+      ? "Last updated"
+      : "Reference"
+    : "Estimated arrival";
   const isDark = !isImport;
   const foreground = isDark ? nwcColors.white : nwcColors.primaryInk;
   const muted = isDark ? nwcColors.tintB8C8D0 : nwcColors.tint4A4A45;
@@ -131,7 +156,7 @@ export function ShipmentCard({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`Open shipment ${shipment.reference}`}
-      accessibilityHint={`${service.label}. ${statusLabel}. ${shipment.eta}`}
+      accessibilityHint={`${label}. ${statusLabel}. ${footerLabel} ${footer}`}
       onPress={onPress}
       style={({ pressed }) => [
         [styles.shipmentButton, pressed && styles.shipmentButtonPressed],
@@ -161,7 +186,7 @@ export function ShipmentCard({
               color={isDark ? nwcColors.primary : nwcColors.primaryInk}
             />
             <Text style={[styles.serviceTagText, { color: foreground }]}>
-              {service.label}
+              {label}
             </Text>
           </View>
           <View
@@ -262,10 +287,10 @@ export function ShipmentCard({
         >
           <View style={styles.etaGroup}>
             <Text style={[styles.etaLabel, { color: muted }]}>
-              Estimated arrival
+              {footerLabel}
             </Text>
             <Text style={[styles.etaText, { color: foreground }]}>
-              {shipment.eta}
+              {footer}
             </Text>
           </View>
           <View

@@ -1,30 +1,30 @@
 import { useCustomerQuery } from "@/src/features/data/use-customer-query";
-import { bookingReviewQuery } from "@/src/infrastructure/laravel/pending-bookings";
+import { readOrderPages } from "@/src/infrastructure/laravel/current-orders";
+import { useCustomerAuth } from "@/src/features/auth/state/customer-auth";
+import { useIsFocused } from "@react-navigation/native";
+import { filterHistory, shipmentHistory } from "../../shipment-history";
 import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { ListSkeleton } from "@/src/shared/ui/skeleton";
 import { useMobileInputStyles } from "@/src/features/forms/mobile-input";
 import { useMemo, useState } from "react";
-import {
-  FlatList,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { FlatList, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text, TextInput } from "@/src/shared/ui/typography";
 import { router, type Href } from "expo-router";
 import { ShipmentCard } from "@/src/features/booking/components/cargo-cards";
 import { useFloatingNavigationClearance } from "@/src/shared/ui/navigation/use-floating-navigation-clearance";
 import { AppIcon } from "@/src/shared/ui/app-icon";
 import { IconButton, Screen } from "@/src/shared/ui/nwc-ui";
-import { customerSafeMessageFor } from "@/src/infrastructure/api/errors";
-import { toUiShipments } from "@/src/features/tracking/shipment-ui-mapper";
-import {
-  shipmentDestination,
-  isActiveShipment,
-} from "@/src/features/tracking/shipment-navigation";
-
-import { useCustomerShipments } from "@/src/features/tracking/hooks/use-customer-shipments";
+function useHistoryPages(source: "bookings" | "shipments") {
+  const { customer } = useCustomerAuth();
+  const focused = useIsFocused();
+  return useCustomerQuery({
+    queryKey: [source, "history", customer?.id],
+    queryFn: ({ signal }) => readOrderPages("/api/v1/" + source, signal),
+    enabled: focused,
+    staleTime: 10000,
+  });
+}
 
 export default function ShipmentsScreen() {
   const mobileInputStyles = useMobileInputStyles();
@@ -33,57 +33,43 @@ export default function ShipmentsScreen() {
   const styles = createThemedStyles_styles(nwcColors);
 
   const floatingNavigationClearance = useFloatingNavigationClearance();
-  const requests = useCustomerQuery(bookingReviewQuery);
-  const customerShipments = useCustomerShipments();
+  const requests = useHistoryPages("bookings");
+  const confirmed = useHistoryPages("shipments");
+  const loading = [requests, confirmed].some(
+    (source) => source.status === "loading",
+  );
+  const failed = [requests, confirmed].some(
+    (source) => source.status === "error" || source.isStale,
+  );
+  const refresh = () => {
+    void requests.refresh();
+    void confirmed.refresh();
+  };
   const [filter, setFilter] = useState<"all" | "active" | "delivered">("all");
   const [query, setQuery] = useState("");
   const shipments = useMemo(
-    () => toUiShipments(customerShipments.shipments),
-    [customerShipments.shipments],
+    () => shipmentHistory(requests.data ?? [], confirmed.data ?? []),
+    [requests.data, confirmed.data],
   );
   const displayedShipments = useMemo(
-    () =>
-      shipments.filter((shipment) => {
-        const matchesFilter =
-          filter === "all" ||
-          (filter === "active"
-            ? isActiveShipment(shipment)
-            : shipment.status === "delivered");
-        const searchable =
-          `${shipment.reference} ${shipment.title} ${shipment.pickup.area} ${shipment.destination.area} ${shipment.destination.city}`.toLowerCase();
-        return matchesFilter && searchable.includes(query.trim().toLowerCase());
-      }),
-    [filter, query, shipments],
+    () => filterHistory(shipments, filter, query),
+    [shipments, filter, query],
   );
-  const matchingRequests =
-    filter === "delivered"
-      ? []
-      : (requests.data ?? []).filter((item) =>
-          (item.reference + " " + item.packageName)
-            .toLowerCase()
-            .includes(query.trim().toLowerCase()),
-        );
+  const empty = !shipments.length;
   const filtered = filter !== "all" || !!query.trim();
   const resetFilters = () => {
     setFilter("all");
     setQuery("");
   };
-  const stateMessage = customerShipments.isStale
-    ? customerShipments.errorMessage
-    : customerShipments.status === "error"
-      ? customerSafeMessageFor(customerShipments.errorMessage)
-      : "";
+  const stateMessage =
+    failed && !empty ? "Some orders may be missing. Pull down to refresh." : "";
   return (
     <Screen>
       <View style={styles.page}>
         <View style={styles.header}>
           <View style={styles.headerCopy}>
-            <Text style={styles.eyebrow}>Your cargo</Text>
             <Text accessibilityRole="header" style={styles.title}>
               Shipments
-            </Text>
-            <Text style={styles.description}>
-              Bookings and delivery history
             </Text>
           </View>
           <View style={styles.headerActions}>
@@ -101,13 +87,10 @@ export default function ShipmentsScreen() {
         </View>
         <FlatList
           keyboardShouldPersistTaps="handled"
-          refreshing={customerShipments.isRefetching}
-          onRefresh={() => {
-            void customerShipments.refresh();
-            void requests.refresh();
-          }}
+          refreshing={requests.isRefetching || confirmed.isRefetching}
+          onRefresh={refresh}
           data={displayedShipments}
-          keyExtractor={(shipment) => shipment.id}
+          keyExtractor={(item) => item.shipment.id}
           contentContainerStyle={[
             styles.list,
             { paddingBottom: floatingNavigationClearance },
@@ -115,8 +98,9 @@ export default function ShipmentsScreen() {
           showsVerticalScrollIndicator={false}
           renderItem={({ item }) => (
             <ShipmentCard
-              shipment={item}
-              onPress={() => router.push(shipmentDestination(item) as Href)}
+              shipment={item.shipment}
+              category={item.category}
+              onPress={() => router.push(item.path as Href)}
             />
           )}
           ListHeaderComponent={
@@ -131,7 +115,7 @@ export default function ShipmentsScreen() {
                 <TextInput
                   value={query}
                   onChangeText={setQuery}
-                  placeholder="Search tracking number or destination"
+                  placeholder="Search by code, service or destination"
                   placeholderTextColor={nwcColors.tint91A0AE}
                   style={[mobileInputStyles.text, styles.searchInput]}
                   returnKeyType="search"
@@ -169,94 +153,33 @@ export default function ShipmentsScreen() {
                   </TouchableOpacity>
                 ))}
               </View>
-              {matchingRequests.length > 0 && (
-                <View style={{ gap: 6 }}>
-                  <Text style={styles.listCaptionText}>Booking requests</Text>
-                  {matchingRequests.map((item) => (
+              {!loading && !empty && (
+                <View style={styles.listCaption}>
+                  <Text style={styles.listCaptionText}>
+                    {displayedShipments.length === 1
+                      ? "1 shipment"
+                      : `${displayedShipments.length} shipments`}
+                  </Text>
+                  {filter !== "all" || query ? (
                     <TouchableOpacity
-                      key={item.bookingId}
                       accessibilityRole="button"
-                      style={[
-                        minimumTouchTarget,
-                        {
-                          paddingVertical: 10,
-                          flexDirection: "row",
-                          alignItems: "center",
-                          gap: 10,
-                          borderBottomWidth: StyleSheet.hairlineWidth,
-                          borderColor: nwcColors.border,
-                        },
-                      ]}
-                      onPress={() =>
-                        router.push(
-                          ((item.local
-                            ? "/tracking/booking-"
-                            : "/shipments/booking-") + item.bookingId) as Href,
-                        )
-                      }
+                      accessibilityLabel="Clear shipment search and filters"
+                      onPress={resetFilters}
+                      style={[styles.resetButton, minimumTouchTarget]}
                     >
-                      <View style={{ flex: 1 }}>
-                        <Text
-                          style={{
-                            color: nwcColors.foreground,
-                            fontFamily: "Poppins_600SemiBold",
-                          }}
-                        >
-                          {item.packageName || item.reference}
-                        </Text>
-                        <Text style={{ color: nwcColors.muted, fontSize: 12 }}>
-                          {item.reference}
-                          {item.submittedAt &&
-                          Number.isFinite(Date.parse(item.submittedAt))
-                            ? "  /  " +
-                              new Date(item.submittedAt).toLocaleDateString()
-                            : ""}
-                        </Text>
-                      </View>
                       <AppIcon
-                        name="chevron-right"
-                        size={19}
-                        color={nwcColors.muted}
+                        name="refresh"
+                        size={18}
+                        color={nwcColors.primaryInk}
                       />
                     </TouchableOpacity>
-                  ))}
+                  ) : null}
                 </View>
               )}
-              {requests.isError && (
-                <Text style={styles.stateBannerText}>
-                  Pull down to retry loading booking requests.
-                </Text>
-              )}
-              {customerShipments.status !== "loading" &&
-                customerShipments.status !== "error" && (
-                  <View style={styles.listCaption}>
-                    <Text style={styles.listCaptionText}>
-                      {displayedShipments.length === 1
-                        ? "1 shipment"
-                        : `${displayedShipments.length} shipments`}
-                    </Text>
-                    {filter !== "all" || query ? (
-                      <TouchableOpacity
-                        accessibilityRole="button"
-                        accessibilityLabel="Clear shipment search and filters"
-                        onPress={resetFilters}
-                        style={[styles.resetButton, minimumTouchTarget]}
-                      >
-                        <AppIcon
-                          name="refresh"
-                          size={18}
-                          color={nwcColors.primaryInk}
-                        />
-                      </TouchableOpacity>
-                    ) : null}
-                  </View>
-                )}
             </View>
           }
           ListEmptyComponent={
-            matchingRequests.length &&
-            customerShipments.status !==
-              "error" ? null : customerShipments.status === "loading" ? (
+            loading ? (
               <ListSkeleton kind="shipment" />
             ) : (
               <View style={styles.emptyState}>
@@ -268,38 +191,30 @@ export default function ShipmentsScreen() {
                   />
                 </View>
                 <Text style={styles.emptyTitle}>
-                  {customerShipments.status === "error"
+                  {failed
                     ? "Could not load shipments"
-                    : customerShipments.status === "empty"
+                    : empty
                       ? "No shipments yet"
                       : "No shipments match this search"}
                 </Text>
                 <Text style={styles.emptyDetail}>
-                  {customerShipments.status === "error"
+                  {failed
                     ? "Try again when your connection is stable."
-                    : customerShipments.status === "empty"
+                    : empty
                       ? "When you book or receive cargo, it will appear here."
-                      : "Try a tracking number, destination, or another shipment filter."}
+                      : "Try a different code, service or destination."}
                 </Text>
-                {(filtered || customerShipments.status === "error") && (
+                {(filtered || failed) && (
                   <TouchableOpacity
                     accessibilityRole="button"
                     accessibilityLabel={
-                      customerShipments.status === "error"
-                        ? "Try again"
-                        : "Reset shipment search and filters"
+                      failed ? "Try again" : "Reset shipment search and filters"
                     }
-                    onPress={
-                      customerShipments.status === "error"
-                        ? customerShipments.refresh
-                        : resetFilters
-                    }
+                    onPress={failed ? refresh : resetFilters}
                     style={[styles.emptyReset, minimumTouchTarget]}
                   >
                     <Text style={styles.emptyResetText}>
-                      {customerShipments.status === "error"
-                        ? "Try again"
-                        : "Clear search"}
+                      {failed ? "Try again" : "Clear filters"}
                     </Text>
                   </TouchableOpacity>
                 )}
@@ -328,27 +243,11 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
     headerActions: { flexDirection: "row", gap: 7 },
     headerCopy: { flex: 1, gap: 2 },
-    eyebrow: {
-      color: nwcColors.info,
-      fontSize: 12,
-      lineHeight: 16,
-      fontFamily: "Poppins_800ExtraBold",
-      letterSpacing: 0.6,
-      textTransform: "uppercase",
-      marginBottom: 2,
-    },
     title: {
       fontFamily: "Poppins_800ExtraBold",
-      fontSize: 19,
-      lineHeight: 25,
+      fontSize: 24,
+      lineHeight: 34,
       color: nwcColors.foreground,
-    },
-    description: {
-      color: nwcColors.muted,
-      fontSize: 14,
-      lineHeight: 20,
-      fontFamily: "Poppins_500Medium",
-      marginTop: 1,
     },
     list: { paddingTop: 18, gap: 12 },
     listHeader: { gap: 12, marginBottom: 6 },
@@ -395,20 +294,21 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       borderRadius: 18,
     },
     filterChip: {
+      flex: 1,
       minHeight: 44,
       paddingHorizontal: 12,
       justifyContent: "center",
       alignItems: "center",
       borderRadius: 14,
     },
-    filterChipSelected: { backgroundColor: nwcColors.surface },
+    filterChipSelected: { backgroundColor: nwcColors.primary },
     filterText: {
       color: nwcColors.muted,
       fontSize: 12,
       lineHeight: 16,
       fontFamily: "Poppins_700Bold",
     },
-    filterTextSelected: { color: nwcColors.foreground },
+    filterTextSelected: { color: nwcColors.primaryInk },
     resetButton: {
       width: 44,
       minHeight: 44,
