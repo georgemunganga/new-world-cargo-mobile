@@ -14,6 +14,7 @@ type LaravelSupportEventResponse = {
 type LaravelSupportCaseResponse = {
   id?: string | number;
   subject?: string;
+  shipmentNumber?: string | null;
   category?: string;
   title?: string;
   topic?: string;
@@ -40,6 +41,7 @@ export function mapSupportCase(raw: LaravelSupportCaseResponse): SupportCase {
   const events = raw.events ?? raw.timeline ?? [];
   return {
     id: String(raw.id ?? raw.title ?? raw.topic ?? ""),
+    ...(raw.shipmentNumber ? {shipmentReference: raw.shipmentNumber} : {}),
     title: raw.title ?? raw.subject ?? raw.topic ?? "Support request",
     detail: raw.detail ?? raw.message ?? "Newworld Cargo support request",
     status: normalizeStatus(raw.status),

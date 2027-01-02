@@ -70,13 +70,13 @@ export default function LiveTrackingScreen() {
             onCall={() =>
               void Linking.openURL("tel:" + shipment.trackingContact?.phone)
             }
-            onMessage={() => router.push("/support" as never)}
+            onMessage={() => router.push({pathname:"/support",params:{delivery:shipment.reference}})}
           />
         )}
         <TrackingActionList
           onOrder={() => router.push(("/orders/" + shipment.id) as never)}
           onPayment={() => router.push("/bills" as never)}
-          onSupport={() => router.push("/support" as never)}
+          onSupport={() => router.push({pathname:"/support",params:{delivery:shipment.reference}})}
           onPickup={
             shipment.status === "pending" && !shipment.id.startsWith("booking-")
               ? () => router.push(("/pickups/" + shipment.id) as never)

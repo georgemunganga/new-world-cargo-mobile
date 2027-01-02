@@ -84,7 +84,7 @@ export function ShipmentTrackingScreen({
             <TrackingContactCard
               contact={contact}
               onCall={() => void Linking.openURL(`tel:${contact.phone}`)}
-              onMessage={() => router.push("/support" as never)}
+              onMessage={() => router.push({pathname:"/support",params:{delivery:shipment.reference}})}
             />
           ) : null}
           <DeliveryProgressCard shipment={shipment} />
@@ -92,7 +92,7 @@ export function ShipmentTrackingScreen({
             <TrackingActionList
               onOrder={() => router.push(`/orders/${shipment.id}` as never)}
               onPayment={() => router.push("/bills" as never)}
-              onSupport={() => router.push("/support" as never)}
+              onSupport={() => router.push({pathname:"/support",params:{delivery:shipment.reference}})}
               onPickup={
                 shipment.status === "pending"
                   ? () => router.push(`/pickups/${shipment.id}` as never)

@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { customerQueries } from "@/src/features/data/customer-queries";
 import { useCustomerQuery } from "@/src/features/data/use-customer-query";
 import { repositories } from "@/src/infrastructure/repositories";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { CreateSupportCaseInput, SupportCase } from "@/src/domain/support";
 import { customerSafeMessageFor } from "@/src/infrastructure/api/errors";
 export function useSupportCases() {
@@ -10,7 +10,10 @@ export function useSupportCases() {
   const query = useCustomerQuery(customerQueries.support);
   const [submitting, setSubmitting] = useState(false),
     [error, setError] = useState("");
+  const sending = useRef(false);
   const createCase = async (input: CreateSupportCaseInput) => {
+    if (sending.current) return null;
+    sending.current = true;
     setSubmitting(true);
     setError("");
     try {
@@ -30,6 +33,7 @@ export function useSupportCases() {
       setError(customerSafeMessageFor(e));
       return null;
     } finally {
+      sending.current = false;
       setSubmitting(false);
     }
   };
@@ -39,5 +43,8 @@ export function useSupportCases() {
     status: submitting ? ("submitting" as const) : query.status,
     errorMessage: error || query.errorMessage,
     createCase,
+    queryError: query.errorMessage,
+    submitError: error,
+    clearSubmitError: () => setError(""),
   };
 }

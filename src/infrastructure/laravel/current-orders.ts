@@ -83,3 +83,44 @@ export async function fetchOpenOrders(signal?: AbortSignal) {
   );
   return openOrders(bookings, shipments);
 }
+
+// Support includes completed and cancelled orders. Never show both the
+// submitted booking and the shipment created from it.
+export function supportOrders(bookings: Row[], shipments: Row[]) {
+  const seen = new Map<string, ReturnType<typeof mapPortalShipment>>();
+  for (const item of shipments) {
+    if (!/^[1-9]\d*$/.test(String(item.id))) continue;
+    const status =
+      item.status === "closed" ||
+      item.status === "canceled" ||
+      item.status === "rejected"
+        ? "cancelled"
+        : item.status;
+    seen.set(
+      String(item.id),
+      mapPortalShipment({ ...item, status } as PortalShipment),
+    );
+  }
+  for (const item of bookings) {
+    if (
+      item.shipmentId != null ||
+      !item.bookingId ||
+      !/^\d+$/.test(item.bookingId) ||
+      item.id !== "booking-" + item.bookingId
+    )
+      continue;
+    seen.set(item.id, mapPortalShipment(item as PortalShipment));
+  }
+  const time = (v?: string) => Date.parse(v || "") || 0;
+  return [...seen.values()].sort(
+    (a, b) => time(b.updatedAt) - time(a.updatedAt),
+  );
+}
+export async function fetchSupportOrders(signal?: AbortSignal) {
+  const [bookings, shipments] = await Promise.all(
+    ["bookings", "shipments"].map((path) =>
+      readOrderPages("/api/v1/" + path, signal),
+    ),
+  );
+  return supportOrders(bookings, shipments);
+}

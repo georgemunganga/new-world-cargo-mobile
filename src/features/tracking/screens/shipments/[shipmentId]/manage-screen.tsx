@@ -159,7 +159,7 @@ export default function ShipmentManagementScreen() {
           <SecondaryButton
             label="Get support"
             icon="headset"
-            onPress={() => router.push("/support")}
+            onPress={() => router.push({pathname:"/support",params:{delivery:shipment.reference}})}
           />
         </ScrollView>
 

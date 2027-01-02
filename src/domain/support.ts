@@ -9,6 +9,7 @@ export type SupportCaseEvent = {
 export type SupportCase = {
   id: string;
   title: string;
+  shipmentReference?: string;
   detail: string;
   status: SupportCaseStatus;
   updatedAt: string;
@@ -28,5 +29,21 @@ export function supportStatusLabel(status: SupportCaseStatus) {
 }
 
 export function supportStatusTone(status: SupportCaseStatus) {
-  return { open: "warning" as const, waiting: "info" as const, resolved: "success" as const }[status];
+  return {
+    open: "warning" as const,
+    waiting: "info" as const,
+    resolved: "success" as const,
+  }[status];
+}
+
+export function supportInput(
+  topic: string,
+  message: string,
+  reference?: string,
+): CreateSupportCaseInput | null {
+  const detail = message.trim();
+  if (!topic.trim() || detail.length < 10 || detail.length > 4000) return null;
+  return reference
+    ? { topic, detail, shipmentReference: reference }
+    : { topic, detail };
 }

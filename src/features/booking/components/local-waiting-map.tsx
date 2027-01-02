@@ -427,7 +427,7 @@ export function LocalWaitingMap({
                   disabled={dashboard.isFetching}
                 />
               </View>
-              <PickupAfterTimeout shipmentId={id} />
+              <PickupAfterTimeout shipmentId={id} reference={state.shipment?.code} />
             </View>
           )}
           {full && live.control}
@@ -566,7 +566,7 @@ function SearchStatus({
   );
 }
 
-function PickupAfterTimeout({ shipmentId }: { shipmentId: string }) {
+function PickupAfterTimeout({ shipmentId, reference }: { shipmentId: string;reference?:string }) {
   const colors = useNwcColors();
   const { pickups, status, errorMessage } = usePickupManagement();
   const canSchedule =
@@ -587,7 +587,7 @@ function PickupAfterTimeout({ shipmentId }: { shipmentId: string }) {
               pathname: "/pickups/[shipmentId]",
               params: { shipmentId },
             })
-          : router.push("/support")
+          : router.push({pathname:"/support",params:{delivery:reference ?? shipmentId}})
       }
     >
       <Text

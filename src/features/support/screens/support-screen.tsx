@@ -1,527 +1,630 @@
-import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
-import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
-import { MobileInput } from "@/src/features/forms/mobile-input";
-import { CustomerBottomDrawer } from "@/src/shared/ui/customer-bottom-drawer";
-import { ListSkeleton } from "@/src/shared/ui/skeleton";
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import {
-  ScrollView,
-  StyleSheet,
+  View,
   Text,
   TouchableOpacity,
-  View,
+  ScrollView,
+  TextInput,
+  BackHandler,
+  RefreshControl,
 } from "react-native";
-import { router, useLocalSearchParams } from "expo-router";
-import { AppIcon } from "@/src/shared/ui/app-icon";
-import { EvidenceAttachmentDrawer } from "@/src/features/support/components/evidence-attachment-drawer";
+import { router, useLocalSearchParams, useFocusEffect } from "expo-router";
+import { useNwcColors } from "@/src/shared/ui/use-nwc-colors";
+import { AppIcon, type AppIconName } from "@/src/shared/ui/app-icon";
 import {
-  Card,
+  Screen,
   IconButton,
   PrimaryButton,
-  Screen,
   StatusBadge,
 } from "@/src/shared/ui/nwc-ui";
+import { ListSkeleton } from "@/src/shared/ui/skeleton";
+import { DeliverySheet } from "@/src/features/booking/components/local-order-editor";
+import { useCustomerAuth } from "@/src/features/auth/state/customer-auth";
+import { useCustomerQuery } from "@/src/features/data/use-customer-query";
+import { fetchSupportOrders } from "@/src/infrastructure/laravel/current-orders";
 import {
+  supportInput,
   supportStatusLabel,
   supportStatusTone,
-  type SupportCase,
 } from "@/src/domain/support";
+import { isTerminalStatus, type CustomerShipment } from "@/src/domain/shipment";
+import { waitingStatus } from "@/src/features/booking/local-waiting-status";
+import { orderStopLabel } from "@/src/features/booking/local-stop-label";
+import { EvidenceAttachmentDrawer } from "../components/evidence-attachment-drawer";
+import { useSupportCases } from "../hooks/use-support-cases";
 
-import { useSupportCases } from "@/src/features/support/hooks/use-support-cases";
-
-const topics = ["Shipment question", "Bill or payment", "Other support"];
-
+const topics = [
+  ["Order status", "map-marker-outline"],
+  ["Pickup or delivery", "truck-outline"],
+  ["Change or cancel an order", "calendar-edit"],
+  ["Bill or payment", "credit-card-outline"],
+  ["Missing or damaged parcel", "package-variant-closed"],
+  ["Report a courier issue", "account-alert-outline"],
+  ["Something else", "dots-horizontal"],
+] as const;
+const labels = {
+  local: "Local delivery",
+  intercity: "City-to-City",
+  import: "International",
+  custom: "Custom request",
+};
+const filters = ["All", "Active", "Completed", "Cancelled"] as const;
+type Page = "home" | "orders" | "requests" | "case" | "topics";
+function Row({
+  icon,
+  title,
+  detail,
+  onPress,
+  chat = false,
+  accent = false,
+  alert = false,
+}: {
+  icon: AppIconName;
+  title: string;
+  detail?: string;
+  onPress: () => void;
+  chat?: boolean;
+  accent?: boolean;
+  alert?: boolean;
+}) {
+  const c = useNwcColors();
+  return (
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={[title, detail].filter(Boolean).join(", ")}
+      activeOpacity={0.7}
+      onPress={onPress}
+      style={{
+        minHeight: 62,
+        borderRadius: 20,
+        backgroundColor: c.surfaceRaised,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+        padding: 12,
+      }}
+    >
+      <View
+        style={{
+          width: 36,
+          height: 36,
+          borderRadius: 18,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: accent ? c.primary : c.surface,
+        }}
+      >
+        <AppIcon
+          name={icon}
+          color={accent ? c.brandNavy : c.foreground}
+          size={21}
+        />
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text
+          style={{
+            fontFamily: "Poppins_600SemiBold",
+            fontSize: 15,
+            lineHeight: 21,
+            color: c.foreground,
+          }}
+        >
+          {title}
+        </Text>
+        {!!detail && (
+          <Text
+            numberOfLines={2}
+            style={{
+              fontSize: 13,
+              lineHeight: 18,
+              color: alert ? c.error : c.muted,
+            }}
+          >
+            {detail}
+          </Text>
+        )}
+      </View>
+      <View
+        style={{
+          width: 34,
+          height: 34,
+          borderRadius: 17,
+          backgroundColor: chat ? c.surface : "transparent",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <AppIcon
+          name={chat ? "message-outline" : "chevron-right"}
+          size={chat ? 18 : 22}
+          color={c.foreground}
+        />
+      </View>
+    </TouchableOpacity>
+  );
+}
+function orderSubtitle(order: CustomerShipment) {
+  const dest = order.destination;
+  const address = orderStopLabel({
+    detail: dest.detail || dest.label || "",
+    area: dest.area || dest.city,
+  });
+  return [order.statusLabel || waitingStatus(order).title, address]
+    .filter(Boolean)
+    .join("  \u00b7  ");
+}
 export default function SupportScreen() {
-  const nwcColors = useNwcColors();
-  const styles = createThemedStyles_styles(nwcColors);
-
-  const { cases, createCase, errorMessage, refresh, status } =
-    useSupportCases();
-  const [selectedCase, setSelectedCase] = useState<SupportCase | null>(null);
-  const {delivery} = useLocalSearchParams<{delivery?:string}>();
-  const [isCreating, setIsCreating] = useState(Boolean(delivery));
-  const [evidenceCase, setEvidenceCase] = useState<SupportCase | null>(null);
-  const [evidenceName, setEvidenceName] = useState<string | null>(null);
-  const [topic, setTopic] = useState(topics[0]);
-  const [requestDetail, setRequestDetail] = useState(delivery ? "Delivery "+delivery+" — " : "");
-  const loading = status === "submitting";
-
-  const create = async (topic: string) => {
-    if (loading || requestDetail.trim().length < 10) return;
-    const created = await createCase({ topic, detail: requestDetail.trim() });
-    if (!created) return;
-    setSelectedCase(created);
-    setIsCreating(false);
-    setRequestDetail("");
+  const c = useNwcColors();
+  const { customer } = useCustomerAuth();
+  const params = useLocalSearchParams<{ delivery?: string; issue?: string }>();
+  const initial =
+    typeof params.delivery === "string"
+      ? params.delivery.trim().slice(0, 255)
+      : "";
+  const [stack, setStack] = useState<Page[]>(initial ? ["topics"] : ["home"]);
+  const page = stack[stack.length - 1];
+  const push = (p: Page) => setStack((old) => [...old, p]);
+  const back = useCallback(() => {
+    if (stack.length > 1) setStack((old) => old.slice(0, -1));
+    else if (router.canGoBack()) router.back();
+    else router.replace("/" as never);
+  }, [stack.length]);
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        back();
+        return true;
+      });
+      return () => sub.remove();
+    }, [back]),
+  );
+  const orders = useCustomerQuery({
+    queryKey: ["support-orders", customer?.id],
+    queryFn: ({ signal }) => fetchSupportOrders(signal),
+    enabled: !!customer && (page === "orders" || page === "home"),
+    staleTime: 10000,
+  });
+  const support = useSupportCases();
+  const [filter, setFilter] = useState<(typeof filters)[number]>("All");
+  const [ref, choose] = useState(initial);
+  const [selected, select] = useState("");
+  const [evidence, attach] = useState(false);
+  const [attached, setAttached] = useState<Record<string, string>>({});
+  const [topic, setTopic] = useState(
+    params.issue === "cancel" && initial ? (topics[2][0] as string) : "",
+  );
+  const [draft, setDraft] = useState({ key: "", text: "" });
+  const [composing, compose] = useState(!!topic);
+  const loading = support.status === "submitting";
+  const key = JSON.stringify([ref, topic]);
+  const text = key === draft.key ? draft.text : "";
+  const item = support.cases.find((x) => x.id === selected);
+  const orderList = orders.data ?? [];
+  const current = orderList.find((o) => o.code === ref);
+  const availableTopics = topics.map(([name, icon]) => {
+    if (name === topics[2][0] && current && isTerminalStatus(current.status)) {
+      return [
+        current.status === "cancelled"
+          ? "Cancellation or refund"
+          : "Delivery confirmation",
+        icon,
+      ] as const;
+    }
+    return [name, icon] as const;
+  });
+  const filtered = orderList.filter(
+    (o) =>
+      filter === "All" ||
+      (filter === "Active" && !isTerminalStatus(o.status)) ||
+      (filter === "Cancelled" && o.status === "cancelled") ||
+      (filter === "Completed" && o.status === "delivered"),
+  );
+  const heading = {
+    color: c.foreground,
+    fontSize: 24,
+    lineHeight: 32,
+    fontFamily: "Poppins_700Bold",
   };
-
+  const small = { color: c.muted, fontSize: 14, lineHeight: 20 };
+  const section = {
+    ...small,
+    fontFamily: "Poppins_500Medium",
+    marginTop: 12,
+    marginBottom: 2,
+  };
+  const openTopic = (name: string) => {
+    support.clearSubmitError();
+    setTopic(name);
+    compose(true);
+  };
+  const openOrder = (code: string) => {
+    choose(code);
+    push("topics");
+  };
+  const send = async () => {
+    const input = supportInput(topic, text, ref);
+    if (loading || !input) return;
+    const created = await support.createCase(input);
+    if (!created) return;
+    compose(false);
+    setDraft({ key: "", text: "" });
+    select(created.id);
+    push("case");
+  };
+  const reload = () => {
+    if (page === "home" || page === "orders") void orders.refresh();
+    void support.refresh();
+  };
+  const title = {
+    home: "What do you need help with?",
+    orders: "All orders",
+    requests: "Your requests",
+    topics: "Order support",
+    case: "Request details",
+  }[page];
   return (
     <Screen>
-      <View style={styles.page}>
-        <View style={styles.header}>
-          <IconButton
-            label="Go back"
-            icon="arrow-left"
-            onPress={() => router.back()}
-          />
-          <Text style={styles.headerTitle}>Support</Text>
-          <View style={styles.headerSpacer} />
+      <View style={{ flex: 1, backgroundColor: c.background }}>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            paddingHorizontal: 16,
+            paddingVertical: 8,
+            justifyContent: "space-between",
+          }}
+        >
+          <IconButton icon="arrow-left" label="Go back" onPress={back} />
+          {page !== "home" && (
+            <Text
+              style={{
+                fontFamily: "Poppins_600SemiBold",
+                color: c.foreground,
+                fontSize: 16,
+              }}
+            >
+              {title}
+            </Text>
+          )}
+          <View style={{ width: 44 }} />
         </View>
         <ScrollView
-          contentContainerStyle={styles.content}
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.titleBlock}>
-            <Text style={styles.title}>How can we help?</Text>
-            <Text style={styles.detail}>
-              View your open requests or start one. We are here to help with
-              your cargo.
-            </Text>
-          </View>
-          {selectedCase ? (
-            <CaseDetail
-              item={selectedCase}
-              evidenceName={evidenceName}
-              onAddEvidence={() => setEvidenceCase(selectedCase)}
-              onBack={() => setSelectedCase(null)}
-            />
-          ) : null}
-          <View style={styles.caseHeader}>
-            <Text style={styles.caseHeaderText}>Your requests</Text>
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel="Start a support request"
-              onPress={() => setIsCreating((open) => !open)}
-              style={[styles.newAction, minimumTouchTarget]}
-            >
-              <Text style={styles.newActionText}>
-                {isCreating ? "Close" : "New request"}
-              </Text>
-            </TouchableOpacity>
-          </View>
-          {errorMessage ? (
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel="Retry support requests"
-              onPress={refresh}
-              style={[styles.errorCard, minimumTouchTarget]}
-            >
-              <AppIcon
-                name="alert-circle-outline"
-                size={18}
-                color={nwcColors.error}
-              />
-              <Text style={styles.errorText}>{errorMessage}</Text>
-              <Text style={styles.retryText}>Retry</Text>
-            </TouchableOpacity>
-          ) : null}
-          {status === "loading" && !cases.length ? <ListSkeleton /> : null}
-          <View style={styles.list}>
-            {cases.map((item) => (
-              <TouchableOpacity
-                style={minimumTouchTarget}
-                key={item.id}
-                accessibilityRole="button"
-                accessibilityLabel={`Open support case ${item.title}`}
-                onPress={() => setSelectedCase(item)}
-                activeOpacity={0.74}
-              >
-                <Card style={styles.case}>
-                  <View style={styles.caseIcon}>
-                    <AppIcon
-                      name="headset"
-                      size={20}
-                      color={nwcColors.primaryInk}
-                    />
-                  </View>
-                  <View style={styles.caseCopy}>
-                    <View style={styles.caseTitleLine}>
-                      <Text style={styles.caseTitle}>{item.title}</Text>
-                      <StatusBadge
-                        label={supportStatusLabel(item.status)}
-                        tone={supportStatusTone(item.status)}
-                      />
-                    </View>
-                    <Text style={styles.caseDetail}>{item.detail}</Text>
-                  </View>
-                  <Text style={styles.caseTime}>{item.updatedAt}</Text>
-                </Card>
-              </TouchableOpacity>
-            ))}
-          </View>
-          {!cases.length &&
-          !loading &&
-          status !== "loading" &&
-          status !== "error" ? (
-            <Card style={styles.empty}>
-              <Text style={styles.emptyTitle}>No support requests yet</Text>
-              <Text style={styles.emptyDetail}>
-                Start one when you need help with a shipment, bill, payment, or
-                account.
-              </Text>
-            </Card>
-          ) : null}
-          <PrimaryButton
-            label={loading ? "Loading support..." : "Start a support request"}
-            icon="plus"
-            disabled={loading}
-            onPress={() => setIsCreating(true)}
-          />
-        </ScrollView>
-        <CustomerBottomDrawer
-          visible={isCreating}
-          title="Start a support request"
-          detail="Choose a topic and tell us how we can help."
-          initialSnap="expanded"
-          onDismiss={() => {
-            if (!loading) setIsCreating(false);
+          key={page}
+          contentContainerStyle={{
+            paddingHorizontal: 18,
+            paddingTop: 6,
+            paddingBottom: 40,
+            gap: 8,
           }}
-          footer={
-            <PrimaryButton
-              label="Submit request"
-              loading={loading}
-              disabled={loading || requestDetail.trim().length < 10}
-              onPress={() => void create(topic)}
+          refreshControl={
+            <RefreshControl
+              refreshing={orders.isRefetching || support.isRefetching}
+              onRefresh={reload}
             />
           }
         >
-          {topics.map((item) => (
-            <TouchableOpacity
-              accessibilityLabel={item}
-              key={item}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: topic === item }}
-              onPress={() => setTopic(item)}
-              style={[minimumTouchTarget, styles.topic]}
+          {page === "home" && (
+            <>
+              <Text style={heading}>{title}</Text>
+              <Text style={section}>Recent orders</Text>
+            </>
+          )}
+          {page === "orders" && (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 8, paddingBottom: 10 }}
             >
-              <Text style={styles.topicText}>{item}</Text>
-              <AppIcon
-                name={topic === item ? "radiobox-marked" : "radiobox-blank"}
-                size={20}
-                color={nwcColors.foreground}
+              {filters.map((f) => (
+                <TouchableOpacity
+                  key={f}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: f === filter }}
+                  onPress={() => setFilter(f)}
+                  style={{
+                    paddingHorizontal: 16,
+                    minHeight: 44,
+                    borderRadius: 24,
+                    justifyContent: "center",
+                    backgroundColor: filter === f ? c.primary : c.surfaceRaised,
+                  }}
+                >
+                  <Text
+                    style={{
+                      color: f === filter ? c.brandNavy : c.foreground,
+                      fontFamily: "Poppins_600SemiBold",
+                    }}
+                  >
+                    {f}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          )}
+          {(page === "home" || page === "orders") && (
+            <>
+              {orders.status === "loading" ? <ListSkeleton count={3} /> : null}
+              {!!orders.errorMessage && (
+                <Row
+                  icon="refresh"
+                  title="Retry orders"
+                  detail={orders.errorMessage}
+                  onPress={() => void orders.refresh()}
+                />
+              )}
+              {(page === "home" ? orderList.slice(0, 3) : filtered).map(
+                (o, i) => {
+                  const day = (v?: string) =>
+                    v && Number.isFinite(Date.parse(v))
+                      ? new Date(v).toLocaleDateString([], {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
+                        })
+                      : "";
+                  const date = day(o.updatedAt);
+                  return (
+                    <View key={o.id}>
+                      {page === "orders" &&
+                        !!date &&
+                        date !== day(filtered[i - 1]?.updatedAt) && (
+                          <Text style={[section, { marginBottom: 8 }]}>
+                            {date}
+                          </Text>
+                        )}
+                      <Row
+                        icon={
+                          o.service === "local"
+                            ? "bike-fast"
+                            : o.service === "import"
+                              ? "airplane"
+                              : "truck-outline"
+                        }
+                        accent
+                        chat
+                        title={labels[o.service] + "  \u00b7  " + o.code}
+                        detail={orderSubtitle(o)}
+                        alert={o.status === "cancelled"}
+                        onPress={() => openOrder(o.code)}
+                      />
+                    </View>
+                  );
+                },
+              )}
+              {orders.status === "success" &&
+                !orders.errorMessage &&
+                !(page === "home" ? orderList : filtered).length && (
+                  <Text style={small}>
+                    {page === "home"
+                      ? "No orders yet. You can still ask us a question."
+                      : "No orders in this group."}
+                  </Text>
+                )}
+            </>
+          )}
+          {page === "home" && (
+            <>
+              {!!orderList.length && (
+                <Row
+                  icon="format-list-bulleted"
+                  title="All orders"
+                  onPress={() => push("orders")}
+                />
+              )}
+              <Text style={section}>Support</Text>
+              <Row
+                icon="message-text-outline"
+                title="Your requests"
+                detail={
+                  support.cases.length
+                    ? support.cases.filter((x) => x.status !== "resolved")
+                        .length + " open"
+                    : undefined
+                }
+                onPress={() => push("requests")}
               />
-            </TouchableOpacity>
-          ))}
-          <MobileInput
-            label="Request details"
-            placeholder="Describe the issue, including any shipment or invoice number (at least 10 characters)."
-            value={requestDetail}
-            onChangeText={setRequestDetail}
-            multiline
-            maxLength={4000}
-            style={{ minHeight: 140, textAlignVertical: "top" }}
-          />
-          {errorMessage ? (
-            <Text accessibilityRole="alert" style={styles.errorText}>
-              {errorMessage}
+              <Row
+                icon="credit-card-outline"
+                title="Bills and payments"
+                onPress={() => {
+                  choose("");
+                  openTopic("Bill or payment");
+                }}
+              />
+              <Row
+                icon="headset"
+                title="Other questions"
+                onPress={() => {
+                  choose("");
+                  openTopic("Other support");
+                }}
+              />
+            </>
+          )}
+          {page === "topics" && (
+            <>
+              <View style={{ gap: 4, paddingVertical: 10 }}>
+                <Text selectable style={heading}>
+                  {ref}
+                </Text>
+                {current && <Text style={small}>{orderSubtitle(current)}</Text>}
+              </View>
+              <Text style={section}>What happened?</Text>
+              {availableTopics.map(([name, icon]) => (
+                <Row
+                  key={name}
+                  icon={icon}
+                  title={name}
+                  onPress={() => openTopic(name)}
+                />
+              ))}
+            </>
+          )}
+          {(page === "requests" || page === "case") && !!support.queryError && (
+            <Row
+              icon="refresh"
+              title="Retry requests"
+              detail={support.queryError}
+              onPress={() => void support.refresh()}
+            />
+          )}
+          {page === "requests" && (
+            <>
+              {support.status === "loading" && <ListSkeleton />}
+              {support.cases.map((entry) => (
+                <Row
+                  key={entry.id}
+                  icon="message-text-outline"
+                  title={entry.title}
+                  detail={[
+                    supportStatusLabel(entry.status),
+                    entry.shipmentReference,
+                    entry.updatedAt,
+                    entry.detail,
+                  ]
+                    .filter(Boolean)
+                    .join("  \u00b7  ")}
+                  onPress={() => {
+                    select(entry.id);
+                    push("case");
+                  }}
+                />
+              ))}
+              {!support.cases.length && support.status === "success" && (
+                <Text style={small}>No support requests yet.</Text>
+              )}
+              <PrimaryButton
+                icon="plus"
+                label="New request"
+                onPress={() => setStack(["home"])}
+              />
+            </>
+          )}
+          {page === "case" && item && (
+            <>
+              <Text style={heading}>{item.title}</Text>
+              {item.shipmentReference && (
+                <Text selectable style={small}>
+                  {item.shipmentReference}
+                </Text>
+              )}
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                }}
+              >
+                <StatusBadge
+                  label={supportStatusLabel(item.status)}
+                  tone={supportStatusTone(item.status)}
+                />
+                <Text style={small}>{item.updatedAt}</Text>
+              </View>
+              <Text style={section}>Your message</Text>
+              <View
+                style={{
+                  backgroundColor: c.surfaceRaised,
+                  padding: 16,
+                  borderRadius: 20,
+                }}
+              >
+                <Text
+                  selectable
+                  style={{ fontSize: 16, color: c.foreground, lineHeight: 24 }}
+                >
+                  {item.detail}
+                </Text>
+              </View>
+              {item.events.map((e, i) => (
+                <View key={i} style={{ gap: 4, paddingVertical: 10 }}>
+                  <Text
+                    style={{
+                      fontFamily: "Poppins_600SemiBold",
+                      color: c.foreground,
+                    }}
+                  >
+                    {e.label}
+                  </Text>
+                  <Text style={small}>{e.detail}</Text>
+                  <Text style={small}>{e.time}</Text>
+                </View>
+              ))}
+              <Row
+                title="Add attachment"
+                detail={
+                  attached[item.id] ||
+                  (item.attachmentFileIds?.length
+                    ? item.attachmentFileIds.length + " attached"
+                    : undefined)
+                }
+                icon="paperclip"
+                onPress={() => attach(true)}
+              />
+            </>
+          )}
+        </ScrollView>
+        {composing && (
+          <DeliverySheet
+            height={410}
+            title={topic || "Support"}
+            onClose={() => {
+              if (!loading) compose(false);
+            }}
+            footer={
+              <PrimaryButton
+                label="Submit request"
+                loading={loading}
+                disabled={loading || !supportInput(topic, text, ref)}
+                onPress={() => void send()}
+              />
+            }
+          >
+            {!!ref && <Text style={small}>Order {ref}</Text>}
+            <TextInput
+              accessibilityLabel="Request details"
+              placeholder="Tell us what happened"
+              placeholderTextColor={c.muted}
+              multiline
+              maxLength={4000}
+              editable={!loading}
+              value={text}
+              onChangeText={(value) => setDraft({ key, text: value })}
+              style={{
+                minHeight: 110,
+                maxHeight: 170,
+                borderRadius: 20,
+                padding: 16,
+                fontSize: 16,
+                lineHeight: 23,
+                textAlignVertical: "top",
+                backgroundColor: c.surfaceRaised,
+                color: c.foreground,
+              }}
+            />
+            <Text style={small}>
+              {text.trim().length < 10
+                ? "At least 10 characters"
+                : "You can attach a file after submitting."}
             </Text>
-          ) : null}
-        </CustomerBottomDrawer>
+            {!!support.submitError && (
+              <Text accessibilityRole="alert" style={{ color: c.error }}>
+                {support.submitError}
+              </Text>
+            )}
+          </DeliverySheet>
+        )}
         <EvidenceAttachmentDrawer
-          visible={Boolean(evidenceCase)}
-          caseId={evidenceCase?.id}
-          caseTitle={evidenceCase?.title ?? "support request"}
-          onDismiss={() => setEvidenceCase(null)}
-          onAttached={(name) => setEvidenceName(name)}
+          visible={evidence}
+          caseId={item?.id}
+          caseTitle={item?.title ?? "Support"}
+          onDismiss={() => attach(false)}
+          onAttached={(name) => {
+            if (item) setAttached((old) => ({ ...old, [item.id]: name }));
+            void support.refresh();
+          }}
         />
       </View>
     </Screen>
   );
 }
-
-function CaseDetail({
-  item,
-  evidenceName,
-  onAddEvidence,
-  onBack,
-}: {
-  item: SupportCase;
-  evidenceName: string | null;
-  onAddEvidence: () => void;
-  onBack: () => void;
-}) {
-  const nwcColors = useNwcColors();
-  const styles = createThemedStyles_styles(nwcColors);
-
-  return (
-    <Card style={styles.detailCard}>
-      <View style={styles.detailHeader}>
-        <View>
-          <Text style={styles.detailTitle}>{item.title}</Text>
-          <Text style={styles.detailSub}>{item.detail}</Text>
-        </View>
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel="Close support case detail"
-          onPress={onBack}
-          style={[styles.closeAction, minimumTouchTarget]}
-        >
-          <AppIcon
-            name="close-circle-outline"
-            size={19}
-            color={nwcColors.muted}
-          />
-        </TouchableOpacity>
-      </View>
-      {item.events.map((event) => (
-        <View key={event.label} style={styles.event}>
-          <View style={styles.eventDot} />
-          <View style={styles.eventCopy}>
-            <Text style={styles.eventTitle}>{event.label}</Text>
-            <Text style={styles.eventDetail}>{event.detail}</Text>
-            <Text style={styles.eventTime}>{event.time}</Text>
-          </View>
-        </View>
-      ))}
-      <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel="Attach support evidence"
-        onPress={onAddEvidence}
-        style={[styles.evidenceAction, minimumTouchTarget]}
-      >
-        <AppIcon
-          name={evidenceName ? "check-circle" : "paperclip"}
-          size={18}
-          color={evidenceName ? nwcColors.success : nwcColors.info}
-        />
-        <Text style={styles.evidenceText}>
-          {evidenceName ? `Attached: ${evidenceName}` : "Attach evidence"}
-        </Text>
-        <AppIcon name="chevron-right" size={18} color={nwcColors.muted} />
-      </TouchableOpacity>
-    </Card>
-  );
-}
-
-const createThemedStyles_styles = (nwcColors: NwcPalette) =>
-  StyleSheet.create({
-    page: {
-      flex: 1,
-      paddingTop: 16,
-      paddingHorizontal: 20,
-      backgroundColor: nwcColors.background,
-    },
-    header: {
-      minHeight: 44,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-    },
-    headerTitle: {
-      color: nwcColors.foreground,
-      fontSize: 15,
-      lineHeight: 20,
-      fontFamily: "Poppins_600SemiBold",
-    },
-    headerSpacer: { width: 44, height: 44 },
-    content: { paddingTop: 24, paddingBottom: 42, gap: 20 },
-    titleBlock: { gap: 4 },
-    title: {
-      color: nwcColors.foreground,
-      fontSize: 29,
-      lineHeight: 37,
-      letterSpacing: -0.5,
-      fontFamily: "Poppins_600SemiBold",
-    },
-    detail: {
-      color: nwcColors.muted,
-      fontSize: 13,
-      lineHeight: 19,
-      fontFamily: "Poppins_500Medium",
-    },
-    caseHeader: {
-      minHeight: 33,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-    },
-    caseHeaderText: {
-      color: nwcColors.foreground,
-      fontSize: 16,
-      lineHeight: 22,
-      fontFamily: "Poppins_600SemiBold",
-    },
-    newAction: {
-      minHeight: 44,
-      paddingHorizontal: 4,
-      justifyContent: "center",
-    },
-    newActionText: {
-      color: nwcColors.info,
-      fontSize: 11,
-      lineHeight: 15,
-      fontFamily: "Poppins_600SemiBold",
-    },
-    errorCard: {
-      minHeight: 45,
-      paddingHorizontal: 11,
-      borderRadius: 14,
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 8,
-      backgroundColor: nwcColors.surfaceRaised,
-    },
-    errorText: {
-      flex: 1,
-      color: nwcColors.error,
-      fontSize: 11,
-      lineHeight: 16,
-      fontFamily: "Poppins_700Bold",
-    },
-    retryText: {
-      color: nwcColors.foreground,
-      fontSize: 11,
-      lineHeight: 15,
-      fontFamily: "Poppins_600SemiBold",
-    },
-    topicCard: { paddingVertical: 6 },
-    topicTitle: {
-      paddingHorizontal: 7,
-      paddingTop: 6,
-      color: nwcColors.muted,
-      fontSize: 10,
-      lineHeight: 14,
-      fontFamily: "Poppins_700Bold",
-      textTransform: "uppercase",
-      letterSpacing: 0.5,
-    },
-    topic: {
-      minHeight: 58,
-      paddingVertical: 12,
-      gap: 12,
-      paddingHorizontal: 7,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      borderTopWidth: 1,
-      borderTopColor: nwcColors.border,
-    },
-    topicText: {
-      flex: 1,
-      color: nwcColors.foreground,
-      fontSize: 15,
-      lineHeight: 22,
-      fontFamily: "Poppins_500Medium",
-    },
-    list: { gap: 9 },
-    case: {
-      minHeight: 72,
-      padding: 12,
-      flexDirection: "row",
-      alignItems: "flex-start",
-      gap: 10,
-    },
-    caseIcon: {
-      width: 40,
-      height: 40,
-      borderRadius: 14,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: nwcColors.primary,
-    },
-    caseCopy: { minWidth: 0, flex: 1, gap: 2 },
-    caseTitleLine: { flexDirection: "row", alignItems: "center", gap: 6 },
-    caseTitle: {
-      flexShrink: 1,
-      color: nwcColors.foreground,
-      fontSize: 13,
-      lineHeight: 18,
-      fontFamily: "Poppins_600SemiBold",
-    },
-    caseDetail: {
-      color: nwcColors.muted,
-      fontSize: 10,
-      lineHeight: 14,
-      fontFamily: "Poppins_500Medium",
-    },
-    caseTime: {
-      color: nwcColors.muted,
-      fontSize: 10,
-      lineHeight: 14,
-      fontFamily: "Poppins_600SemiBold",
-    },
-    empty: { alignItems: "center", gap: 5, paddingVertical: 24 },
-    emptyTitle: {
-      color: nwcColors.foreground,
-      fontSize: 15,
-      lineHeight: 21,
-      fontFamily: "Poppins_600SemiBold",
-    },
-    emptyDetail: {
-      color: nwcColors.muted,
-      maxWidth: 260,
-      textAlign: "center",
-      fontSize: 11,
-      lineHeight: 16,
-      fontFamily: "Poppins_500Medium",
-    },
-    detailCard: { gap: 11, backgroundColor: nwcColors.surfaceRaised },
-    detailHeader: {
-      flexDirection: "row",
-      gap: 10,
-      alignItems: "flex-start",
-      justifyContent: "space-between",
-    },
-    detailTitle: {
-      color: nwcColors.foreground,
-      fontSize: 14,
-      lineHeight: 19,
-      fontFamily: "Poppins_600SemiBold",
-    },
-    detailSub: {
-      marginTop: 2,
-      color: nwcColors.muted,
-      fontSize: 11,
-      lineHeight: 16,
-      fontFamily: "Poppins_500Medium",
-    },
-    closeAction: {
-      width: 44,
-      minHeight: 44,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    event: { flexDirection: "row", gap: 9 },
-    eventDot: {
-      width: 9,
-      height: 9,
-      marginTop: 4,
-      borderRadius: 5,
-      backgroundColor: nwcColors.primary,
-    },
-    eventCopy: { flex: 1, gap: 1 },
-    eventTitle: {
-      color: nwcColors.foreground,
-      fontSize: 12,
-      lineHeight: 17,
-      fontFamily: "Poppins_700Bold",
-    },
-    eventDetail: {
-      color: nwcColors.muted,
-      fontSize: 10,
-      lineHeight: 14,
-      fontFamily: "Poppins_500Medium",
-    },
-    eventTime: {
-      color: nwcColors.muted,
-      fontSize: 9,
-      lineHeight: 13,
-      fontFamily: "Poppins_600SemiBold",
-    },
-    evidenceAction: {
-      minHeight: 44,
-      paddingHorizontal: 9,
-      borderRadius: buttonRadius,
-      alignItems: "center",
-      flexDirection: "row",
-      gap: 7,
-      backgroundColor: nwcColors.surfaceElevated,
-    },
-    evidenceText: {
-      flex: 1,
-      color: nwcColors.info,
-      fontSize: 11,
-      lineHeight: 15,
-      fontFamily: "Poppins_600SemiBold",
-    },
-  });

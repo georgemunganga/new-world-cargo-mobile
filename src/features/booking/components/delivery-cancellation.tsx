@@ -430,7 +430,7 @@ export function DeliveryCancellation({
     if (direct) return void cancel();
     if (retry) return void reviewOrder(shipment!.id);
     dismiss();
-    router.push("/support" as never);
+    router.push({pathname:"/support",params:{delivery:shipment!.code,issue:"cancel"}});
   }
   return (
     <View style={{ alignItems: "center" }}>
