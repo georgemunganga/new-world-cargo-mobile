@@ -1,7 +1,7 @@
 import {cargoVolume} from "@/src/domain/booking/booking-validation";
 import { vehicleLabels } from "../local-vehicle";
 import { localEstimateLabel } from "../local-estimate";
-import { localStopLabel } from "@/src/features/booking/local-stop-label";
+import { customStopLabel, localStopLabel } from "@/src/features/booking/local-stop-label";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { Skeleton, SkeletonGroup } from "@/src/shared/ui/skeleton";
@@ -11,13 +11,14 @@ import { AppIcon } from "@/src/shared/ui/app-icon";
 
 import { cargoItemsSummary } from "@/src/domain/booking/booking-cargo";
 import type {
+  CustomRequestDraft,
   ImportBookingDraft,
   IntercityBookingDraft,
   LocalDeliveryDraft,
   BookingQuote,
 } from "@/src/domain/cargo";
 
-type Draft = ImportBookingDraft | IntercityBookingDraft | LocalDeliveryDraft;
+type Draft = CustomRequestDraft | ImportBookingDraft | IntercityBookingDraft | LocalDeliveryDraft;
 export function ShipmentTicket({
   draft,
   reference,
@@ -38,18 +39,19 @@ export function ShipmentTicket({
 
   const local = draft.service === "local";
   const international = draft.service === "import";
-  const origin = local
+  const custom = draft.service === "custom";
+  const origin = custom ? customStopLabel(draft.pickup) : local
     ? localStopLabel(draft.pickup, true)
     : !international && draft.originAddress
       ? localStopLabel(draft.originAddress,true)
       : [draft.originCity, international ? draft.originCountry : ""]
           .filter(Boolean)
           .join(", ");
-  const destination = local
+  const destination = custom ? customStopLabel(draft.destination) : local
     ? localStopLabel(draft.destination, true)
     : (localStopLabel(draft.destinationAddress,true) || draft.destinationCity);
-  const sender = international ? draft.supplier : draft.sender;
-  const receiver = international ? draft.consignee : draft.receiver;
+  const sender = international ? draft.supplier : custom ? draft.contact : draft.sender;
+  const receiver = international ? draft.consignee : custom ? undefined : draft.receiver;
   const items = draft.cargoItems ?? [];
   const quantity = items.reduce((total, item) => total + item.quantity, 0);
   const volume=cargoVolume(items);
@@ -59,7 +61,7 @@ export function ShipmentTicket({
       : undefined;
   return (
     <View style={styles.ticket}>
-      {(!local || reference || !onEditRoute) && (
+      {(!(local || custom) || reference || !onEditRoute) && (
         <View style={styles.top}>
           <View style={styles.brand}>
             <AppIcon
@@ -74,12 +76,12 @@ export function ShipmentTicket({
               ? "Local delivery"
               : international
                 ? "International shipment"
-                : "City-to-City"}
+                : custom ? "Custom request" : "City-to-City"}
           </Text>
         </View>
       )}
       <View style={styles.body}>
-        {(!local || reference || !onEditRoute) && (
+        {(!(local || custom) || reference || !onEditRoute) && (
           <View style={styles.referenceRow}>
             <View style={{ flex: 1 }}>
               <Text style={styles.label}>
@@ -135,12 +137,12 @@ export function ShipmentTicket({
           disabled={!onEditContacts}
           onPress={onEditContacts}
           accessibilityRole={onEditContacts ? "button" : undefined}
-          accessibilityLabel="Edit sender and receiver"
+          accessibilityLabel={custom?"Edit contact":"Edit sender and receiver"}
           style={[styles.contacts, minimumTouchTarget]}
         >
           <View style={styles.contact}>
             <Text style={styles.label}>
-              {international ? "Supplier / Sender" : "Sender"}
+              {custom?"Contact":international ? "Supplier / Sender" : "Sender"}
             </Text>
             <Text style={styles.value}>
               {sender?.name ||
@@ -150,13 +152,13 @@ export function ShipmentTicket({
               <Text style={styles.phone}>{sender.phone}</Text>
             ) : null}
           </View>
-          <View style={styles.contact}>
+          {!custom && <View style={styles.contact}>
             <Text style={styles.label}>Receiver</Text>
             <Text style={styles.value}>{receiver?.name || "Add receiver"}</Text>
             {receiver?.phone ? (
               <Text style={styles.phone}>{receiver.phone}</Text>
             ) : null}
-          </View>
+          </View>}
           {onEditContacts ? (
             <AppIcon
               name="pencil-outline"

@@ -8,7 +8,7 @@ export default function CustomConfirmationScreen() {
       service="custom"
       icon="check"
       title="Custom request received"
-      detail="A Newworld Cargo team member will review your route and request, then share the right next step."
+      detail="Keep your reference to follow this request in Shipments. Pricing is pending review."
       onReset={resetCustomDraft}
     />
   );

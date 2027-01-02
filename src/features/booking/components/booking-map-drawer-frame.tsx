@@ -46,7 +46,7 @@ type BookingMapDrawerFrameProps = {
 };
 
 export function BookingMapDrawerFrame(props: BookingMapDrawerFrameProps) {
-  return props.service !== "custom" ? (
+  return props.planner || props.service !== "custom" ? (
     <DeliveryForm {...props} />
   ) : (
     <StandardBookingFrame {...props} />
@@ -69,7 +69,7 @@ function DeliveryForm({
   const styles = createThemedStyles_styles(colors);
   const insets = useSafeAreaInsets();
   const { snap, setSnap, sheetStyle, panHandlers, keyboardOpen, mapInset } =
-    useLocalRouteSheet(false, Keyboard.dismiss, planner ? "compact" : "full",planner ? (service==="import" ? (showVehicle ? 708 : 642) : 592) + insets.bottom : undefined,planner);
+    useLocalRouteSheet(false, Keyboard.dismiss, planner ? "compact" : "full",planner ? (service==="import" ? (showVehicle ? 708 : 642) : service==="custom" ? 530 : 592) + insets.bottom : undefined,planner);
   const hidden = snap === "hidden";
   useFocusEffect(
     useCallback(() => {

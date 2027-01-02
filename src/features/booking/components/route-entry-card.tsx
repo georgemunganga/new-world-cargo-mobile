@@ -204,7 +204,7 @@ export function RouteEntryCard({
       )
         throw new Error("Choose a receiving address within Zambia.");
       const next =
-        active === "from" && (!to.value || scope === "custom") ? "to" : null;
+        active === "from" && !to.value ? "to" : null;
       onSuggestionSelect(active, resolved);
       setQuery("");
       setResults([]);
@@ -230,7 +230,7 @@ export function RouteEntryCard({
     onActiveTargetChange?.(null);
     onManualEntryPress?.(target);
   };
-  if (editingTarget !== undefined && scope !== "custom") {
+  if (editingTarget !== undefined) {
     const change = (value: string) => {
       version.current++;
       setQuery(value);
@@ -350,7 +350,7 @@ export function RouteEntryCard({
             <View style={{flex:1}}><Text style={{fontFamily:"Poppins_600SemiBold",color:nwcColors.foreground}}>Use my location</Text><Text style={{fontSize:12,color:nwcColors.muted}}>{active==="from"?"Pick up at my current position":"Deliver to my current position"}</Text></View>
           </TouchableOpacity>
         )}
-        {scope!=="local" && (active==="to"||scope==="intercity") && !query.trim() && savedPlaces}
+        {scope!=="local" && (active==="to"||scope==="intercity"||scope==="custom") && !query.trim() && savedPlaces}
         {active && (
           <View>
             {results.map((suggestion) => (
@@ -406,7 +406,7 @@ export function RouteEntryCard({
                 {searchError ||
                   (scope==="import" && active==="from"?importOffices("from","").length?"No matching office. Try another city or country.":"No origin offices available.":query.trim().length < 3
                     ? "Type at least 3 characters to search."
-                    : routeGuardForSearch(scope, query).reason ||
+                    : (scope==="custom"?"No matches. Try another address or enter it manually.":routeGuardForSearch(scope, query).reason) ||
                       "No matching places. Try the map.")}
               </Text>
             ) : null}

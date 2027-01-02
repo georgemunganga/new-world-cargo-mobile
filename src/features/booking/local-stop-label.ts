@@ -38,3 +38,15 @@ export function orderStopLabel({
     return address;
   return [address, district].filter(Boolean).join(", ");
 }
+
+export function customStopLabel(point?: Address) {
+  if (!point) return "";
+  const label = localStopLabel(point, true);
+  const parts = label.split(",").map(part => part.trim().toLowerCase());
+  return [label, ...[point.area, point.city].filter(value => {
+    const key = value?.trim().toLowerCase();
+    if (!key || parts.includes(key)) return false;
+    parts.push(key);
+    return true;
+  })].filter(Boolean).join(", ");
+}

@@ -378,115 +378,15 @@ export function LanePlanner({
           </>
         }
       >
-        <View
-          style={{
-            borderRadius: 22,
-            paddingHorizontal: 14,
-            backgroundColor: c.surfaceRaised,
-          }}
-        >
-          {(["from", "to"] as const).map((stop, i) => {
-            const point = i ? destination : pickup;
-            const label = international
-              ? i
-                ? !destination
-                  ? "Receive in Zambia"
-                  : door
-                    ? "Delivery address"
-                    : "Collection branch"
-                : "Origin office"
-              : i
-                ? "Destination"
-                : "Pickup";
-            const value = point
-              ? international && !i
-                ? [importDraft.originCity, importDraft.originCountry]
-                    .filter(Boolean)
-                    .join(", ")
-                : point.branchId && point.label
-                  ? point.label
-                  : localStopLabel({ detail: point.detail }) || point.city
-              : "";
-            return (
-              <TouchableOpacity
-                key={stop}
-                accessibilityRole="button"
-                accessibilityLabel={label + ", " + (value || "Choose location")}
-                onPress={() => setTarget(stop)}
-                style={{
-                  minHeight: 60,
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 13,
-                }}
-              >
-                <View
-                  style={{
-                    width: 16,
-                    alignSelf: "stretch",
-                    justifyContent: "center",
-                    alignItems: "center",
-                  }}
-                >
-                  <View
-                    style={{
-                      position: "absolute",
-                      ...(i
-                        ? { top: 0, bottom: "50%" }
-                        : { top: "50%", bottom: 0 }),
-                      borderLeftWidth: 2,
-                      borderColor: c.muted,
-                      borderStyle: "dotted",
-                    }}
-                  />
-                  <View
-                    style={{
-                      width: 14,
-                      height: 14,
-                      borderRadius: i ? 4 : 7,
-                      borderWidth: 2,
-                      borderColor: c.foreground,
-                      backgroundColor: i ? c.primary : c.surface,
-                    }}
-                  />
-                </View>
-                <View
-                  style={{
-                    flex: 1,
-                    paddingVertical: 10,
-                    borderTopWidth: i ? 1 : 0,
-                    borderColor: c.border,
-                  }}
-                >
-                  <Text style={{ fontSize: 12, color: c.muted }}>{label}</Text>
-                  <Text
-                    numberOfLines={2}
-                    style={{
-                      fontFamily: "Poppins_500Medium",
-                      fontSize: 15,
-                      lineHeight: 21,
-                      color: c.foreground,
-                    }}
-                  >
-                    {value ||
-                      (international
-                        ? i
-                          ? "Address or NWC branch"
-                          : "Choose an NWC office"
-                        : i
-                          ? "Where to?"
-                          : "Where from?")}
-                  </Text>
-                </View>
-                <AppIcon
-                  name={value ? "pencil-outline" : "magnify"}
-                  color={c.muted}
-                  size={19}
-                />
-              </TouchableOpacity>
-            );
-          })}
-        </View>
+        <RouteStops
+          pickup={pickup}
+          destination={destination}
+          international={international}
+          door={door}
+          originCity={importDraft.originCity}
+          originCountry={importDraft.originCountry}
+          setTarget={setTarget}
+        />
         {toggle}
         {missingHub && (
           <TouchableOpacity
@@ -781,5 +681,134 @@ function VehicleEditor({ close }: { close: () => void }) {
         ))}
       </View>
     </DeliverySheet>
+  );
+}
+
+export function RouteStops({
+  pickup,
+  destination,
+  international = false,
+  door,
+  originCity,
+  originCountry,
+  setTarget,
+}: {
+  pickup?: Address;
+  destination?: Address;
+  international?: boolean;
+  door?: boolean;
+  originCity?: string;
+  originCountry?: string;
+  setTarget: (stop: Stop) => void;
+}) {
+  const c = useNwcColors();
+  return (
+    <View
+      style={{
+        borderRadius: 22,
+        paddingHorizontal: 14,
+        backgroundColor: c.surfaceRaised,
+      }}
+    >
+      {(["from", "to"] as const).map((stop, i) => {
+        const point = i ? destination : pickup;
+        const label = international
+          ? i
+            ? !destination
+              ? "Receive in Zambia"
+              : door
+                ? "Delivery address"
+                : "Collection branch"
+            : "Origin office"
+          : i
+            ? "Destination"
+            : "Pickup";
+        const value = point
+          ? international && !i
+            ? [originCity, originCountry].filter(Boolean).join(", ")
+            : point.branchId && point.label
+              ? point.label
+              : localStopLabel({ detail: point.detail }) || point.city
+          : "";
+        return (
+          <TouchableOpacity
+            key={stop}
+            accessibilityRole="button"
+            accessibilityLabel={label + ", " + (value || "Choose location")}
+            onPress={() => setTarget(stop)}
+            style={{
+              minHeight: 60,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 13,
+            }}
+          >
+            <View
+              style={{
+                width: 16,
+                alignSelf: "stretch",
+                justifyContent: "center",
+                alignItems: "center",
+              }}
+            >
+              <View
+                style={{
+                  position: "absolute",
+                  ...(i
+                    ? { top: 0, bottom: "50%" }
+                    : { top: "50%", bottom: 0 }),
+                  borderLeftWidth: 2,
+                  borderColor: c.muted,
+                  borderStyle: "dotted",
+                }}
+              />
+              <View
+                style={{
+                  width: 14,
+                  height: 14,
+                  borderRadius: i ? 4 : 7,
+                  borderWidth: 2,
+                  borderColor: c.foreground,
+                  backgroundColor: i ? c.primary : c.surface,
+                }}
+              />
+            </View>
+            <View
+              style={{
+                flex: 1,
+                paddingVertical: 10,
+                borderTopWidth: i ? 1 : 0,
+                borderColor: c.border,
+              }}
+            >
+              <Text style={{ fontSize: 12, color: c.muted }}>{label}</Text>
+              <Text
+                numberOfLines={2}
+                style={{
+                  fontFamily: "Poppins_500Medium",
+                  fontSize: 15,
+                  lineHeight: 21,
+                  color: c.foreground,
+                }}
+              >
+                {value ||
+                  (international
+                    ? i
+                      ? "Address or NWC branch"
+                      : "Choose an NWC office"
+                    : i
+                      ? "Where to?"
+                      : "Where from?")}
+              </Text>
+            </View>
+            <AppIcon
+              name={value ? "pencil-outline" : "magnify"}
+              color={c.muted}
+              size={19}
+            />
+          </TouchableOpacity>
+        );
+      })}
+    </View>
   );
 }

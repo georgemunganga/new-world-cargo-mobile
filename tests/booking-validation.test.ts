@@ -101,3 +101,11 @@ describe("booking contact country codes",()=>{
    expect(bookingIssues("import",{...imported,consignee:invalid,supplier:invalid},now).map(issue=>issue.field)).toEqual(["consignee","supplier"]);
  });
 });
+
+describe("custom request review",()=>{
+ it.each(["business","cargo","other"])("sends %s instructions, contact and manual stops",requestType=>{
+ const draft={...custom,requestType,requestDetail:"Loading bay B",pickup:{detail:"Gate 2",area:"Roma",city:"Lusaka"},destination:{detail:"Office 1",area:"CBD",city:"Kitwe"}};
+ expect(bookingIssues("custom",draft)).toEqual([]);
+ expect(portalSubmissionPayload("custom",draft).form).toMatchObject({requestType,instructions:"Loading bay B",pickup:"Gate 2, Roma, Lusaka",destination:"Office 1, CBD, Kitwe",phone:draft.contact.phone});
+ });
+});
