@@ -204,7 +204,7 @@ export function LocalWaitingMap({
         />
       </View>
       <View style={{ position: "absolute", top: insets.top + 10, left: 16 }}>
-        <IconButton label="Back to home" icon="arrow-left" onPress={onHome} />
+        <IconButton label={intercity ? "Go back" : "Back to home"} icon="arrow-left" onPress={onHome} />
       </View>
       {intercity && !hidden && !full && (
         <View style={{ position: "absolute", top: insets.top + 10, left: 70 }}>
@@ -575,8 +575,8 @@ export function LocalWaitingMap({
           {!full && (!expired || !!intercity) && (
             <View style={{ flex: 1 }}>
               <SecondaryButton
-                label={live.control ? "Live tracking" : "Details"}
-                icon="view-grid-outline"
+                label={live.control ? "Live tracking" : intercity ? "Updates" : "Details"}
+                icon={intercity ? "chevron-up" : "view-grid-outline"}
                 onPress={() => setSnap("full")}
               />
             </View>
