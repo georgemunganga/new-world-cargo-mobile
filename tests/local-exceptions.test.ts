@@ -348,3 +348,13 @@ it("only cancels an owned pending booking with server permission and a known rev
     { headers: { "If-Match": "1" } },
   );
 });
+
+it("only displays no cancellation fee when confirmed by the server", async () => {
+  const data = { ...shipment, status: "cancelled" };
+  get.mockResolvedValueOnce({ data });
+  expect(
+    (await shipments.getShipment("8"))?.cancellationFeeMinor,
+  ).toBeUndefined();
+  get.mockResolvedValueOnce({ data: { ...data, cancellationFeeMinor: 0 } });
+  expect((await shipments.getShipment("8"))?.cancellationFeeMinor).toBe(0);
+});

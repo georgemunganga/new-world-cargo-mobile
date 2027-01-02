@@ -11,13 +11,21 @@ const steps = [
   ["truck-outline", "On the way"],
   ["flag-checkered", "Delivered"],
 ] as const;
-export function DeliveryProgress({ index }: { index: number }) {
+export function DeliveryProgress({
+  index,
+  cancelled = false,
+}: {
+  index: number;
+  cancelled?: boolean;
+}) {
   const colors = useNwcColors();
   return (
     <View
       accessible
       accessibilityLabel={
-        "Delivery progress, " + (index + 1) + " of 5, " + steps[index][1]
+        cancelled
+          ? "Delivery cancelled before pickup"
+          : "Delivery progress, " + (index + 1) + " of 5, " + steps[index][1]
       }
       style={{
         flexDirection: "row",
@@ -61,8 +69,9 @@ export function DeliveryProgress({ index }: { index: number }) {
                 borderRadius: 17,
                 alignItems: "center",
                 justifyContent: "center",
-                backgroundColor:
-                  i === index
+                backgroundColor: cancelled
+                  ? colors.surfaceRaised
+                  : i === index
                     ? colors.primary
                     : i < index
                       ? colors.brandNavy
@@ -73,11 +82,13 @@ export function DeliveryProgress({ index }: { index: number }) {
                 name={i < index ? "check" : name}
                 size={19}
                 color={
-                  i === index
-                    ? colors.brandNavy
-                    : i < index
-                      ? colors.white
-                      : colors.muted
+                  cancelled
+                    ? colors.muted
+                    : i === index
+                      ? colors.brandNavy
+                      : i < index
+                        ? colors.white
+                        : colors.muted
                 }
               />
             </View>

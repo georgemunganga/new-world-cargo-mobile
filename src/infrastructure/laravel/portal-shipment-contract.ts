@@ -14,6 +14,7 @@ export type PortalShipment = {
   service?: CustomerShipment["service"];
   status?: CustomerShipment["status"];
   statusLabel?: string;
+  cancellationFeeMinor?: number | null;
   deliveryDetails?: CustomerShipment["deliveryDetails"];
   allowedActions?: string[];
   origin?: CustomerShipment["origin"] | string | null;
@@ -59,6 +60,7 @@ export function mapPortalShipment(item: PortalShipment): CustomerShipment {
   return {
     id: String(item.id),
     code,
+    ...(status === "cancelled" && item.cancellationFeeMinor === 0 ? { cancellationFeeMinor: 0 } : {}),
     ...(item.service === "local" && item.deliveryDetails ? { deliveryDetails: deliveryDetails(item.deliveryDetails) } : {}),
     ...(item.confirmationCode ? { confirmationCode: item.confirmationCode } : {}),
     title,

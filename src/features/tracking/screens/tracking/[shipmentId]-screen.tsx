@@ -6,7 +6,7 @@ import {
   TrackingHistoryPanel,
 } from "@/src/features/tracking/components/tracking-cards";
 import { getLiveTrackingHistory } from "@/src/domain/tracking/live-tracking-history";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { TrackingSkeleton } from "@/src/shared/ui/skeleton";
@@ -35,6 +35,11 @@ export default function LiveTrackingScreen() {
   const shipment = shipmentState.shipment
     ? toUiShipment(shipmentState.shipment)
     : null;
+  // Keep the mounted sheet until the customer dismisses the cancellation receipt.
+  const [activeId, setActiveId] = useState<string>();
+  useEffect(() => {
+    if (shipment?.status === "pending") setActiveId(shipment.id);
+  }, [shipment?.id, shipment?.status]);
   if (!shipment)
     return (
       <TrackingStateScreen
@@ -45,7 +50,8 @@ export default function LiveTrackingScreen() {
     );
   if (
     shipmentState.shipment?.service === "local" &&
-    (!["delivered", "cancelled", "failed"].includes(shipment.status) || (shipment.status==="cancelled" && shipment.id.startsWith("booking-") && shipmentState.shipment.revision===2))
+    (!["delivered", "cancelled", "failed"].includes(shipment.status) ||
+      (shipment.status === "cancelled" && activeId === shipment.id))
   ) {
     return (
       <LocalWaitingMap

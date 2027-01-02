@@ -1,39 +1,34 @@
 import { useState } from "react";
-import { Text, TextInput, TouchableOpacity, View } from "react-native";
+import {
+  Modal,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import type { CustomerShipment } from "@/src/domain/shipment";
 import { repositories } from "@/src/infrastructure/repositories";
 import { sendCancellationFeedback } from "@/src/infrastructure/laravel/laravel-shipment-adapter";
-import { CustomerConfirmationDialog } from "@/src/shared/ui/customer-confirmation-dialog";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { DeliveryProgress, DeliverySummary } from "./delivery-progress";
+import { orderStopLabel } from "../local-stop-label";
 import { PrimaryButton } from "@/src/shared/ui/nwc-ui";
 import { AppIcon } from "@/src/shared/ui/app-icon";
 import { useNwcColors } from "@/src/shared/ui/use-nwc-colors";
-import { DeliverySheet } from "./local-order-editor";
 
-const groups = [
-  [
-    "My plans",
-    [
-      ["plans_changed", "Plans changed"],
-      ["wrong_address", "Wrong address"],
-      ["another_option", "Found another option"],
-    ],
-  ],
-  [
-    "Pickup",
-    [
-      ["delay", "Wait was too long"],
-      ["contact", "Couldn't reach courier"],
-    ],
-  ],
-  [
-    "Service",
-    [
-      ["price", "Price too high"],
-      ["vehicle", "Wrong vehicle"],
-      ["other", "Other"],
-    ],
-  ],
+const reasonsList = [
+  ["courier_requested", "Courier asked me to cancel"],
+  ["contact", "Could not reach the courier"],
+  ["delay", "Waited too long"],
+  ["courier_conduct", "Courier was rude"],
+  ["no_progress", "Courier was not heading to pickup"],
+  ["vehicle", "Parcel did not fit the vehicle"],
+  ["plans_changed", "No longer need the delivery"],
+  ["wrong_address", "Wrong pickup or destination"],
 ] as const;
 
 export function DeliveryCancellation({
@@ -50,7 +45,8 @@ export function DeliveryCancellation({
   const colors = useNwcColors();
   const client = useQueryClient();
   const [confirm, setConfirm] = useState<string>();
-  const [cancelled, setCancelled] = useState<string>();
+  const insets = useSafeAreaInsets();
+  const [cancelled, setCancelled] = useState<CustomerShipment>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [reasons, select] = useState<string[]>([]);
@@ -73,8 +69,11 @@ export function DeliveryCancellation({
       );
       if (result.status !== "cancelled" || result.id !== shipment.id)
         throw Error();
-      setCancelled(result.id);
-      client.setQueryData(["shipment",result.id],{...shipment,...result});
+      setCancelled({
+        ...shipment,
+        cancellationFeeMinor: result.cancellationFeeMinor,
+      });
+      client.setQueryData(["shipment", result.id], { ...shipment, ...result });
       for (const key of [
         "shipment",
         "shipments",
@@ -100,7 +99,7 @@ export function DeliveryCancellation({
     }
     setBusy(true);
     try {
-      await sendCancellationFeedback(cancelled, reasons, comment);
+      await sendCancellationFeedback(cancelled.id, reasons, comment);
       onDone();
     } catch {
       setError(
@@ -110,122 +109,274 @@ export function DeliveryCancellation({
       setBusy(false);
     }
   }
-  if (cancelled && cancelled.startsWith("booking-"))
+  if (cancelled) {
+    const details = cancelled.deliveryDetails;
+    const feedback = cancelled.id.startsWith("booking-");
+    const close = () => {
+      if (!busy) onDone();
+    };
     return (
-      <DeliverySheet
-        height={620}
-        title="Delivery cancelled"
-        onClose={() => {
-          if (!busy) onDone();
-        }}
-        footer={
-          <PrimaryButton
-            disabled={busy}
-            label={
-              busy
-                ? "Sending..."
-                : reasons.length || comment.trim()
-                  ? "Send feedback"
-                  : "Done"
-            }
-            onPress={() => void finish()}
-          />
-        }
+      <Modal
+        visible
+        animationType="slide"
+        onRequestClose={close}
+        statusBarTranslucent
       >
-        <Text
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
           style={{
-            color: colors.foreground,
-            fontSize: 19,
-            fontFamily: "Poppins_600SemiBold",
+            flex: 1,
+            backgroundColor: colors.surfaceRaised,
+            paddingTop: insets.top,
           }}
         >
-          What happened?
-        </Text>
-        <Text style={{ color: colors.muted }}>
-          Optional. Choose any that apply.
-        </Text>
-        {groups.map(([heading, items]) => (
-          <View key={heading} style={{ gap: 8, marginTop: 14 }}>
-            <Text
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ gap: 10, paddingBottom: 16 }}
+          >
+            <View
               style={{
-                color: colors.foreground,
-                fontFamily: "Poppins_600SemiBold",
+                backgroundColor: colors.surface,
+                borderRadius: 26,
+                paddingHorizontal: 18,
+                paddingTop: 20,
+                paddingBottom: 10,
               }}
             >
-              {heading}
-            </Text>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-              {items.map(([key, label]) => {
-                const active = reasons.includes(key);
-                return (
-                  <TouchableOpacity
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: active }}
-                    disabled={busy}
-                    key={key}
+              <View
+                style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
+              >
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text
+                    accessibilityRole="header"
                     style={{
-                      minHeight: 44,
-                      borderRadius: 24,
-                      paddingHorizontal: 14,
-                      flexDirection: "row",
-                      gap: 6,
-                      alignItems: "center",
-                      backgroundColor: active
-                        ? colors.primary
-                        : colors.surfaceRaised,
+                      fontFamily: "Poppins_700Bold",
+                      fontSize: 21,
+                      color: colors.foreground,
                     }}
-                    onPress={() =>
-                      select((old) =>
-                        active ? old.filter((x) => x !== key) : [...old, key],
-                      )
-                    }
                   >
-                    {active && (
-                      <AppIcon
-                        name="check"
-                        size={16}
-                        color={colors.primaryInk}
-                      />
+                    Delivery cancelled
+                  </Text>
+                  <Text style={{ color: colors.muted, lineHeight: 20 }}>
+                    If this was a mistake, book a new delivery.
+                  </Text>
+                </View>
+                <AppIcon
+                  name="package-variant-closed"
+                  color={colors.primary}
+                  size={42}
+                />
+              </View>
+              <View style={{ paddingVertical: 16 }}>
+                <DeliveryProgress index={0} cancelled />
+              </View>
+              {feedback && (
+                <>
+                  <Text
+                    style={{
+                      fontFamily: "Poppins_600SemiBold",
+                      color: colors.foreground,
+                      marginBottom: 6,
+                    }}
+                  >
+                    What happened? (optional)
+                  </Text>
+                  {reasonsList.map(([key, label], index) => {
+                    const checked = reasons.includes(key);
+                    return (
+                      <TouchableOpacity
+                        key={key}
+                        accessibilityRole="checkbox"
+                        accessibilityLabel={label}
+                        accessibilityState={{ checked }}
+                        disabled={busy}
+                        onPress={() =>
+                          select((old) =>
+                            old.includes(key)
+                              ? old.filter((k) => k !== key)
+                              : [...old, key],
+                          )
+                        }
+                        style={{
+                          flexDirection: "row",
+                          gap: 16,
+                          alignItems: "center",
+                          minHeight: 52,
+                          paddingVertical: 10,
+                          borderTopWidth: index ? 0.5 : 0,
+                          borderTopColor: colors.border,
+                        }}
+                      >
+                        <Text
+                          style={{
+                            flex: 1,
+                            fontFamily: "Poppins_500Medium",
+                            fontSize: 15,
+                            lineHeight: 21,
+                            color: colors.foreground,
+                          }}
+                        >
+                          {label}
+                        </Text>
+                        <View
+                          style={{
+                            width: 29,
+                            height: 29,
+                            alignItems: "center",
+                            justifyContent: "center",
+                            borderRadius: 9,
+                            backgroundColor: checked
+                              ? colors.primary
+                              : colors.surfaceRaised,
+                          }}
+                        >
+                          {checked && (
+                            <AppIcon
+                              name="check"
+                              color={colors.brandNavy}
+                              size={20}
+                            />
+                          )}
+                        </View>
+                      </TouchableOpacity>
+                    );
+                  })}
+                  <TextInput
+                    editable={!busy}
+                    multiline
+                    maxLength={500}
+                    placeholder="Add a comment (optional)"
+                    accessibilityLabel="Optional comment"
+                    placeholderTextColor={colors.muted}
+                    value={comment}
+                    onChangeText={setComment}
+                    style={{
+                      marginVertical: 8,
+                      padding: 14,
+                      minHeight: 48,
+                      borderRadius: 20,
+                      color: colors.foreground,
+                      backgroundColor: colors.surfaceRaised,
+                    }}
+                  />
+                </>
+              )}
+            </View>
+            <View
+              style={{
+                backgroundColor: colors.surface,
+                borderRadius: 24,
+                padding: 18,
+                gap: 16,
+              }}
+            >
+              <View
+                style={{ flexDirection: "row", gap: 12, alignItems: "center" }}
+              >
+                <AppIcon name="credit-card-outline" color={colors.foreground} />
+                <Text
+                  style={{
+                    flex: 1,
+                    color: colors.foreground,
+                    fontFamily: "Poppins_500Medium",
+                  }}
+                >
+                  {cancelled.cancellationFeeMinor === 0
+                    ? "Cancellation fee"
+                    : "Payment"}
+                </Text>
+                <Text style={{ color: colors.muted }}>
+                  {cancelled.cancellationFeeMinor === 0
+                    ? "No charge"
+                    : "See Bills for charges"}
+                </Text>
+              </View>
+              <Text
+                selectable
+                style={{
+                  color: colors.foreground,
+                  fontFamily: "Poppins_600SemiBold",
+                }}
+              >
+                Delivery details - {cancelled.code}
+              </Text>
+              {details && <DeliverySummary details={details} />}
+              {[cancelled.origin, cancelled.destination].map((stop, i) => {
+                const contact = i ? details?.recipient : details?.sender;
+                const person = [contact?.name, contact?.phone]
+                  .filter(Boolean)
+                  .join("  ");
+                return (
+                  <View
+                    key={i}
+                    style={{
+                      gap: 6,
+                      paddingTop: 12,
+                      borderTopWidth: 1,
+                      borderTopColor: colors.border,
+                    }}
+                  >
+                    <Text style={{ color: colors.muted }}>
+                      {i ? "Recipient" : "Sender"}
+                    </Text>
+                    {!!person && (
+                      <Text selectable style={{ color: colors.foreground }}>
+                        {person}
+                      </Text>
                     )}
                     <Text
+                      selectable
                       style={{
-                        color: active ? colors.primaryInk : colors.foreground,
+                        fontFamily: "Poppins_500Medium",
+                        color: colors.foreground,
                       }}
                     >
-                      {label}
+                      {orderStopLabel({
+                        area: stop.area || stop.city,
+                        detail: stop.detail || stop.label || "",
+                      })}
                     </Text>
-                  </TouchableOpacity>
+                  </View>
                 );
               })}
             </View>
+          </ScrollView>
+          <View
+            style={{
+              backgroundColor: colors.surface,
+              padding: 14,
+              paddingBottom: Math.max(insets.bottom, 14),
+              gap: 8,
+            }}
+          >
+            {!!error && (
+              <>
+                <Text accessibilityRole="alert" style={{ color: colors.error }}>
+                  {error}
+                </Text>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  onPress={close}
+                  style={{ padding: 12 }}
+                >
+                  <Text
+                    style={{ textAlign: "center", color: colors.foreground }}
+                  >
+                    Close without feedback
+                  </Text>
+                </TouchableOpacity>
+              </>
+            )}
+            <PrimaryButton
+              disabled={busy}
+              label={busy ? "Sending..." : "Done"}
+              onPress={() => void finish()}
+            />
           </View>
-        ))}
-        <TextInput
-          editable={!busy}
-          multiline
-          maxLength={500}
-          placeholder="Add a comment (optional)"
-          accessibilityLabel="Optional comment"
-          placeholderTextColor={colors.muted}
-          value={comment}
-          onChangeText={setComment}
-          style={{
-            marginTop: 16,
-            padding: 15,
-            minHeight: 88,
-            borderRadius: 22,
-            textAlignVertical: "top",
-            color: colors.foreground,
-            backgroundColor: colors.surfaceRaised,
-          }}
-        />
-        {!!error && (
-          <Text accessibilityRole="alert" style={{ color: colors.error }}>
-            {error}
-          </Text>
-        )}
-      </DeliverySheet>
+        </KeyboardAvoidingView>
+      </Modal>
     );
+  }
   if (!eligible && !error) return null;
   return (
     <View style={{ alignItems: "center", paddingVertical: 10, gap: 6 }}>
@@ -256,18 +407,80 @@ export function DeliveryCancellation({
           <Text style={{ color: colors.foreground }}>Cancel delivery</Text>
         </TouchableOpacity>
       )}
-      <CustomerConfirmationDialog
+      <Modal
         visible={!!eligible && !!confirm && confirm === shipment?.id}
-        title="Cancel delivery?"
-        dismissLabel="Keep delivery"
-        detail="This will stop your delivery request. You can't undo this action."
-        approveLabel={busy ? "Cancelling..." : "Cancel delivery"}
-        tone="danger"
-        onDismiss={() => {
+        transparent
+        statusBarTranslucent
+        animationType="fade"
+        onRequestClose={() => {
           if (!busy) setConfirm(undefined);
         }}
-        onApprove={() => void cancel()}
-      />
+      >
+        <View style={{ flex: 1, backgroundColor: "rgba(1,18,31,0.42)" }}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss cancellation"
+            disabled={busy}
+            style={{ flex: 1 }}
+            onPress={() => setConfirm(undefined)}
+          />
+          <View
+            accessibilityViewIsModal
+            style={{
+              borderTopLeftRadius: 26,
+              borderTopRightRadius: 26,
+              backgroundColor: colors.surface,
+              padding: 18,
+              paddingTop: 24,
+              paddingBottom: Math.max(18, insets.bottom),
+              gap: 8,
+            }}
+          >
+            <Text
+              style={{
+                fontFamily: "Poppins_700Bold",
+                fontSize: 21,
+                color: colors.foreground,
+              }}
+            >
+              Cancel delivery?
+            </Text>
+            <Text style={{ fontSize: 15, lineHeight: 22, color: colors.muted }}>
+              If you cancel now, you will need to book again and wait for a
+              courier.
+            </Text>
+            <View style={{ flexDirection: "row", gap: 10, marginTop: 18 }}>
+              {["Cancel order", "Keep waiting"].map((item, i) => (
+                <TouchableOpacity
+                  key={item}
+                  disabled={busy}
+                  accessibilityRole="button"
+                  onPress={() => (i ? setConfirm(undefined) : void cancel())}
+                  style={{
+                    flex: 1,
+                    borderRadius: 30,
+                    backgroundColor: i ? colors.primary : colors.surfaceRaised,
+                    minHeight: 54,
+                    padding: 10,
+                    justifyContent: "center",
+                    alignItems: "center",
+                  }}
+                >
+                  <Text
+                    style={{
+                      textAlign: "center",
+                      fontFamily: "Poppins_600SemiBold",
+                      color: i ? colors.brandNavy : colors.foreground,
+                    }}
+                  >
+                    {!i && busy ? "Cancelling..." : item}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
