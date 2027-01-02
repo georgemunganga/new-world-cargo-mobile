@@ -69,7 +69,7 @@ function Option({
         borderRadius: 20,
         padding: 12,
         borderWidth: 1.5,
-        borderColor: chosen ? c.primary : c.surfaceRaised,
+        borderColor: chosen ? c.primary : c.border,
         backgroundColor: c.surfaceRaised,
       }}
     >
@@ -707,6 +707,8 @@ export function RouteStops({
       style={{
         borderRadius: 22,
         paddingHorizontal: 14,
+        borderWidth: 1,
+        borderColor: c.border,
         backgroundColor: c.surfaceRaised,
       }}
     >
