@@ -18,6 +18,7 @@ type LaravelInvoiceResponse = {
   id?: string | number;
   invoiceNumber?: string;
   reference?: string;
+  shipmentId?: string | null;
   shipmentCode?: string;
   shipment_code?: string;
   shipment_reference?: string;
@@ -84,6 +85,7 @@ function mapInvoice(raw: LaravelInvoiceResponse): CustomerInvoice {
   return {
     id: String(raw.id ?? raw.reference ?? ""),
     reference: String(raw.reference ?? raw.invoiceNumber ?? raw.id ?? "Invoice"),
+    ...(raw.shipmentId ? {shipmentId: String(raw.shipmentId)} : {}),
     shipmentCode: raw.shipmentCode ?? raw.shipment_code ?? raw.shipment_reference,
     description: raw.description ?? "Cargo invoice",
     shipmentLabel: raw.shipmentLabel ?? raw.shipment_label ?? raw.shipmentCode ?? raw.shipment_code ?? "Cargo shipment",

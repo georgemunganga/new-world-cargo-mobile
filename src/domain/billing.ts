@@ -48,6 +48,7 @@ export type InvoiceResolution = {
 export type CustomerInvoice = {
   id: string;
   reference: string;
+  shipmentId?: string;
   shipmentCode?: string;
   description: string;
   shipmentLabel: string;

@@ -1,5 +1,8 @@
 import { it, expect } from "vitest";
-import { shipmentPaymentAction as action } from "../src/domain/shipment-payment";
+import {
+  linkedBill,
+  shipmentPaymentAction as action,
+} from "../src/domain/shipment-payment";
 const amount = { currency: "ZMW", amountMinor: 12600 };
 const zero = { ...amount, amountMinor: 0 };
 const balance = {
@@ -52,4 +55,22 @@ it("keeps partial and foreign currency bills out of full mobile collection", () 
       remaining: usd,
     }),
   ).toBe("branch");
+});
+
+it("links only a unique customer bill and never authorizes collection from the list", () => {
+  const bill = {
+    shipmentId: "31",
+    id: "23",
+    status: "paid" as const,
+    amount: { currencyCode: "ZMW" as const, formatted: "ZMW 39.64", amount: 39.64 },
+  };
+  expect(linkedBill("31", [bill])?.action).toBe("receipt");
+  expect(linkedBill("31", [{ ...bill, status: "unpaid" }])?.action).toBe(
+    "bill",
+  );
+  expect(linkedBill("31", [bill, { ...bill, id: "24" }])).toBeUndefined();
+  expect(linkedBill("23", [bill])).toBeUndefined();
+  expect(
+    linkedBill("31", [{ ...bill, shipmentId: undefined }]),
+  ).toBeUndefined();
 });

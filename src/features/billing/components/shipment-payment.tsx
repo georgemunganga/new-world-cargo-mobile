@@ -2,7 +2,10 @@ import { useState } from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
 import { useIsFocused } from "@react-navigation/native";
-import { shipmentPaymentAction } from "@/src/domain/shipment-payment";
+import {
+  linkedBill,
+  shipmentPaymentAction,
+} from "@/src/domain/shipment-payment";
 import { displayInvoiceFromCustomerInvoice } from "@/src/domain/billing";
 import { repositories } from "@/src/infrastructure/repositories";
 import { useCustomerQuery } from "@/src/features/data/use-customer-query";
@@ -36,14 +39,20 @@ function Payment({ id, compact }: { id: string; compact: boolean }) {
     staleTime: 15000,
     retry: 1,
     queryFn: async () => {
-      const balance = await billing.shipmentBalance!(id);
-      const action = shipmentPaymentAction(balance);
-      if (action !== "review") return { balance, action };
-      const invoiceId = balance.invoiceId!;
-      if (await hasInvoiceAttempt(invoiceId))
-        return { balance, action: "check" as const };
-      const review = await billing.reviewInvoice!(invoiceId);
-      return { balance, action: shipmentPaymentAction(balance, review) };
+      try {
+        const balance = await billing.shipmentBalance!(id);
+        const action = shipmentPaymentAction(balance);
+        if (action !== "review") return { balance, action };
+        const invoiceId = balance.invoiceId!;
+        if (await hasInvoiceAttempt(invoiceId))
+          return { balance, action: "check" as const };
+        const review = await billing.reviewInvoice!(invoiceId);
+        return { balance, action: shipmentPaymentAction(balance, review) };
+      } catch (cause) {
+        const match = linkedBill(id, await billing.listInvoices());
+        if (!match) throw cause;
+        return match;
+      }
     },
   });
   const data = query.data;
@@ -64,10 +73,28 @@ function Payment({ id, compact }: { id: string; compact: boolean }) {
       </View>
     );
   const { balance, action } = data;
+  if (action === "bill")
+    return compact ? null : (
+      <SecondaryButton
+        label="View bill"
+        onPress={() =>
+          router.push({
+            pathname: "/bills/[invoiceId]",
+            params: { invoiceId: balance.invoiceId! },
+          })
+        }
+      />
+    );
   const amount =
-    balance.remaining.currency +
+    ("remaining" in balance
+      ? balance.remaining.currency
+      : balance.total.currency) +
     " " +
-    (balance.remaining.amountMinor / 100).toFixed(2);
+    (
+      ("remaining" in balance
+        ? balance.remaining.amountMinor
+        : balance.total.amountMinor) / 100
+    ).toFixed(2);
   const pay = action === "pay",
     check = action === "check",
     prepare = action === "prepare";
@@ -91,6 +118,7 @@ function Payment({ id, compact }: { id: string; compact: boolean }) {
       if (
         !invoice ||
         invoice.id !== invoiceId ||
+        invoice.shipmentId !== id ||
         invoice.amount.currencyCode !== balance.total.currency ||
         Math.round(invoice.amount.amount * 100) !== balance.total.amountMinor ||
         (action === "receipt"

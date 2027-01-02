@@ -399,7 +399,7 @@ export function LocalWaitingMap({
             </View>
           )}
           <ShipmentPayment id={id} compact={!full}/>
-          {full && details && <DeliverySummary details={details} />}
+          {full && details && <DeliverySummary details={/^[1-9]\d*$/.test(id) ? {...details, quoteMinor: undefined} : details} />}
           <View
             style={{
               borderTopWidth: stage?.searching ? 0 : 1,
