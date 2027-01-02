@@ -42,11 +42,27 @@ export function orderStopLabel({
 export function customStopLabel(point?: Address) {
   if (!point) return "";
   const label = localStopLabel(point, true);
-  const parts = label.split(",").map(part => part.trim().toLowerCase());
-  return [label, ...[point.area, point.city].filter(value => {
-    const key = value?.trim().toLowerCase();
-    if (!key || parts.includes(key)) return false;
-    parts.push(key);
-    return true;
-  })].filter(Boolean).join(", ");
+  // Geocoded detail already includes the formatted address. Its area may be a
+  // neighbourhood that belongs before the city, not after the country.
+  if (
+    point.label &&
+    point.latitude != null &&
+    point.longitude != null &&
+    !point.branchId
+  )
+    return label;
+  const parts = label
+    .split(/[,\u00b7]/)
+    .map((part) => part.trim().toLowerCase());
+  return [
+    label,
+    ...[point.area, point.city].filter((value) => {
+      const key = value?.trim().toLowerCase();
+      if (!key || parts.includes(key)) return false;
+      parts.push(key);
+      return true;
+    }),
+  ]
+    .filter(Boolean)
+    .join(", ");
 }

@@ -63,15 +63,20 @@ export function CustomEditor({
   return (
     <DeliverySheet
       title={titles[field]}
-      height={field === "contact" ? 380 : 590}
+      height={field === "contact" ? 380 : field === "request" ? 560 : 590}
+      allowTallCompact={field === "request"}
       onClose={close}
       footer={
         <>
-          {attempted && !!error && (
-            <Text accessibilityRole="alert" style={{ color: c.error }}>
-              {error}
-            </Text>
-          )}
+          {(attempted ||
+            (field === "contact" &&
+              !!contact.phone &&
+              contact.phone === customDraft.contact?.phone)) &&
+            !!error && (
+              <Text accessibilityRole="alert" style={{ color: c.error }}>
+                {error}
+              </Text>
+            )}
           <PrimaryButton label="Done" onPress={save} />
         </>
       }
@@ -166,7 +171,14 @@ export function ManualStop({
           disabled={!completeBookingAddress(point)}
           onPress={() => {
             Keyboard.dismiss();
-            choose(point);
+            choose(
+              initial &&
+                initial.city === point.city &&
+                initial.area === point.area &&
+                initial.detail === point.detail
+                ? initial
+                : point,
+            );
           }}
         />
       }

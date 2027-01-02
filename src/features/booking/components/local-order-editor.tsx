@@ -117,6 +117,7 @@ export function DeliverySheet({
   title,
   backdrop,
   expanded,
+  allowTallCompact,
   height,
   children,
   footer,
@@ -125,6 +126,7 @@ export function DeliverySheet({
   title: string;
   backdrop?: (inset: number) => React.ReactNode;
   expanded?: boolean;
+  allowTallCompact?: boolean;
   height: number;
   children: React.ReactNode;
   footer: React.ReactNode;
@@ -137,7 +139,7 @@ export function DeliverySheet({
     onClose();
   };
   const { mapInset, sheetStyle, panHandlers, snap, setSnap, keyboardOpen } =
-    useLocalRouteSheet(true, close, "compact", height);
+    useLocalRouteSheet(true, close, "compact", height, allowTallCompact);
   useEffect(() => {
     if (expanded !== undefined) setSnap(expanded ? "full" : "compact");
   }, [expanded, setSnap]);

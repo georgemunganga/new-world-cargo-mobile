@@ -44,6 +44,8 @@ export default function CustomRouteScreen() {
       });
   }, [customer, d.contact, update]);
   const issues = bookingIssues("custom", d);
+  const checkContact =
+    !!d.contact?.phone && issues.some((i) => i.section === "contacts");
   const request = customRequestEditChoices.find((o) => o.id === d.requestType);
   const routeReady = !issues.some((i) => i.section === "route");
   const missing = !completeBookingAddress(d.pickup)
@@ -69,7 +71,9 @@ export default function CustomRouteScreen() {
           : next === "cargo"
             ? "Add cargo"
             : next === "contact"
-              ? "Add contact details"
+              ? checkContact
+                ? "Check contact details"
+                : "Add contact details"
               : edit
                 ? "Back to review"
                 : "Review request";
@@ -171,8 +175,11 @@ export default function CustomRouteScreen() {
             "contact",
             "account-outline",
             "Contact",
-            [d.contact?.name, d.contact?.phone].filter(Boolean).join("  /  ") ||
-              "Name and phone number",
+            checkContact
+              ? "Check the name and phone country code"
+              : [d.contact?.name, d.contact?.phone]
+                  .filter(Boolean)
+                  .join("  /  ") || "Name and phone number",
           )}
         </View>
       </BookingMapDrawerFrame>
