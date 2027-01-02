@@ -20,12 +20,13 @@ function pending() {
 it("ignores brief drops and clears the offline message on recovery", () => {
   const status = createConnectionStatus();
   status.setOnline(false);
-  vi.advanceTimersByTime(1200);
+  vi.advanceTimersByTime(5999);
   status.setOnline(true);
   vi.advanceTimersByTime(2000);
   expect(status.snapshot()).toBeNull();
   status.setOnline(false);
-  vi.advanceTimersByTime(1500);
+  vi.advanceTimersByTime(6000);
+  status.setOnline(false);
   expect(status.snapshot()).toBe("offline");
   status.setOnline(true);
   expect(status.snapshot()).toBeNull();
@@ -37,7 +38,7 @@ it("waits for the last slow request and ignores fast responses", async () => {
     second = pending();
   const a = status.monitor(first.request),
     b = status.monitor(second.request);
-  vi.advanceTimersByTime(7999);
+  vi.advanceTimersByTime(11999);
   expect(status.snapshot()).toBeNull();
   vi.advanceTimersByTime(1);
   await status.monitor(Promise.resolve(42));
@@ -53,9 +54,10 @@ it("prioritizes offline and respects dismissal during a continuous outage", asyn
   const status = createConnectionStatus();
   const job = pending();
   const task = status.monitor(job.request);
-  vi.advanceTimersByTime(8000);
+  vi.advanceTimersByTime(12000);
   status.setOnline(false);
-  vi.advanceTimersByTime(1500);
+  vi.advanceTimersByTime(6000);
+  status.setOnline(false);
   job.finish();
   await task;
   expect(status.snapshot()).toBe("offline");
@@ -70,7 +72,7 @@ it("keeps the modal open until dismissal or completion and suppresses repeated s
   for (let i = 0; i < 2; i++) {
     const job = pending();
     const task = status.monitor(job.request);
-    vi.advanceTimersByTime(8000);
+    vi.advanceTimersByTime(12000);
     expect(status.snapshot()).toBe(i === 0 ? "slow" : null);
     vi.advanceTimersByTime(9000);
     expect(status.snapshot()).toBe(i === 0 ? "slow" : null);
@@ -92,7 +94,7 @@ it("preserves errors and clears the timer after cancellation", async () => {
 it("asks for a fresh network reading after failed requests without flooding the phone", async () => {
   const status = createConnectionStatus();
   const check = vi.fn();
-  const stop = status.onFailure(check);
+  const stop = status.onRecheck(check);
   for (const name of ["AbortError", "TypeError", "TypeError"]) {
     await status.monitor(Promise.reject({ name })).catch(() => {});
     if (name === "AbortError") expect(check).not.toHaveBeenCalled();
@@ -116,8 +118,84 @@ it("keeps one offline dialog until recovery and re-arms after reconnect", () => 
   status.setOnline(true);
   expect(status.snapshot()).toBeNull();
   status.setOnline(false);
-  vi.advanceTimersByTime(1500);
+  vi.advanceTimersByTime(6000);
+  status.setOnline(false);
   expect(status.snapshot()).toBe("offline");
   expect(events).toHaveBeenCalledTimes(3);
   unsubscribe();
+});
+
+it("waits for a fresh negative reading before pausing queries or showing offline", () => {
+  const status = createConnectionStatus();
+  const check = vi.fn();
+  status.onRecheck(check);
+  status.setOnline(false);
+  vi.advanceTimersByTime(3000);
+  status.setOnline(false);
+  vi.advanceTimersByTime(2999);
+  expect(check).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(1);
+  expect(check).toHaveBeenCalledTimes(1);
+  expect(status.snapshot()).toBeNull();
+  expect(status.isOnline()).toBe(true);
+  status.setOnline(false);
+  expect(status.snapshot()).toBe("offline");
+  expect(status.isOnline()).toBe(false);
+  status.dismiss();
+  expect(status.isOnline()).toBe(false);
+  status.setOnline(true);
+  expect(status.isOnline()).toBe(true);
+  status.setOnline(false);
+  vi.advanceTimersByTime(6000);
+  status.setOnline(false);
+  expect(status.isOnline()).toBe(false);
+  expect(status.snapshot()).toBeNull();
+});
+
+it("ignores unknown reachability, background drops and short interruptions", async () => {
+  const status = createConnectionStatus();
+  const refresh = vi.fn();
+  status.onRecheck(refresh);
+  status.setOnline(false);
+  status.setOnline(null);
+  vi.advanceTimersByTime(7000);
+  status.setOnline(false);
+  await status.monitor(Promise.resolve("ok"));
+  vi.advanceTimersByTime(7000);
+  const job = pending();
+  const task = status.monitor(job.request);
+  status.setOnline(false);
+  status.setActive(false);
+  vi.advanceTimersByTime(7000);
+  status.setActive(true);
+  vi.advanceTimersByTime(7000);
+  expect(refresh).not.toHaveBeenCalled();
+  expect(status.snapshot()).toBeNull();
+  job.finish();
+  await task;
+});
+
+it("does not warn about one slow request while other requests are succeeding", async () => {
+  const status = createConnectionStatus();
+  const job = pending();
+  const task = status.monitor(job.request);
+  vi.advanceTimersByTime(10000);
+  await status.monitor(Promise.resolve("ok"));
+  vi.advanceTimersByTime(2000);
+  expect(status.snapshot()).toBeNull();
+  job.finish();
+  await task;
+});
+
+it("gives uploads more time than standard requests", async () => {
+  const status = createConnectionStatus();
+  const job = pending();
+  const task = status.monitor(job.request, "upload");
+  vi.advanceTimersByTime(29999);
+  expect(status.snapshot()).toBeNull();
+  vi.advanceTimersByTime(1);
+  expect(status.snapshot()).toBe("slow");
+  job.finish();
+  await task;
+  expect(status.snapshot()).toBeNull();
 });

@@ -7,19 +7,26 @@ import { connectionStatus } from "@/src/infrastructure/api/connection-status";
 
 export function ConnectionProvider({ children }: PropsWithChildren) {
   useEffect(() => {
+    const refresh = () => {
+      void NetInfo.refresh().catch(() => {
+        // A failed status check is inconclusive. Allow the next reading to start a fresh check.
+        connectionStatus.setOnline(null);
+      });
+    };
+    connectionStatus.setActive(AppState.currentState !== "background");
+    const stopChecking = connectionStatus.onRecheck(refresh);
     const unsubscribe = NetInfo.addEventListener((state) => {
       const online =
-        state.isConnected !== false && state.isInternetReachable !== false;
-      onlineManager.setOnline(online);
+        state.isConnected === false ? false : state.isInternetReachable;
       connectionStatus.setOnline(online);
-    });
-    const stopChecking = connectionStatus.onFailure(() => {
-      void NetInfo.refresh().catch(() => {});
+      onlineManager.setOnline(connectionStatus.isOnline());
     });
     const app = AppState.addEventListener("change", (state) => {
-      if (state === "active") void NetInfo.refresh().catch(() => {});
+      connectionStatus.setActive(state === "active");
+      if (state === "active") refresh();
     });
     return () => {
+      connectionStatus.setActive(false);
       stopChecking();
       app.remove();
       unsubscribe();

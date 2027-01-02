@@ -62,7 +62,7 @@ function ConnectionDialog({ status, dismiss }: Connection) {
     : "Still waiting for a response";
   const message = offline
     ? "Check your Wi-Fi or mobile data."
-    : "This is taking longer than usual. Please check your connection.";
+    : "This is taking longer than usual. You can close this message while we wait.";
   return (
     <Modal
       transparent

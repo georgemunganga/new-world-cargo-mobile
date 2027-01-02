@@ -4,7 +4,11 @@ export function createConnectionStatus() {
   let notice: Notice = null;
   const checks = new Set<() => void>();
   let nextCheck = 0;
-  let offline = false;
+  let network: "online" | "checking" | "confirming" | "offline" = "online";
+  let active = true;
+  let lastResponse = -Infinity;
+  let offlineMutedUntil = 0;
+  let generation = 0;
   let pendingSlow = 0;
   let mutedUntil = 0;
   let debounce: ReturnType<typeof setTimeout> | undefined;
@@ -17,30 +21,69 @@ export function createConnectionStatus() {
   }
 
   function dismiss() {
+    if (notice === "offline") offlineMutedUntil = Date.now() + 60000;
     publish(null);
   }
 
-  function setOnline(online: boolean) {
-    if (offline === !online) return;
-    offline = !online;
-    clearTimeout(debounce);
-    dismiss();
-    if (offline) debounce = setTimeout(() => publish("offline"), 1500);
+  function setOnline(online: boolean | null) {
+    if (!active) return;
+    if (online !== false) {
+      // Unknown reachability during a handover is not evidence of an outage.
+      if (network === "online" || (online === null && network === "offline"))
+        return;
+      clearTimeout(debounce);
+      network = "online";
+      publish(null);
+      return;
+    }
+    if (network === "confirming") {
+      network = "offline";
+      if (Date.now() >= offlineMutedUntil) publish("offline");
+    } else if (network === "online") {
+      network = "checking";
+      debounce = setTimeout(() => {
+        // A refresh delivers a second reading via the NetInfo subscription.
+        // Elapsed time alone must never classify a device as offline.
+        network = "confirming";
+        checks.forEach((check) => check());
+      }, 6000);
+    }
   }
 
-  async function monitor<T>(request: Promise<T>): Promise<T> {
+  function setActive(next: boolean) {
+    if (active === next) return;
+    active = next;
+    generation++;
+    clearTimeout(debounce);
+    if (network !== "offline") network = "online";
+  }
+
+  async function monitor<T>(
+    request: Promise<T>,
+    kind: "request" | "upload" = "request",
+  ): Promise<T> {
+    const started = generation;
     let slow = false;
-    const timer = setTimeout(() => {
-      slow = true;
-      pendingSlow++;
-      // Polling and concurrent requests should not keep interrupting the user.
-      if (!offline && pendingSlow === 1 && Date.now() >= mutedUntil) {
-        mutedUntil = Date.now() + 60000;
-        publish("slow");
-      }
-    }, 8000);
+    const timer = setTimeout(
+      () => {
+        if (!active || started !== generation || network !== "online") return;
+        // A recent response suggests one slow operation, not a general outage.
+        if (Date.now() - lastResponse < 5000) return;
+        slow = true;
+        pendingSlow++;
+        // Polling and concurrent requests should not keep interrupting the user.
+        if (pendingSlow === 1 && Date.now() >= mutedUntil) {
+          mutedUntil = Date.now() + 120000;
+          publish("slow");
+        }
+      },
+      kind === "upload" ? 30000 : 12000,
+    );
     try {
-      return await request;
+      const response = await request;
+      lastResponse = Date.now();
+      if (network === "checking" || network === "confirming") setOnline(true);
+      return response;
     } catch (error) {
       if (
         (error as Error | null)?.name !== "AbortError" &&
@@ -57,7 +100,9 @@ export function createConnectionStatus() {
   }
 
   return {
-    onFailure(check: () => void) {
+    setActive,
+    isOnline: () => network !== "offline",
+    onRecheck(check: () => void) {
       checks.add(check);
       return () => {
         checks.delete(check);
