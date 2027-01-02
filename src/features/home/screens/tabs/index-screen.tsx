@@ -158,6 +158,7 @@ export default function HomeScreen() {
         >
           <CustomerHomeHeader
             customerName={name || customer?.name}
+            avatarUrl={profile.data?.id === customer?.id ? profile.data?.avatarUrl : customer?.avatarUrl}
             onTracking={() => router.push("/tracking" as Href)}
             onNotifications={() => router.push("/notifications" as Href)}
             onAccount={() => router.push("/account" as Href)}

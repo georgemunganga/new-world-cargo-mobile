@@ -4,12 +4,7 @@ import { customerQueries } from "@/src/features/data/customer-queries";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { useEffect, useState } from "react";
-import {
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "@/src/shared/ui/typography";
 import { router } from "expo-router";
 import { MobileInput } from "@/src/features/forms/mobile-input";
@@ -22,11 +17,11 @@ import {
   SecondaryButton,
 } from "@/src/shared/ui/nwc-ui";
 import { AuthPasswordInput } from "@/src/features/auth/components/auth-shell";
+import { isValidPhoneInput } from "@/src/domain/auth/auth-flow";
 import {
-  isValidEmailInput,
-  isValidPhoneInput,
-} from "@/src/domain/auth/auth-flow";
-import { cameraService } from "@/src/infrastructure/device/camera-service";
+  cameraService,
+  type PickedImage,
+} from "@/src/infrastructure/device/camera-service";
 import { useProfilePhoto } from "@/src/features/account/hooks/use-profile-photo";
 import { useCustomerAuth } from "@/src/features/auth/state/customer-auth";
 import { useAppToast } from "@/src/shared/ui/app-toast";
@@ -43,6 +38,12 @@ export default function AccountSettingsScreen() {
   const [name, setName] = useState(customer?.name ?? "");
   const [phone, setPhone] = useState(customer?.phone ?? "");
   const [email, setEmail] = useState(customer?.email ?? "");
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const [preview, setPreview] = useState<PickedImage | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [pickerError, setPickerError] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+  const uploading = photo.status === "uploading";
   const [saving, setSaving] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
@@ -53,13 +54,7 @@ export default function AccountSettingsScreen() {
     setEmail(customer?.email ?? "");
   }, [customer?.id, customer?.name, customer?.phone, customer?.email]);
   const save = async () => {
-    if (
-      saving ||
-      name.trim().length < 2 ||
-      !isValidPhoneInput(phone) ||
-      !isValidEmailInput(email)
-    )
-      return;
+    if (saving || name.trim().length < 2 || !isValidPhoneInput(phone)) return;
     setSaving(true);
     try {
       await updateProfile({ name, phone, email });
@@ -73,16 +68,36 @@ export default function AccountSettingsScreen() {
       setSaving(false);
     }
   };
-  const choosePhoto = async () => {
-    const result = await cameraService.pickImage();
-    if (result.ok) await photo.upload(result.value);
-    else if (result.reason !== "cancelled") toast.error(result.message);
+  const choosePhoto = async (source: "camera" | "library") => {
+    if (picking || uploading) return;
+    setPicking(true);
+    setPickerError("");
+    photo.resetError();
+    try {
+      const result = await cameraService.profilePhoto(source);
+      if (result.ok) setPreview(result.value);
+      else if (result.reason !== "cancelled") setPickerError(result.message);
+    } finally {
+      setPicking(false);
+    }
+  };
+  const closePhoto = () => {
+    if (uploading || picking) return;
+    setPreview(null);
+    setPhotoOpen(false);
+    setPickerError("");
+    photo.resetError();
   };
   const avatar =
-    photo.document?.url ||
-    (profile && profile.id === customer?.id
+    profile && profile.id === customer?.id
       ? profile.avatarUrl
-      : customer?.avatarUrl);
+      : customer?.avatarUrl;
+  const closePassword = () => {
+    setPasswordOpen(false);
+    setCurrentPassword("");
+    setNewPassword("");
+    setPasswordError("");
+  };
   return (
     <Screen>
       <View style={styles.page}>
@@ -102,7 +117,8 @@ export default function AccountSettingsScreen() {
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel="Change profile photo"
-            onPress={() => void choosePhoto()}
+            disabled={saving}
+            onPress={() => setPhotoOpen(true)}
             style={[styles.avatar, minimumTouchTarget]}
           >
             <ProfileAvatar name={name} uri={avatar} size={100} />
@@ -114,9 +130,6 @@ export default function AccountSettingsScreen() {
               />
             </View>
           </TouchableOpacity>
-          {photo.errorMessage ? (
-            <Text style={styles.error}>{photo.errorMessage}</Text>
-          ) : null}
           <View style={styles.fields}>
             <MobileInput
               label="Full name"
@@ -133,17 +146,13 @@ export default function AccountSettingsScreen() {
                   : undefined
               }
               onChangeText={setPhone}
+              action={false}
               keyboardType="phone-pad"
             />
             <MobileInput
-              label="Email"
+              label="Sign-in email"
               value={email}
-              blurError={
-                !isValidEmailInput(email)
-                  ? "Enter a valid email address."
-                  : undefined
-              }
-              onChangeText={setEmail}
+              editable={false}
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
@@ -153,10 +162,7 @@ export default function AccountSettingsScreen() {
             label="Save Changes"
             loading={saving}
             disabled={
-              saving ||
-              name.trim().length < 2 ||
-              !isValidPhoneInput(phone) ||
-              !isValidEmailInput(email)
+              saving || name.trim().length < 2 || !isValidPhoneInput(phone)
             }
             onPress={save}
           />
@@ -167,32 +173,94 @@ export default function AccountSettingsScreen() {
           />
         </ScrollView>
         <CustomerBottomDrawer
+          visible={photoOpen}
+          title="Profile photo"
+          initialSnap="expanded"
+          onDismiss={closePhoto}
+          footer={
+            preview ? (
+              <PrimaryButton
+                label="Save photo"
+                loading={uploading}
+                disabled={picking || uploading}
+                onPress={async () => {
+                  if (!preview || picking || uploading) return;
+                  const saved = await photo.upload(preview);
+                  if (saved) {
+                    setPreview(null);
+                    setPhotoOpen(false);
+                    toast.success("Profile photo saved.");
+                  }
+                }}
+              />
+            ) : undefined
+          }
+        >
+          <View style={{ alignSelf: "center", paddingVertical: 16 }}>
+            <ProfileAvatar
+              name={name}
+              uri={preview?.uri ?? avatar}
+              size={180}
+            />
+          </View>
+          {!!(pickerError || photo.errorMessage) && (
+            <Text accessibilityRole="alert" style={styles.error}>
+              {pickerError || photo.errorMessage}
+            </Text>
+          )}
+          <SecondaryButton
+            label="Choose from photos"
+            disabled={picking || uploading}
+            onPress={() => choosePhoto("library")}
+          />
+          <SecondaryButton
+            label="Take a photo"
+            icon="camera-outline"
+            disabled={picking || uploading}
+            onPress={() => choosePhoto("camera")}
+          />
+          {preview && (
+            <SecondaryButton
+              label="Discard changes"
+              disabled={picking || uploading}
+              onPress={closePhoto}
+            />
+          )}
+        </CustomerBottomDrawer>
+        <CustomerBottomDrawer
           visible={passwordOpen}
           title="Change password"
           initialSnap="expanded"
-          onDismiss={() => setPasswordOpen(false)}
+          onDismiss={closePassword}
           footer={
             <PrimaryButton
               label="Save password"
               disabled={!currentPassword || newPassword.length < 8}
               onPress={async () => {
                 if (await changePassword(currentPassword, newPassword)) {
-                  setPasswordOpen(false);
-                  setCurrentPassword("");
-                  setNewPassword("");
+                  closePassword();
                   toast.success("Password changed.");
+                } else {
+                  setPasswordError(
+                    "Could not change your password. Check your details and try again.",
+                  );
                 }
               }}
             />
           }
         >
+          {!!passwordError && (
+            <Text accessibilityRole="alert" style={styles.error}>
+              {passwordError}
+            </Text>
+          )}
           <AuthPasswordInput
             label="Current password"
             value={currentPassword}
             onChangeText={setCurrentPassword}
           />
           <AuthPasswordInput
-            label="Create password"
+            label="New password (at least 8 characters)"
             value={newPassword}
             onChangeText={setNewPassword}
           />
@@ -217,7 +285,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     title: {
       fontSize: 17,
       color: nwcColors.foreground,
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: "Poppins_700Bold",
     },
     content: { flexGrow: 1, paddingTop: 24, paddingBottom: 32, gap: 20 },
     avatar: {

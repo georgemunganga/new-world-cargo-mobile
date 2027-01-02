@@ -1,3 +1,4 @@
+import { fromByteArray } from "base64-js";
 import { mobileEnv } from "@/src/infrastructure/config/env";
 import { getSessionCsrfToken, getSessionToken } from "@/src/infrastructure/core/auth";
 import { Platform } from "react-native";
@@ -16,6 +17,7 @@ export type ApiClientOptions = {
 
 export type ApiRequestOptions = RequestInit & {
   auth?: boolean;
+  profileImage?: boolean;
   timeoutMs?: number;
 };
 
@@ -201,6 +203,15 @@ export function createApiClient(options: ApiClientOptions = {}) {
       });
       if (response.status === 204) return undefined as T;
       const contentType = response.headers.get("content-type") ?? "";
+      if (requestOptions.profileImage) {
+        const mime = contentType.split(";")[0].trim().toLowerCase();
+        if (!["image/jpeg","image/png","image/webp"].includes(mime) ||
+            Number(response.headers.get("content-length")) > 5242880)
+          throw new Error("Invalid profile image.");
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        if (!bytes.length || bytes.length > 5242880) throw new Error("Invalid profile image size.");
+        return ("data:" + mime + ";base64," + fromByteArray(bytes)) as T;
+      }
       if (contentType.includes("application/json")) return (await response.json()) as T;
       return (await response.text()) as T;
     } catch (error) {

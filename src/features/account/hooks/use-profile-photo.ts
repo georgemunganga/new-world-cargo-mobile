@@ -17,7 +17,12 @@ export function useProfilePhoto() {
     setErrorMessage("");
     try {
       const uploaded = await repositories.uploads.uploadProfilePhoto(file);
-      await updateProfile({ avatarUrl: uploaded.id });
+      const updated = await updateProfile({ avatarUrl: uploaded.id });
+      if (!updated?.avatarUrl) {
+        setErrorMessage("Could not save your photo. Please try again.");
+        setStatus("error");
+        return null;
+      }
       setDocument(uploaded);
       setStatus("success");
       return uploaded;
@@ -29,9 +34,17 @@ export function useProfilePhoto() {
   };
 
   const clear = async () => {
-    await updateProfile({ avatarUrl: undefined });
+    if (!(await updateProfile({ avatarUrl: undefined }))) return;
     setDocument(null);
   };
 
-  return { profile, document, status, errorMessage, upload, clear };
+  return {
+    profile,
+    document,
+    status,
+    errorMessage,
+    upload,
+    clear,
+    resetError: () => setErrorMessage(""),
+  };
 }

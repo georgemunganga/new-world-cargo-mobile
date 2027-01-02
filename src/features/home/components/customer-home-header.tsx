@@ -1,3 +1,4 @@
+import { ProfileAvatar } from "@/src/features/account/components/profile-avatar";
 import { NwcWordmark } from "@/src/shared/ui/nwc-wordmark";
 import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
@@ -14,11 +15,13 @@ import { AppIcon } from "@/src/shared/ui/app-icon";
 
 export function CustomerHomeHeader({
   customerName,
+  avatarUrl,
   onTracking,
   onNotifications,
   onAccount,
 }: {
   customerName?: string;
+  avatarUrl?: string;
   onTracking: () => void;
   onNotifications: () => void;
   onAccount: () => void;
@@ -63,9 +66,13 @@ export function CustomerHomeHeader({
           activeOpacity={0.74}
           style={[styles.avatar, minimumTouchTarget]}
         >
-          <Text style={styles.avatarText}>
-            {firstName.slice(0, 1).toUpperCase()}
-          </Text>
+          {avatarUrl ? (
+            <ProfileAvatar name={customerName} uri={avatarUrl} size={40} />
+          ) : (
+            <Text style={styles.avatarText}>
+              {firstName.slice(0, 1).toUpperCase()}
+            </Text>
+          )}
         </TouchableOpacity>
       </View>
     </View>
