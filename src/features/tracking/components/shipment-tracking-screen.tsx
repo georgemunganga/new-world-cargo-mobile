@@ -47,8 +47,8 @@ export function ShipmentTrackingScreen({
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.page}
       >
-        <View style={styles.map}>
-          <LiveTrackingMap shipment={shipment} />
+        <View style={route.mapped === "none" ? { height: 64 } : styles.map}>
+          {route.mapped !== "none" && <LiveTrackingMap shipment={shipment} />}
           <View style={styles.controls}>
             <IconButton
               label="Go back"
@@ -70,7 +70,15 @@ export function ShipmentTrackingScreen({
               information.
             </Text>
           ) : null}
-          {route.approximate ? (
+          {route.mapped === "none" ? (
+            <Text style={styles.note}>Route locations are not yet available.</Text>
+          ) : route.mapped !== "both" ? (
+            <Text style={styles.note}>
+              {route.mapped === "origin"
+                ? "Showing the origin area. The destination pin is not yet available."
+                : "Showing the destination area. The origin pin is not yet available."}
+            </Text>
+          ) : route.approximate ? (
             <Text style={styles.note}>
               Pins show the route’s approximate areas. Shipment events show the
               latest recorded movement.

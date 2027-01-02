@@ -18,9 +18,7 @@ export function DeliverySnapshot({
   const styles = createThemedStyles_styles(nwcColors);
 
   const route = trackingRouteOverview(shipment);
-  const mapped = [route.pickup, route.destination].some(
-    (p) => Number.isFinite(p.latitude) && Number.isFinite(p.longitude),
-  );
+  const mapped = route.mapped !== "none";
   return (
     <View style={styles.card}>
       <View pointerEvents="none">

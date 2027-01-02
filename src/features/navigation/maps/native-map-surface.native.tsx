@@ -549,7 +549,7 @@ function ConfiguredNativeMapSurface({
           ) : null}
         </MapView>
       ) : null}
-      {international ? (
+      {international && coordinates.length !== 1 ? (
         <Animated.View
           pointerEvents="none"
           style={[styles.worldOverview, { opacity: overviewOpacity }]}
@@ -579,7 +579,7 @@ function ConfiguredNativeMapSurface({
           <Text style={styles.hintText}>
             {roadRouteUnavailable
               ? "Road preview unavailable. Pickup and delivery pins are shown."
-              : international && !showDetailedMap
+              : international && coordinates.length !== 1 && !showDetailedMap
                 ? "Zoom in for street map"
                 : "Pinch, drag or use controls"}
           </Text>

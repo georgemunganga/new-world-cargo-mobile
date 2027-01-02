@@ -15,8 +15,12 @@ const overviewAnchors: Record<string, [number, number]> = {
   tanzania: [-6.37, 34.89],
   zimbabwe: [-19.02, 29.15],
 };
+function hasPoint(address: Address) {
+  return Number.isFinite(address.latitude) && Number.isFinite(address.longitude)
+    && Math.abs(address.latitude!) <= 90 && Math.abs(address.longitude!) <= 180;
+}
 function overviewAddress(address: Address) {
-  if (Number.isFinite(address.latitude) && Number.isFinite(address.longitude))
+  if (hasPoint(address))
     return address;
   const location = [address.city, address.area, address.detail]
     .filter(Boolean)
@@ -33,7 +37,11 @@ function overviewAddress(address: Address) {
 export function trackingRouteOverview(shipment: Shipment) {
   const pickup = overviewAddress(shipment.pickup);
   const destination = overviewAddress(shipment.destination);
+  const mapped = hasPoint(pickup)
+    ? hasPoint(destination) ? "both" : "origin"
+    : hasPoint(destination) ? "destination" : "none";
   return {
+    mapped,
     pickup,
     destination,
     approximate:

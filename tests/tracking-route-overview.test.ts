@@ -11,6 +11,13 @@ const shipment = {
   },
 } as Shipment;
 describe("tracking route overview", () => {
+  it("distinguishes partial and unavailable routes from complete pairs", () => {
+    const missing = { city: "Unknown", area: "", detail: "", latitude: 91, longitude: 32 };
+    expect(trackingRouteOverview(shipment).mapped).toBe("both");
+    expect(trackingRouteOverview({ ...shipment, destination: missing }).mapped).toBe("origin");
+    expect(trackingRouteOverview({ ...shipment, pickup: missing }).mapped).toBe("destination");
+    expect(trackingRouteOverview({ ...shipment, pickup: missing, destination: missing }).mapped).toBe("none");
+  });
   it("recognises country and city names in legacy branch labels", () => {
     const route = trackingRouteOverview(shipment);
     expect(route.pickup.latitude).toBe(35.86);

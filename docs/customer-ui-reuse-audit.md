@@ -25,6 +25,10 @@ Choose the surface first, then the service, then the actions and data available 
 
 Home now uses the same map policy as booking and tracking. A preliminary pulse is separate from dispatch search. Custom requests survive conversion into UI shipments. The delivered card uses the real document export and removes sample proof details. Empty API histories stay empty, and terminal detail screens omit the ETA.
 
+## Native observations
+
+On the TECNO, a pending City-to-City booking showed the road route, two endpoints, a bold service heading and waiting instructions without a false rider search. An import returned only one mappable area. A single point now uses the labelled map and explains which endpoint is missing. When neither point is known, generic tracking keeps navigation and status visible without a default map. The test account had no matching Custom Request shipment.
+
 ## Remaining release checks
 
 | Priority | Reproduce | Acceptance criteria |
