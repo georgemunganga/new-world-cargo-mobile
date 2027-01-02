@@ -11,7 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { Text } from "@/src/shared/ui/typography";
+import { sectionHeadingFont, Text } from "@/src/shared/ui/typography";
 import { router, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCustomerShipment } from "@/src/features/tracking/hooks/use-customer-shipment";
@@ -265,7 +265,7 @@ export function LocalWaitingMap({
                 <Text
                   accessibilityLiveRegion="polite"
                   style={{
-                    fontFamily: "Poppins_700Bold",
+                    fontFamily: sectionHeadingFont,
                     fontSize: 21,
                     color: colors.foreground,
                   }}
@@ -515,7 +515,7 @@ function SearchStatus({
           <Text
             accessibilityRole="header"
             style={{
-              fontFamily: "Poppins_700Bold",
+              fontFamily: sectionHeadingFont,
               fontSize: 19,
               color: colors.foreground,
             }}

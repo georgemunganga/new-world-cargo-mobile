@@ -13,7 +13,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import { Text } from "@/src/shared/ui/typography";
+import { sectionHeadingFont, Text } from "@/src/shared/ui/typography";
 import { useLocalRouteSheet } from "../hooks/use-local-route-sheet";
 import { useFocusEffect, router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -427,7 +427,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       color: nwcColors.foreground,
       fontSize: 28,
       lineHeight: 36,
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: sectionHeadingFont,
       letterSpacing: -0.8,
     },
     detail: {

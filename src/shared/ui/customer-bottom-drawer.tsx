@@ -19,7 +19,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import { Text } from "@/src/shared/ui/typography";
+import { sectionHeadingFont, Text } from "@/src/shared/ui/typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppIcon } from "@/src/shared/ui/app-icon";
@@ -221,7 +221,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       color: nwcColors.foreground,
       fontSize: 24,
       lineHeight: 30,
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: sectionHeadingFont,
     },
     detail: {
       color: nwcColors.muted,

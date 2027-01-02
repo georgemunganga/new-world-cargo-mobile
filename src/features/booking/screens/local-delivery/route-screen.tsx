@@ -32,7 +32,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { Text } from "@/src/shared/ui/typography";
+import { sectionHeadingFont, Text } from "@/src/shared/ui/typography";
 import {
   useLocalSearchParams,
   router,
@@ -690,7 +690,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       color: nwcColors.foreground,
       fontSize: 25,
       lineHeight: 31,
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: sectionHeadingFont,
       marginTop: 1,
     },
     detail: {

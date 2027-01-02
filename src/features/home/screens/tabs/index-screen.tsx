@@ -25,7 +25,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { Text } from "@/src/shared/ui/typography";
+import { sectionHeadingFont, Text } from "@/src/shared/ui/typography";
 import { router, type Href } from "expo-router";
 import { CustomerHomeHeader } from "@/src/features/home/components/customer-home-header";
 import { DeliverySnapshot } from "@/src/features/home/components/delivery-snapshot";
@@ -543,7 +543,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       color: nwcColors.foreground,
       fontSize: 20,
       lineHeight: 26,
-      fontFamily: "Poppins_800ExtraBold",
+      fontFamily: sectionHeadingFont,
       letterSpacing: -0.25,
     },
     sectionAction: {

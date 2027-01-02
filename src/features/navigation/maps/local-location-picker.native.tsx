@@ -22,7 +22,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { Text } from "@/src/shared/ui/typography";
+import { sectionHeadingFont, Text } from "@/src/shared/ui/typography";
 import MapView, { Polyline, PROVIDER_GOOGLE } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { IconButton, PrimaryButton } from "@/src/shared/ui/nwc-ui";
@@ -741,7 +741,7 @@ const createThemedStyles_styles = (c: NwcPalette) =>
       borderTopRightRadius: 26,
       backgroundColor: c.surface,
     },
-    title: { fontSize: 20, color: c.foreground, fontFamily: "Poppins_700Bold" },
+    title: { fontSize: 20, color: c.foreground, fontFamily: sectionHeadingFont },
     row: {
       minHeight: 59,
       paddingVertical: 5,

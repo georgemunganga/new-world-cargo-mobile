@@ -8,7 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { Text, TextInput } from "@/src/shared/ui/typography";
+import { sectionHeadingFont, Text, TextInput } from "@/src/shared/ui/typography";
 import { useQueryClient } from "@tanstack/react-query";
 import type { CustomerShipment } from "@/src/domain/shipment";
 import { repositories } from "@/src/infrastructure/repositories";
@@ -178,7 +178,7 @@ export function DeliveryCancellation({
                   <Text
                     accessibilityRole="header"
                     style={{
-                      fontFamily: "Poppins_700Bold",
+                      fontFamily: sectionHeadingFont,
                       fontSize: 21,
                       color: colors.foreground,
                     }}
@@ -492,7 +492,7 @@ export function DeliveryCancellation({
           >
             <Text
               style={{
-                fontFamily: "Poppins_700Bold",
+                fontFamily: sectionHeadingFont,
                 fontSize: 21,
                 color: colors.foreground,
               }}

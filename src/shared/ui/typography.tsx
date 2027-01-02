@@ -9,6 +9,8 @@ import {
   type TextStyle,
 } from "react-native";
 
+export const sectionHeadingFont = "Poppins_800ExtraBold";
+
 export function poppinsStyle(style?: StyleProp<TextStyle>) {
   const { fontWeight, fontFamily } = StyleSheet.flatten(style) ?? {};
   if (fontFamily && !fontFamily.startsWith("Poppins_")) return style;

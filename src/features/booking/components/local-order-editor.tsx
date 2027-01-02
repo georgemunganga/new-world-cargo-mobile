@@ -7,7 +7,7 @@ import {
   ScrollView,
   View,
 } from "react-native";
-import { Text } from "@/src/shared/ui/typography";
+import { sectionHeadingFont, Text } from "@/src/shared/ui/typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { bookingIssues } from "@/src/domain/booking/booking-validation";
 import { blankCargoItem } from "@/src/domain/booking/booking-cargo";
@@ -221,7 +221,7 @@ export function DeliverySheet({
             <Text
               accessibilityRole="header"
               style={{
-                fontFamily: "Poppins_600SemiBold",
+                fontFamily: sectionHeadingFont,
                 fontSize: 21,
                 color: colors.foreground,
               }}

@@ -13,7 +13,7 @@ import {
   BackHandler,
   RefreshControl,
 } from "react-native";
-import { Text, TextInput } from "@/src/shared/ui/typography";
+import { sectionHeadingFont, Text, TextInput } from "@/src/shared/ui/typography";
 import { router, useLocalSearchParams, useFocusEffect } from "expo-router";
 import { useNwcColors } from "@/src/shared/ui/use-nwc-colors";
 import { AppIcon, type AppIconName } from "@/src/shared/ui/app-icon";
@@ -280,7 +280,7 @@ export default function SupportScreen() {
     color: c.foreground,
     fontSize: 24,
     lineHeight: 32,
-    fontFamily: "Poppins_700Bold",
+    fontFamily: sectionHeadingFont,
   };
   const small = { color: c.muted, fontSize: 14, lineHeight: 20 };
   const section = {
