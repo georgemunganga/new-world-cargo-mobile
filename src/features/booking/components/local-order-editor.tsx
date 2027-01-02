@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Animated,
   Keyboard,
@@ -115,12 +115,16 @@ export function LocalOrderEditor({
 
 export function DeliverySheet({
   title,
+  backdrop,
+  expanded,
   height,
   children,
   footer,
   onClose,
 }: {
   title: string;
+  backdrop?: (inset: number) => React.ReactNode;
+  expanded?: boolean;
   height: number;
   children: React.ReactNode;
   footer: React.ReactNode;
@@ -132,8 +136,11 @@ export function DeliverySheet({
     Keyboard.dismiss();
     onClose();
   };
-  const { sheetStyle, panHandlers, snap, setSnap, keyboardOpen } =
+  const { mapInset, sheetStyle, panHandlers, snap, setSnap, keyboardOpen } =
     useLocalRouteSheet(true, close, "compact", height);
+  useEffect(() => {
+    if (expanded !== undefined) setSnap(expanded ? "full" : "compact");
+  }, [expanded, setSnap]);
   return (
     <Modal
       visible
@@ -143,12 +150,16 @@ export function DeliverySheet({
       onRequestClose={close}
     >
       <View style={{ flex: 1, backgroundColor: "rgba(0,20,32,0.36)" }}>
-        <Pressable
-          accessibilityLabel="Cancel edit"
-          accessibilityRole="button"
-          style={{ flex: 1 }}
-          onPress={close}
-        />
+        {backdrop ? (
+          backdrop(mapInset)
+        ) : (
+          <Pressable
+            accessibilityLabel="Cancel edit"
+            accessibilityRole="button"
+            style={{ flex: 1 }}
+            onPress={close}
+          />
+        )}
         <Animated.View
           accessibilityViewIsModal
           style={[

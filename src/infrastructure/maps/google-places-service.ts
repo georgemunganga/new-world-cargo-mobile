@@ -54,7 +54,7 @@ export function googlePlacesConfigured() {
 }
 
 export async function autocompleteGooglePlaces(
-  scope: RouteSearchScope,
+  scope: RouteSearchScope | "overseas",
   query: string,
   supportedCountryCodes: string[],
   localCity?: LocalCity,
@@ -66,7 +66,7 @@ export async function autocompleteGooglePlaces(
     input: query.trim(),
     languageCode: "en",
     regionCode: scope === "local" || scope === "intercity" ? "zm" : undefined,
-    includedRegionCodes: (scope === "local" || scope === "intercity"
+    includedRegionCodes: scope === "overseas" ? undefined : (scope === "local" || scope === "intercity"
       ? ["zm"]
       : supportedCountryCodes
     )

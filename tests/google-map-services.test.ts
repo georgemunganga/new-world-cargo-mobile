@@ -155,3 +155,12 @@ it("keeps the named destination and coordinates for a plus-code-only street",asy
  const {resolveGooglePlace}=await import("../src/infrastructure/maps/google-places-service");
  expect(await resolveGooglePlace({id:"place",placeId:"1",label:"Example Lodge",city:"Ndola",area:"Ndola",detail:"Ndola",kind:"address"})).toMatchObject({...location,label:"Example Lodge",detail:"Example Lodge, Ndola, Zambia"});
 });
+
+it("does not limit supplier lookup to NWC countries or Zambia",async()=>{
+ process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY="test-key";
+ const request=vi.fn<typeof fetch>().mockResolvedValue(new Response('{"suggestions":[]}'));
+ vi.stubGlobal("fetch",request);
+ const service=await import("../src/infrastructure/maps/google-places-service");
+ await service.autocompleteGooglePlaces("overseas","Tokyo",["CN"]);
+ expect(JSON.parse(request.mock.calls[0]![1]!.body as string)).toEqual({input:"Tokyo",languageCode:"en"});
+});

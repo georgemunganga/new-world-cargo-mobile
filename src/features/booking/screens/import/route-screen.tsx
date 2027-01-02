@@ -162,17 +162,8 @@ export default function ImportRouteScreen() {
                 : "Select a Zambia home address or receiving branch",
             }}
             onSuggestionSelect={(target, suggestion) => {
-              return target === "from"
-                ? updateImportDraft({
-                    quote: undefined,
-                    originCountry:
-                      suggestion.country ?? importDraft.originCountry,
-                    originCity: suggestion.city,
-                    originBranchId: suggestion.branchId,
-                    originLatitude: suggestion.latitude,
-                    originLongitude: suggestion.longitude,
-                  })
-                : setHome(routeSuggestionToAddress(suggestion));
+              if (target === "to")
+                return setHome(routeSuggestionToAddress(suggestion));
             }}
             accessibilityHint="Choose an origin office and destination"
             onManualEntryPress={(_, current) => {

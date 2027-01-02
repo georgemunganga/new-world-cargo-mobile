@@ -1,3 +1,4 @@
+import { OriginOfficePicker } from "./origin-office-picker";
 import { NwcSwitch } from "@/src/shared/ui/nwc-switch";
 import { vehicleLabels } from "../local-vehicle";
 import { VehicleArt } from "./vehicle-art";
@@ -545,37 +546,53 @@ export function LanePlanner({
           )}
         </View>
       </BookingMapDrawerFrame>
-      {target && (
-        <DeliverySheet
-          title={
-            international
-              ? target === "from"
-                ? "Choose origin office"
-                : "Receive in Zambia"
-              : target === "from"
-                ? "Choose pickup"
-                : "Choose destination"
-          }
-          height={720}
-          onClose={() => setTarget(null)}
-          footer={null}
-        >
-          {international && target === "to" && (
-            <Text style={{ color: c.muted, fontSize: 13, paddingBottom: 10 }}>
-              Choose a branch to collect, or an address for delivery.
-            </Text>
-          )}
-          {!international && target === "to" && (
-            <Text style={{ color: c.muted, paddingBottom: 8 }}>
-              Choose an NWC branch for collection or an address for door
-              delivery.
-            </Text>
-          )}
-          {children(target, (next) => {
-            if (!next) Keyboard.dismiss();
-            setTarget(next);
-          })}
-        </DeliverySheet>
+      {international && target === "from" ? (
+        <OriginOfficePicker
+          current={importDraft.originBranchId}
+          close={() => setTarget(null)}
+          confirm={(office) => {
+            updateImportDraft({
+              quote: undefined,
+              originCountry: office.country,
+              originCity: office.city,
+              originBranchId: office.branchId,
+              originLatitude: office.latitude,
+              originLongitude: office.longitude,
+            });
+            setTarget(destination ? null : "to");
+          }}
+        />
+      ) : (
+        target && (
+          <DeliverySheet
+            title={
+              international
+                ? "Receive in Zambia"
+                : target === "from"
+                  ? "Choose pickup"
+                  : "Choose destination"
+            }
+            height={720}
+            onClose={() => setTarget(null)}
+            footer={null}
+          >
+            {international && target === "to" && (
+              <Text style={{ color: c.muted, fontSize: 13, paddingBottom: 10 }}>
+                Choose a branch to collect, or an address for delivery.
+              </Text>
+            )}
+            {!international && target === "to" && (
+              <Text style={{ color: c.muted, paddingBottom: 8 }}>
+                Choose an NWC branch for collection or an address for door
+                delivery.
+              </Text>
+            )}
+            {children(target, (next) => {
+              if (!next) Keyboard.dismiss();
+              setTarget(next);
+            })}
+          </DeliverySheet>
+        )
       )}
       {field === "vehicle" && importDraft.destinationAddress && (
         <VehicleEditor close={() => setField(null)} />
