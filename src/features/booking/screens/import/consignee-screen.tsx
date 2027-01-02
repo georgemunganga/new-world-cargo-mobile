@@ -1,6 +1,6 @@
 import { validBookingContact, validOptionalSupplier, optionalSupplierEmail } from "@/src/domain/booking/booking-validation";
 import {
-  isValidPhoneInput,
+  canonicalAccountPhone,
   validSupplierPhone,
 } from "@/src/domain/auth/auth-flow";
 import { useCustomerAuth } from "@/src/features/auth/state/customer-auth";
@@ -27,7 +27,7 @@ export default function ImportConsigneeScreen() {
       detail="Use the person or business responsible for collection or delivery."
       continueLabel="Review import"
       continueDisabled={
-        !validBookingContact(consignee) || !validOptionalSupplier(supplier)
+        !validBookingContact(consignee, false) || !validOptionalSupplier(supplier)
       }
       onContinue={() => router.push("/import/review" as never)}
     >
@@ -83,12 +83,12 @@ export function ImportContactsFields({importDraft,updateImportDraft}:Pick<Return
         <FormField
           label="Contact number"
           icon="phone-outline"
-          placeholder="e.g. +260 97 000 0000"
+          placeholder="Phone with country code"
           keyboardType="phone-pad"
           value={consignee.phone}
           blurError={
-            !isValidPhoneInput(consignee.phone)
-              ? "Enter a 10-digit local number or use +260."
+            !canonicalAccountPhone(consignee.phone)
+              ? "Use a Zambian number or include the country code, e.g. +44."
               : undefined
           }
           onContactPicked={(contact) =>

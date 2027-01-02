@@ -149,10 +149,12 @@ export function bookingIssues(service: BookingService, value: unknown, now = Dat
   if (!optionalText(d.cargoDescription,4000) || !optionalText(d.requestDetail,4000))
     add("cargo","description","Shorten the cargo or request details.");
   if (service === "local" || service === "intercity") {
-    if (!validBookingContact(d.sender)) add("contacts","sender","Enter the sender's name and valid Zambian phone number.");
-    if (!validBookingContact(d.receiver)) add("contacts","receiver","Enter the receiver's name and valid Zambian phone number.");
+    const local = service === "local";
+    const number = local ? "a valid Zambian phone number" : "a valid phone number with country code";
+    if (!validBookingContact(d.sender,local)) add("contacts","sender","Enter the sender's name and "+number+".");
+    if (!validBookingContact(d.receiver,local)) add("contacts","receiver","Enter the receiver's name and "+number+".");
   } else if (service === "import") {
-    if (!validBookingContact(d.consignee)) add("contacts","consignee","Enter the receiver's name and valid Zambian phone number.");
+    if (!validBookingContact(d.consignee,false)) add("contacts","consignee","Enter the receiver's name and a valid phone number with country code.");
     if (!validOptionalSupplier(d.supplier)) add("contacts","supplier","Check the optional supplier's phone, email and contact details.");
   } else if (service === "custom") {
     if (!choice(d.requestType,"cargo","business","other")) add("cargo","requestType","Choose a request type.");

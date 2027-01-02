@@ -82,3 +82,22 @@ it("requires a branch for collection and a non-branch address for door delivery"
  expect(bookingIssues("intercity",atBranch)).toEqual([]);
  expect(bookingIssues("intercity",{...atBranch,fulfilment:"door_delivery"}).some(i=>i.section==="route")).toBe(true);
 });
+
+describe("booking contact country codes",()=>{
+ const receiver={name:"Receiver",phone:"0044 7700 900000"};
+ const sender={name:"Sender",phone:"+86 138 0000 0000"};
+ it.each([
+   ["import",{...imported,consignee:receiver,supplier:sender}],
+   ["intercity",{...intercity,receiver,sender}],
+ ] as const)("accepts and preserves international numbers on %s",(service,draft)=>{
+   expect(bookingIssues(service,draft,now)).toEqual([]);
+   expect(portalSubmissionPayload(service,draft).form).toMatchObject({phone:"+447700900000",senderPhone:"+8613800000000"});
+ });
+ it("revalidates both numbers when switching to local",()=>{
+   expect(bookingIssues("local",{...local,sender,receiver},now).map(issue=>issue.field)).toEqual(["sender","receiver"]);
+ });
+ it("rejects malformed international numbers",()=>{
+   const invalid={name:"Bad",phone:"+123"};
+   expect(bookingIssues("import",{...imported,consignee:invalid,supplier:invalid},now).map(issue=>issue.field)).toEqual(["consignee","supplier"]);
+ });
+});
