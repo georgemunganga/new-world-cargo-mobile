@@ -7,13 +7,17 @@ import { savedPlaceToAddress } from "@/src/domain/booking/account-directory-book
 import { useEffect, useRef, useState } from "react";
 import { RouteEntryCard } from "@/src/features/booking/components/route-entry-card";
 import {
+  importOffices,
   loadRouteReferenceData,
   routeSuggestionToAddress,
 } from "@/src/infrastructure/maps/route-autocomplete";
 import { useBookingDraft } from "@/src/features/booking/state/booking-draft";
 import type { Address } from "@/src/domain/cargo";
 import { locationService } from "@/src/infrastructure/device/location-service";
-import { nearestReceivingBranch } from "@/src/domain/navigation/international-route";
+import {
+  nearestReceivingBranch,
+  importDestination,
+} from "@/src/domain/navigation/international-route";
 import { useAppToast } from "@/src/shared/ui/app-toast";
 
 function laneAddress(
@@ -44,14 +48,12 @@ export default function ImportRouteScreen() {
   const [homeMapInitial, setHomeMapInitial] = useState<Address>();
   const setHome = (address: Address) => {
     manuallySelectedDestination.current = true;
-    updateImportDraft({
-      destinationAddress: address,
-      destinationCity: address.city,
-      destinationBranchId: address.branchId,
-      destinationLatitude: address.latitude,
-      destinationLongitude: address.longitude,
-      quote: undefined,
-    });
+    updateImportDraft(
+      importDestination(
+        address,
+        importOffices("to", "").map(routeSuggestionToAddress),
+      ),
+    );
   };
   const current = useRef({ importDraft, updateImportDraft, toast });
   current.current = { importDraft, updateImportDraft, toast };
@@ -115,7 +117,20 @@ export default function ImportRouteScreen() {
       active = false;
     };
   }, []);
-  const ready = bookingRouteReady("import", importDraft);
+  const needsHub =
+    !!importDraft.destinationAddress &&
+    !importDraft.destinationBranchId &&
+    !importDraft.receivingHubBranchId;
+  useEffect(() => {
+    if (!needsHub || !officeMapPoints.length || !importDraft.destinationAddress)
+      return;
+    const patch = importDestination(
+      importDraft.destinationAddress,
+      importOffices("to", "").map(routeSuggestionToAddress),
+    );
+    if (patch.receivingHubBranchId) updateImportDraft(patch);
+  }, [needsHub, officeMapPoints, importDraft.destinationAddress]);
+  const ready = !needsHub && bookingRouteReady("import", importDraft);
   return (
     <>
       <LanePlanner
@@ -173,14 +188,7 @@ export default function ImportRouteScreen() {
                     originLatitude: suggestion.latitude,
                     originLongitude: suggestion.longitude,
                   })
-                : updateImportDraft({
-                    destinationAddress: routeSuggestionToAddress(suggestion),
-                    quote: undefined,
-                    destinationCity: suggestion.city,
-                    destinationBranchId: suggestion.branchId,
-                    destinationLatitude: suggestion.latitude,
-                    destinationLongitude: suggestion.longitude,
-                  });
+                : setHome(routeSuggestionToAddress(suggestion));
             }}
             accessibilityHint="Choose an origin office and destination"
             onManualEntryPress={async () => {

@@ -240,7 +240,7 @@ export function loadRouteReferenceData() {
   if (liveReferenceDataPromise) return liveReferenceDataPromise;
   liveReferenceDataPromise = apiClient
     .get<{ data: PortalReferenceData }>("/api/v1/reference-data", {
-      auth: false,
+      auth: true,
     })
     .then((response) => {
       liveBranchSuggestions = (response.data.offices ?? []).map(

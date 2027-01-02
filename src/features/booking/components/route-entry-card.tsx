@@ -95,6 +95,7 @@ export function RouteEntryCard({
         : to.value
       : "",
   );
+  const [retryDirectory,reloadDirectory]=useState(0);
   const [referenceVersion, setReferenceVersion] = useState(0);
   const [results, setResults] = useState<RouteSuggestion[]>([]);
   const [searching, setSearching] = useState(false);
@@ -107,7 +108,7 @@ export function RouteEntryCard({
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [retryDirectory]);
   useEffect(() => {
     let mounted = true;
     if (!active) {
@@ -270,7 +271,7 @@ export function RouteEntryCard({
                           ref={field}
                           accessibilityLabel={label}
                           autoFocus
-                          selectTextOnFocus
+                          selectTextOnFocus={scope==="local"}
                           placeholder={placeholder}
                           placeholderTextColor={nwcColors.muted}
                           value={query}
@@ -395,12 +396,17 @@ export function RouteEntryCard({
                 accessibilityLiveRegion="polite"
               >
                 {searchError ||
-                  (scope==="import" && active==="from"?"Search by country or office name. Only available NWC offices can be selected.":query.trim().length < 3
+                  (scope==="import" && active==="from"?importOffices("from","").length?"No matching office. Try another city or country.":"No origin offices available.":query.trim().length < 3
                     ? "Type at least 3 characters to search."
                     : routeGuardForSearch(scope, query).reason ||
                       "No matching places. Try the map.")}
               </Text>
             ) : null}
+            {scope==="import" && active==="from" && !searching && !importOffices("from","").length && (
+              <TouchableOpacity accessibilityRole="button" style={{minHeight:48,justifyContent:"center"}} onPress={()=>{setReferenceVersion(0);reloadDirectory(v=>v+1);}}>
+                <Text style={{color:nwcColors.foreground,fontFamily:"Poppins_600SemiBold"}}>Retry loading offices</Text>
+              </TouchableOpacity>
+            )}
           </View>
         )}
         {scope==="local" && (!query.trim() || (!searching && !results.length)) && savedPlaces}

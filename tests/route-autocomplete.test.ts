@@ -54,3 +54,11 @@ it("shows foreign offices even when the first six results are Zambian",async()=>
  expect(routes.importOffices("to","")).toHaveLength(7);
  expect(routes.importOffices("from","Lusaka")).toHaveLength(0);
 });
+
+it("loads the directory with the customer session and retries a failed request",async()=>{
+ const routes=await import("../src/infrastructure/maps/route-autocomplete");
+ get.mockRejectedValueOnce(new Error("offline"));
+ expect(await routes.loadRouteReferenceData()).toEqual([]);
+ expect(await routes.loadRouteReferenceData()).toHaveLength(3);
+ expect(get).toHaveBeenCalledWith("/api/v1/reference-data",{auth:true});
+});

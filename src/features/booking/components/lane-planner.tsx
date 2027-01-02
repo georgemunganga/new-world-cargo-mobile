@@ -1,3 +1,15 @@
+import { vehicleLabels } from "../local-vehicle";
+import { VehicleArt } from "./vehicle-art";
+import {
+  importDestination,
+  receivingBranches,
+} from "@/src/domain/navigation/international-route";
+import {
+  importOffices,
+  routeSuggestionToAddress,
+  loadRouteReferenceData,
+} from "@/src/infrastructure/maps/route-autocomplete";
+import type { LocalDeliveryVehicle } from "@/src/domain/cargo";
 import { useState, type ReactNode } from "react";
 import { Keyboard, Text, TouchableOpacity, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -22,7 +34,7 @@ import { IntercityContactsFields } from "../screens/intercity/contacts-screen";
 import { localStopLabel } from "../local-stop-label";
 
 type Stop = "from" | "to";
-type Field = "cargo" | "contacts";
+type Field = "cargo" | "contacts" | "hub";
 type Props = {
   service: "intercity" | "import";
   pickup?: Address;
@@ -146,6 +158,11 @@ export function LanePlanner({
   const title = international ? "International imports" : "City-to-City";
   const methodRequired = international && !importDraft.method;
   const routeMissing = !pickup ? "from" : !destination ? "to" : null;
+  const home =
+    international &&
+    importDraft.destinationAddress &&
+    !importDraft.destinationBranchId;
+  const missingHub = home && !importDraft.receivingHubBranchId;
   const invalidRoute = !routeReady && !routeMissing && !methodRequired;
   const action =
     routeMissing === "from"
@@ -157,7 +174,9 @@ export function LanePlanner({
         : methodRequired
           ? "Choose air or sea"
           : invalidRoute
-            ? "Check locations"
+            ? missingHub
+              ? "Choose receiving branch"
+              : "Check locations"
             : !cargoReady
               ? "Add cargo"
               : !contactsReady
@@ -167,6 +186,7 @@ export function LanePlanner({
                   : "Review" + (price ? "  \u00b7  " + price : "");
   function proceed() {
     if (routeMissing) return setTarget(routeMissing);
+    if (missingHub) return setField("hub");
     if (invalidRoute) return setTarget("to");
     if (!cargoReady) return setField("cargo");
     if (!contactsReady) return setField("contacts");
@@ -237,6 +257,21 @@ export function LanePlanner({
                 Checking price...
               </Text>
             )}
+            {quoteEnabled &&
+              !pricing.loading &&
+              !pricing.error &&
+              (!contactsReady || !price) && (
+                <Text
+                  accessibilityLiveRegion="polite"
+                  style={{ textAlign: "center", color: c.foreground }}
+                >
+                  {price ||
+                    (draft.quote?.breakdown?.pricingStatus ===
+                    "pending_operations_pricing"
+                      ? "Price pending"
+                      : "Price unavailable")}
+                </Text>
+              )}
             {quoteEnabled && !!pricing.error && (
               <TouchableOpacity
                 accessibilityRole="button"
@@ -362,7 +397,7 @@ export function LanePlanner({
             );
           })}
         </View>
-        {invalidRoute && (
+        {invalidRoute && !missingHub && (
           <Text accessibilityRole="alert" style={{ color: c.error }}>
             {issues.find((i) => i.section === "route")?.message}
           </Text>
@@ -419,6 +454,20 @@ export function LanePlanner({
           )}
         </View>
         <View style={{ paddingHorizontal: 6 }}>
+          {home &&
+            row(
+              "hub",
+              "storefront-outline",
+              importDraft.receivingHubCity
+                ? "Via " + importDraft.receivingHubCity
+                : "Choose receiving branch",
+              importDraft.onwardDelivery === "local"
+                ? "Local delivery \u00b7 " +
+                    vehicleLabels[importDraft.onwardVehicle ?? "scooter"]
+                : missingHub
+                  ? "Required for delivery"
+                  : "City-to-City delivery",
+            )}
           {row(
             "cargo",
             "package-variant-closed",
@@ -458,7 +507,13 @@ export function LanePlanner({
           })}
         </DeliverySheet>
       )}
-      {field && (
+      {field === "hub" && importDraft.destinationAddress && (
+        <ReceivingEditor
+          address={importDraft.destinationAddress}
+          close={() => setField(null)}
+        />
+      )}
+      {field && field !== "hub" && (
         <EditDetails
           field={field}
           draft={draft}
@@ -551,6 +606,134 @@ function EditDetails({
           }}
           updateIntercityDraft={patch}
         />
+      )}
+    </DeliverySheet>
+  );
+}
+
+function ReceivingEditor({
+  address,
+  close,
+}: {
+  address: Address;
+  close: () => void;
+}) {
+  const c = useNwcColors();
+  const { importDraft, updateImportDraft } = useBookingDraft();
+  const offices = () =>
+    receivingBranches(importOffices("to", "").map(routeSuggestionToAddress));
+  const [branches, setBranches] = useState(offices);
+  const [preferred, choose] = useState(importDraft.receivingHubBranchId);
+  const [vehicle, setVehicle] = useState<LocalDeliveryVehicle>(
+    importDraft.onwardVehicle ?? "scooter",
+  );
+  const patch = importDestination(address, branches, preferred);
+  const local = patch.onwardDelivery === "local";
+  const [loading, setLoading] = useState(false);
+  return (
+    <DeliverySheet
+      title="Receiving branch"
+      height={570}
+      onClose={close}
+      footer={
+        <PrimaryButton
+          label="Done"
+          disabled={!patch.receivingHubBranchId}
+          onPress={() => {
+            updateImportDraft({
+              ...patch,
+              onwardVehicle: local ? vehicle : undefined,
+            });
+            close();
+          }}
+        />
+      }
+    >
+      {!branches.length && (
+        <TouchableOpacity
+          disabled={loading}
+          onPress={async () => {
+            setLoading(true);
+            await loadRouteReferenceData();
+            setBranches(offices());
+            setLoading(false);
+          }}
+          style={{ paddingVertical: 16 }}
+        >
+          <Text style={{ color: c.foreground }}>
+            {loading
+              ? "Loading branches..."
+              : "No branches available. Tap to retry."}
+          </Text>
+        </TouchableOpacity>
+      )}
+      {branches.map((o) => {
+        const selected = o.branchId === patch.receivingHubBranchId;
+        return (
+          <TouchableOpacity
+            key={o.branchId}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: selected }}
+            onPress={() => choose(o.branchId)}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 12,
+              paddingVertical: 12,
+              minHeight: 54,
+            }}
+          >
+            <AppIcon name="storefront-outline" color={c.foreground} />
+            <View style={{ flex: 1 }}>
+              <Text
+                style={{
+                  color: c.foreground,
+                  fontFamily: "Poppins_600SemiBold",
+                }}
+              >
+                {o.label || o.city}
+              </Text>
+              <Text style={{ color: c.muted }}>{o.detail || o.city}</Text>
+            </View>
+            {selected && <AppIcon name="check" color={c.foreground} />}
+          </TouchableOpacity>
+        );
+      })}
+      {!!branches.length && (
+        <Text
+          style={{
+            color: c.foreground,
+            fontFamily: "Poppins_600SemiBold",
+            paddingVertical: 10,
+          }}
+        >
+          {local ? "Local delivery vehicle" : "City-to-City delivery"}
+        </Text>
+      )}
+      {local && (
+        <View style={{ flexDirection: "row", gap: 6 }}>
+          {(Object.keys(vehicleLabels) as LocalDeliveryVehicle[]).map((v) => (
+            <TouchableOpacity
+              key={v}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: v === vehicle }}
+              onPress={() => setVehicle(v)}
+              style={{
+                flex: 1,
+                alignItems: "center",
+                paddingVertical: 8,
+                borderRadius: 18,
+                borderWidth: 1.5,
+                borderColor: v === vehicle ? c.primary : c.border,
+              }}
+            >
+              <VehicleArt small vehicle={v} />
+              <Text style={{ color: c.foreground, fontSize: 13 }}>
+                {vehicleLabels[v]}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
       )}
     </DeliverySheet>
   );

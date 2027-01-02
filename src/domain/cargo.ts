@@ -126,6 +126,12 @@ export type LocalDeliveryDraft = {
 };
 
 export type ImportBookingDraft = {
+  receivingHubCity?: string;
+  receivingHubBranchId?: string;
+  receivingHubLatitude?: number;
+  receivingHubLongitude?: number;
+  onwardDelivery?: "collection" | "local" | "intercity";
+  onwardVehicle?: LocalDeliveryVehicle;
   destinationAddress?: Address;
   supplier?: PersonContact & {
     company?: string;

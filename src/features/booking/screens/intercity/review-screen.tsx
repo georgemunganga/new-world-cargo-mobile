@@ -1,3 +1,4 @@
+import {useIsFocused} from "@react-navigation/native";
 import { bookingIssues } from "@/src/domain/booking/booking-validation";
 import { useNwcColors } from "@/src/shared/ui/use-nwc-colors";
 import { useReviewedBookingQuote } from "@/src/features/booking/hooks/use-reviewed-booking-quote";
@@ -25,11 +26,12 @@ export default function IntercityReviewScreen() {
   const submission = useSubmitBooking();
   const issues = bookingIssues("intercity", intercityDraft);
   const detailsComplete = issues.length === 0;
+  const focused=useIsFocused();
   const pricing = useReviewedBookingQuote(
     "intercity",
     intercityDraft,
     updateIntercityDraft,
-    detailsComplete,
+    detailsComplete&&focused,
   );
   const [collectionEditOpen, setCollectionEditOpen] = useState(false);
   const submit = async () => {

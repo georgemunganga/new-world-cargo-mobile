@@ -1,3 +1,6 @@
+import {inLocalArea} from "./local-city";
+import type {Address,ImportBookingDraft} from "../cargo";
+
 type Coordinate = { latitude: number; longitude: number };
 const radians = (degrees: number) => degrees * Math.PI / 180;
 export function nearestReceivingBranch<T extends Coordinate & { branchId?: string; country?: string; countryCode?: string }>(branches: T[], location: Coordinate): T | undefined {
@@ -20,4 +23,25 @@ export function internationalRoutePoints(origin: Coordinate, destination: Coordi
     const [x, y, z] = a.map((value, index) => first * value + second * b[index]);
     return { latitude: Math.atan2(z, Math.hypot(x, y)) * 180 / Math.PI, longitude: Math.atan2(y, x) * 180 / Math.PI };
   });
+}
+
+export function importDestination(address:Address,offices:Address[],preferred?:string):Partial<ImportBookingDraft>{
+ const base = {
+   destinationAddress:address,destinationCity:address.city,destinationBranchId:address.branchId,
+   destinationLatitude:address.latitude,destinationLongitude:address.longitude,quote:undefined,
+   receivingHubCity:undefined,receivingHubBranchId:undefined,receivingHubLatitude:undefined,receivingHubLongitude:undefined,
+   onwardVehicle:undefined,onwardDelivery:undefined,
+ };
+ if(address.branchId)return {...base,onwardDelivery:"collection"};
+ if(address.latitude==null||address.longitude==null)return base;
+ const branches=receivingBranches(offices);
+ const hub=branches.find(o=>o.branchId===preferred)??nearestReceivingBranch(branches,{latitude:address.latitude,longitude:address.longitude});
+ if(!hub)return base;
+ const local=inLocalArea(hub)&&inLocalArea(address);
+ return {...base,receivingHubCity:hub.city,receivingHubBranchId:hub.branchId,receivingHubLatitude:hub.latitude,receivingHubLongitude:hub.longitude,
+   onwardDelivery:local?"local":"intercity",onwardVehicle:local?"scooter":undefined};
+}
+
+export function receivingBranches(offices:Address[]){
+ return offices.filter((o):o is Address & Coordinate=>/^[1-9]\d{0,19}$/.test(o.branchId??"") && !!o.city.trim() && typeof o.latitude==="number" && o.latitude>=-18.1 && o.latitude<=-8.2 && typeof o.longitude==="number" && o.longitude>=21.9 && o.longitude<=33.7).map(o=>({...o,countryCode:"ZM"}));
 }

@@ -1,3 +1,5 @@
+import { vehicleLabels } from "../../local-vehicle";
+import { useIsFocused } from "@react-navigation/native";
 import { bookingIssues } from "@/src/domain/booking/booking-validation";
 import { useNwcColors } from "@/src/shared/ui/use-nwc-colors";
 import { useReviewedBookingQuote } from "@/src/features/booking/hooks/use-reviewed-booking-quote";
@@ -24,12 +26,16 @@ export default function ImportReviewScreen() {
   const { importDraft, updateImportDraft } = useBookingDraft();
   const submission = useSubmitBooking();
   const issues = bookingIssues("import", importDraft);
-  const detailsComplete = issues.length === 0;
+  const home =
+    importDraft.destinationAddress && !importDraft.destinationBranchId;
+  const detailsComplete =
+    issues.length === 0 && (!home || !!importDraft.receivingHubBranchId);
+  const focused = useIsFocused();
   const pricing = useReviewedBookingQuote(
     "import",
     importDraft,
     updateImportDraft,
-    detailsComplete,
+    detailsComplete && focused,
   );
   const [methodEditOpen, setMethodEditOpen] = useState(false);
   const submit = async () => {
@@ -74,18 +80,44 @@ export default function ImportReviewScreen() {
       }
       onContinue={submit}
     >
-      {!detailsComplete ? <Text accessibilityRole="alert" style={{ color: nwcColors.tintB42318 }}>{issues[0]?.message}</Text> : null}
+      {!detailsComplete ? (
+        <Text accessibilityRole="alert" style={{ color: nwcColors.tintB42318 }}>
+          {issues[0]?.message ?? "Choose a receiving branch."}
+        </Text>
+      ) : null}
       <ShipmentTicket
         draft={importDraft}
         onEditRoute={() => router.push("/import/route?edit=route" as never)}
         onEditCargo={() => router.push("/import/route?edit=cargo" as never)}
-        onEditContacts={() => router.push("/import/route?edit=contacts" as never)}
+        onEditContacts={() =>
+          router.push("/import/route?edit=contacts" as never)
+        }
       />
       <SummaryRow
         label="Shipping method"
         value={importDraft.method === "air" ? "Air freight" : "Sea freight"}
         onEdit={() => setMethodEditOpen(true)}
       />
+      {home && (
+        <SummaryRow
+          label="Receiving branch"
+          value={
+            [
+              importDraft.receivingHubCity,
+              importDraft.onwardDelivery === "local"
+                ? "Local delivery"
+                : importDraft.onwardDelivery === "intercity"
+                  ? "City-to-City"
+                  : undefined,
+              importDraft.onwardVehicle &&
+                vehicleLabels[importDraft.onwardVehicle],
+            ]
+              .filter(Boolean)
+              .join(" \u00b7 ") || "Choose branch"
+          }
+          onEdit={() => router.push("/import/route?edit=route" as never)}
+        />
+      )}
       {importDraft.supportingDocument ? (
         <SummaryRow
           label="Document"
@@ -119,7 +151,7 @@ export default function ImportReviewScreen() {
         approveLabel="Update method"
         onDismiss={() => setMethodEditOpen(false)}
         onApprove={(method) => {
-          updateImportDraft({ method,quote:undefined });
+          updateImportDraft({ method, quote: undefined });
           setMethodEditOpen(false);
         }}
       />
