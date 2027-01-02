@@ -45,3 +45,12 @@ describe("configured route suggestions", () => {
     expect(routes.routeGuardForSearch("import", "Canada").supported).toBe(false);
   });
 });
+
+it("shows foreign offices even when the first six results are Zambian",async()=>{
+ get.mockResolvedValueOnce({data:{offices:[...Array.from({length:7},(_,i)=>({...offices[0],id:10+i,name:"Zambia "+i})),offices[2]]}});
+ const routes=await import("../src/infrastructure/maps/route-autocomplete");
+ await routes.loadRouteReferenceData();
+ expect(routes.importOffices("from","").map(x=>x.city)).toEqual(["Guangzhou"]);
+ expect(routes.importOffices("to","")).toHaveLength(7);
+ expect(routes.importOffices("from","Lusaka")).toHaveLength(0);
+});

@@ -18,6 +18,7 @@ export function useLocalRouteSheet(
   onDismissEditor: () => void,
   initialSnap: RouteSnap = "compact",
   compactHeight?: number,
+  allowTallCompact=false,
 ) {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -25,7 +26,7 @@ export function useLocalRouteSheet(
   const [keyboardTop, setKeyboardTop] = useState<number>();
   const [dragging, setDragging] = useState(false);
   const full = routeSheetHeight("full", height, insets.top);
-  const available = routeSheetHeight(snap, height, insets.top, keyboardTop);
+  const available = routeSheetHeight(allowTallCompact&&snap==="compact"?"full":snap, height, insets.top, keyboardTop);
   const visible =
     snap === "compact" && compactHeight
       ? Math.min(available, compactHeight)
@@ -105,7 +106,7 @@ export function useLocalRouteSheet(
         ? Math.max(16, insets.bottom) + 68
         : Math.min(
             compactHeight || Infinity,
-            routeSheetHeight("compact", height, insets.top),
+            routeSheetHeight(allowTallCompact?"full":"compact", height, insets.top),
           ),
     keyboardOpen: lift > 0,
   };

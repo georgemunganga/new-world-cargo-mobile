@@ -57,7 +57,7 @@ export default function IntercityReviewScreen() {
       serviceLabel="City-to-City"
       progressSteps={intercitySteps}
       title="Review shipment"
-      detail="Review the USD price and shipment details before confirming."
+      detail="Check the route, cargo and total."
       continueLabel={
         pricing.loading
           ? "Updating price..."
@@ -77,9 +77,9 @@ export default function IntercityReviewScreen() {
       {!detailsComplete ? <Text accessibilityRole="alert" style={{ color: nwcColors.tintB42318 }}>{issues[0]?.message}</Text> : null}
       <ShipmentTicket
         draft={intercityDraft}
-        onEditRoute={() => router.push("/intercity/route" as never)}
-        onEditCargo={() => router.push("/intercity/cargo" as never)}
-        onEditContacts={() => router.push("/intercity/contacts" as never)}
+        onEditRoute={() => router.push("/intercity/route?edit=route" as never)}
+        onEditCargo={() => router.push("/intercity/route?edit=cargo" as never)}
+        onEditContacts={() => router.push("/intercity/route?edit=contacts" as never)}
       />
       <SummaryRow
         label="Collection"
@@ -94,7 +94,7 @@ export default function IntercityReviewScreen() {
         <SummaryRow
           label="Document"
           value={intercityDraft.supportingDocument.name}
-          onEdit={() => router.push("/intercity/cargo" as never)}
+          onEdit={() => router.push("/intercity/route?edit=cargo" as never)}
         />
       ) : null}
       <ShipmentCharges
@@ -127,7 +127,7 @@ export default function IntercityReviewScreen() {
         approveLabel="Update collection"
         onDismiss={() => setCollectionEditOpen(false)}
         onApprove={(fulfilment) => {
-          updateIntercityDraft({ fulfilment });
+          updateIntercityDraft({ fulfilment,quote:undefined });
           setCollectionEditOpen(false);
         }}
       />

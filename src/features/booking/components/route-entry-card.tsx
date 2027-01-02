@@ -24,6 +24,7 @@ import {
 import { AppIcon, type AppIconName } from "@/src/shared/ui/app-icon";
 import {
   loadRouteReferenceData,
+  importOffices,
   resolveRouteSuggestion,
   routeGuardForSearch,
   searchLiveRouteSuggestions,
@@ -123,17 +124,16 @@ export function RouteEntryCard({
           (item.kind !== "branch" || !item.branchId)
         )
           return false;
-        if (scope === "import") {
-          const isZambia =
-            item.countryCode === "ZM" || item.country === "Zambia";
-          return active === "from"
-            ? !isZambia
-            : isZambia || Boolean(item.placeId);
-        }
+        if (scope === "import") return item.countryCode === "ZM" || item.country === "Zambia" || Boolean(item.placeId);
         return true;
       });
-    setResults(priceable(searchRouteSuggestions(scope, query, localCity)));
+    const offices=scope==="import"?importOffices(active,query):[];
+    setResults(scope==="import"?offices:priceable(searchRouteSuggestions(scope, query, localCity)));
     setSearchError("");
+    if (scope==="import"&&active==="from"){
+      setSearching(referenceVersion===0);
+      return ()=>{mounted=false};
+    }
     if (query.trim().length < 3) {
       setSearching(false);
       return () => {
@@ -144,7 +144,7 @@ export function RouteEntryCard({
     const timer = setTimeout(() => {
       void searchLiveRouteSuggestions(scope, query, localCity)
         .then((next) => {
-          if (mounted) setResults(priceable(next));
+          if (mounted) setResults(scope==="import"?[...offices,...priceable(next).filter(x=>x.kind!=="branch")]:priceable(next));
         })
         .catch((error) => {
           if (mounted)
@@ -202,9 +202,12 @@ export function RouteEntryCard({
       )
         throw new Error("Choose a receiving address within Zambia.");
       const next =
-        active === "from" && (scope !== "local" || !to.value) ? "to" : null;
+        active === "from" && (!to.value || scope === "custom") ? "to" : null;
       onSuggestionSelect(active, resolved);
       setQuery("");
+      setResults([]);
+      setSearching(false);
+      if(!next) Keyboard.dismiss();
       setActive(next);
       onActiveTargetChange?.(next);
     } catch (error) {
@@ -225,7 +228,7 @@ export function RouteEntryCard({
     onActiveTargetChange?.(null);
     onManualEntryPress?.(target);
   };
-  if (scope === "local" && editingTarget !== undefined) {
+  if (editingTarget !== undefined && scope !== "custom") {
     const change = (value: string) => {
       version.current++;
       setQuery(value);
@@ -237,10 +240,10 @@ export function RouteEntryCard({
         <View style={styles.card}>
           {(["from", "to"] as const).map((target) => {
             const pickup = target === "from";
-            const label = pickup ? "Pickup" : "Destination";
+            const label = scope==="import"?(pickup?"Origin office":"Receive in Zambia"):pickup ? "Pickup" : "Destination";
             const point = pickup ? from : to;
             const selected = active === target;
-            const placeholder = pickup ? "Where from?" : "Where to?";
+            const placeholder = scope==="import"?(pickup?"Country or office":"Address or branch"):pickup ? "Where from?" : "Where to?";
             return (
               <View key={target}>
                 {!pickup && <View style={styles.localDivider} />}
@@ -294,7 +297,7 @@ export function RouteEntryCard({
                           />
                         </TouchableOpacity>
                       )}
-                      {onManualEntryPress && (
+                      {onManualEntryPress && !(scope==="import"&&pickup) && (
                         <TouchableOpacity
                           accessibilityRole="button"
                           accessibilityLabel={`Choose ${label} on map`}
@@ -339,6 +342,7 @@ export function RouteEntryCard({
             );
           })}
         </View>
+        {scope!=="local" && active==="to" && !query.trim() && savedPlaces}
         {active && (
           <View>
             {results.map((suggestion) => (
@@ -382,7 +386,7 @@ export function RouteEntryCard({
               </SkeletonGroup>
             )}
             {!searching &&
-            (searchError || (!results.length && query.trim())) ? (
+            (searchError || (!results.length && (query.trim() || scope==="import"))) ? (
               <Text
                 style={[
                   styles.hint,
@@ -391,7 +395,7 @@ export function RouteEntryCard({
                 accessibilityLiveRegion="polite"
               >
                 {searchError ||
-                  (query.trim().length < 3
+                  (scope==="import" && active==="from"?"Search by country or office name. Only available NWC offices can be selected.":query.trim().length < 3
                     ? "Type at least 3 characters to search."
                     : routeGuardForSearch(scope, query).reason ||
                       "No matching places. Try the map.")}
@@ -399,7 +403,7 @@ export function RouteEntryCard({
             ) : null}
           </View>
         )}
-        {(!query.trim() || (!searching && !results.length)) && savedPlaces}
+        {scope==="local" && (!query.trim() || (!searching && !results.length)) && savedPlaces}
       </View>
     );
   }

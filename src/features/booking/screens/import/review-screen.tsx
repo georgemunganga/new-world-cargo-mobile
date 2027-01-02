@@ -57,7 +57,7 @@ export default function ImportReviewScreen() {
       serviceLabel="International Imports"
       progressSteps={importSteps}
       title="Review your import"
-      detail="Review the USD price and import details before confirming."
+      detail="Check the route, freight method and total."
       continueLabel={
         pricing.loading
           ? "Updating price..."
@@ -77,9 +77,9 @@ export default function ImportReviewScreen() {
       {!detailsComplete ? <Text accessibilityRole="alert" style={{ color: nwcColors.tintB42318 }}>{issues[0]?.message}</Text> : null}
       <ShipmentTicket
         draft={importDraft}
-        onEditRoute={() => router.push("/import/route" as never)}
-        onEditCargo={() => router.push("/import/cargo" as never)}
-        onEditContacts={() => router.push("/import/consignee" as never)}
+        onEditRoute={() => router.push("/import/route?edit=route" as never)}
+        onEditCargo={() => router.push("/import/route?edit=cargo" as never)}
+        onEditContacts={() => router.push("/import/route?edit=contacts" as never)}
       />
       <SummaryRow
         label="Shipping method"
@@ -90,7 +90,7 @@ export default function ImportReviewScreen() {
         <SummaryRow
           label="Document"
           value={importDraft.supportingDocument.name}
-          onEdit={() => router.push("/import/cargo" as never)}
+          onEdit={() => router.push("/import/route?edit=cargo" as never)}
         />
       ) : null}
       <ShipmentCharges
@@ -119,7 +119,7 @@ export default function ImportReviewScreen() {
         approveLabel="Update method"
         onDismiss={() => setMethodEditOpen(false)}
         onApprove={(method) => {
-          updateImportDraft({ method });
+          updateImportDraft({ method,quote:undefined });
           setMethodEditOpen(false);
         }}
       />

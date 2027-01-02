@@ -99,7 +99,7 @@ export function BookingScreen({
       <View
         style={[
           styles.content,
-          resolvedService === "local" && { marginTop: 0 },
+          resolvedService !== "custom" && { marginTop: 0 },
         ]}
       >
         {children}

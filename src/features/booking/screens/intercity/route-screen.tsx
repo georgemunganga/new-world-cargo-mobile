@@ -1,13 +1,11 @@
+import { LanePlanner } from "../../components/lane-planner";
 import { bookingRouteReady } from "@/src/domain/booking/booking-validation";
 import { useState } from "react";
 import { LocalLocationPicker } from "@/src/features/navigation/maps/local-location-picker";
 import { useAppToast } from "@/src/shared/ui/app-toast";
 import { locationService } from "@/src/infrastructure/device/location-service";
 import { routeSuggestionToAddress } from "@/src/infrastructure/maps/route-autocomplete";
-import { router } from "expo-router";
-import { BookingMapRouteShell } from "@/src/features/booking/components/booking-map-route-shell";
 import { RouteEntryCard } from "@/src/features/booking/components/route-entry-card";
-import { intercitySteps } from "@/src/domain/booking/service-booking";
 import { useBookingDraft } from "@/src/features/booking/state/booking-draft";
 import type { Address } from "@/src/domain/cargo";
 
@@ -36,6 +34,15 @@ export default function IntercityRouteScreen() {
   const [mapInitial, setMapInitial] = useState<Address>();
   const toast = useAppToast();
   const openMap = async (next: "pickup" | "destination") => {
+    const selected =
+      next === "pickup"
+        ? intercityDraft.originAddress
+        : intercityDraft.destinationAddress;
+    if (selected) {
+      setMapInitial(selected);
+      setTarget(next);
+      return;
+    }
     try {
       const address = await locationService.getCurrentAddress();
       setMapInitial(address);
@@ -49,13 +56,8 @@ export default function IntercityRouteScreen() {
 
   return (
     <>
-      <BookingMapRouteShell
+      <LanePlanner
         service="intercity"
-        activeStep="route"
-        serviceLabel="City-to-City"
-        progressSteps={intercitySteps}
-        title="Which cities are you connecting?"
-        detail="Choose pickup and delivery addresses anywhere in Zambia."
         pickup={
           intercityDraft.originAddress ??
           cityAddress(
@@ -77,56 +79,58 @@ export default function IntercityRouteScreen() {
           )
         }
         routeReady={ready}
-        continueLabel="Continue to cargo"
-        continueDisabled={!ready}
-        onContinue={() => router.push("/intercity/cargo" as never)}
       >
-        <RouteEntryCard
-          scope="intercity"
-          from={{
-            value:
-              intercityDraft.originAddress?.detail ??
-              intercityDraft.originCity ??
-              "",
-            detail: intercityDraft.originBranchId
-              ? "Selected branch"
-              : "Any address in Zambia",
-          }}
-          to={{
-            value:
-              intercityDraft.destinationAddress?.detail ??
-              intercityDraft.destinationCity ??
-              "",
-            detail: intercityDraft.destinationBranchId
-              ? "Selected branch"
-              : "Home, work, or a branch",
-          }}
-          onSuggestionSelect={(target, suggestion) =>
-            target === "from"
-              ? updateIntercityDraft({
-                  originAddress: routeSuggestionToAddress(suggestion),
-                  quote: undefined,
-                  originCity: suggestion.city,
-                  originBranchId: suggestion.branchId,
-                  originLatitude: suggestion.latitude,
-                  originLongitude: suggestion.longitude,
-                })
-              : updateIntercityDraft({
-                  destinationAddress: routeSuggestionToAddress(suggestion),
-                  quote: undefined,
-                  destinationCity: suggestion.city,
-                  destinationBranchId: suggestion.branchId,
-                  destinationLatitude: suggestion.latitude,
-                  destinationLongitude: suggestion.longitude,
-                })
-          }
-          onManualEntryPress={(next) =>
-            void openMap(next === "from" ? "pickup" : "destination")
-          }
-          manualEntryLabel="Use map"
-          accessibilityHint="Set pickup and delivery addresses anywhere in Zambia"
-        />
-      </BookingMapRouteShell>
+        {(editingTarget, change) => (
+          <RouteEntryCard
+            editingTarget={editingTarget}
+            onActiveTargetChange={change}
+            scope="intercity"
+            from={{
+              value:
+                intercityDraft.originAddress?.detail ??
+                intercityDraft.originCity ??
+                "",
+              detail: intercityDraft.originBranchId
+                ? "Selected branch"
+                : "Any address in Zambia",
+            }}
+            to={{
+              value:
+                intercityDraft.destinationAddress?.detail ??
+                intercityDraft.destinationCity ??
+                "",
+              detail: intercityDraft.destinationBranchId
+                ? "Selected branch"
+                : "Home, work, or a branch",
+            }}
+            onSuggestionSelect={(target, suggestion) =>
+              target === "from"
+                ? updateIntercityDraft({
+                    originAddress: routeSuggestionToAddress(suggestion),
+                    quote: undefined,
+                    originCity: suggestion.city,
+                    originBranchId: suggestion.branchId,
+                    originLatitude: suggestion.latitude,
+                    originLongitude: suggestion.longitude,
+                  })
+                : updateIntercityDraft({
+                    destinationAddress: routeSuggestionToAddress(suggestion),
+                    quote: undefined,
+                    destinationCity: suggestion.city,
+                    destinationBranchId: suggestion.branchId,
+                    destinationLatitude: suggestion.latitude,
+                    destinationLongitude: suggestion.longitude,
+                  })
+            }
+            onManualEntryPress={(next) => {
+              change(null);
+              void openMap(next === "from" ? "pickup" : "destination");
+            }}
+            manualEntryLabel="Use map"
+            accessibilityHint="Set pickup and delivery addresses anywhere in Zambia"
+          />
+        )}
+      </LanePlanner>
       {target ? (
         <LocalLocationPicker
           city={{

@@ -107,7 +107,7 @@ export function CargoItemsForm({
       kind: "supporting_document",
     });
   };
-  if (service === "local")
+  if (service === "local" || service === "import" || service === "intercity")
     return (
       <ParcelFields
         {...{

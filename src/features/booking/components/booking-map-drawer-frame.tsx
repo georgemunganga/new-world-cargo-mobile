@@ -33,6 +33,7 @@ type BookingMapDrawerFrameProps = {
   serviceLabel: string;
   stepLabel: string;
   stepPosition: string;
+  planner?: boolean;
   title: string;
   detail: string;
   pickup?: Address;
@@ -44,15 +45,17 @@ type BookingMapDrawerFrameProps = {
 };
 
 export function BookingMapDrawerFrame(props: BookingMapDrawerFrameProps) {
-  return props.service === "local" ? (
-    <LocalDeliveryForm {...props} />
+  return props.service !== "custom" ? (
+    <DeliveryForm {...props} />
   ) : (
     <StandardBookingFrame {...props} />
   );
 }
 
-function LocalDeliveryForm({
+function DeliveryForm({
   service,
+  overviewPoints,
+  planner,
   pickup,
   destination,
   routeReady,
@@ -65,7 +68,7 @@ function LocalDeliveryForm({
   const styles = createThemedStyles_styles(colors);
   const insets = useSafeAreaInsets();
   const { snap, setSnap, sheetStyle, panHandlers, keyboardOpen, mapInset } =
-    useLocalRouteSheet(false, Keyboard.dismiss, "full");
+    useLocalRouteSheet(false, Keyboard.dismiss, planner ? "compact" : "full",planner ? 536 + insets.bottom : undefined,planner);
   const hidden = snap === "hidden";
   useFocusEffect(
     useCallback(() => {
@@ -86,6 +89,7 @@ function LocalDeliveryForm({
           mode={deliveryMapModeForService(service, routeReady)}
           pickup={pickup}
           destination={destination}
+          overviewPoints={overviewPoints}
           bottomInset={mapInset}
           routeReady={routeReady}
         />
@@ -109,7 +113,7 @@ function LocalDeliveryForm({
             }}
           >
             <PrimaryButton
-              label="Resume delivery"
+              label={service==="local"?"Resume delivery":"Resume booking"}
               onPress={() => setSnap("full")}
             />
           </View>
@@ -130,7 +134,7 @@ function LocalDeliveryForm({
               flexDirection: "row",
               alignItems: "center",
               paddingHorizontal: 12,
-              paddingVertical: 8,
+              paddingVertical: planner ? 3 : 8,
             }}
           >
             <IconButton
@@ -167,7 +171,7 @@ function LocalDeliveryForm({
             contentContainerStyle={{
               paddingHorizontal: 20,
               paddingBottom: 20,
-              gap: 16,
+              gap: planner ? 10 : 16,
             }}
           >
             <View style={{ gap: 4 }}>

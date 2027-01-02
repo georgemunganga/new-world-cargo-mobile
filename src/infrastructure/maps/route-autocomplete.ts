@@ -255,6 +255,16 @@ export function loadRouteReferenceData() {
   return liveReferenceDataPromise;
 }
 
+// Filter before limiting results so the ordering of the office directory
+// cannot hide all origin offices or all Zambia receiving branches.
+export function importOffices(target:"from"|"to",query:string) {
+  const term=query.trim().toLowerCase();
+  return branchPoolForScope("import").filter(item=>{
+    const zm=item.countryCode==="ZM" || /^(zm|zambia|zmb)$/i.test(item.country?.trim()??"");
+    return !!item.branchId && (target==="from" ? !zm && !!item.country : zm) && (!term||matchesSearch(item,term));
+  });
+}
+
 export function searchRouteSuggestions(
   scope: RouteSearchScope,
   query: string,

@@ -1,17 +1,11 @@
+import { LanePlanner } from "../../components/lane-planner";
 import { bookingRouteReady } from "@/src/domain/booking/booking-validation";
 import { LocalLocationPicker } from "@/src/features/navigation/maps/local-location-picker";
-import { PrimaryButton } from "@/src/shared/ui/nwc-ui";
+import { SecondaryButton } from "@/src/shared/ui/nwc-ui";
 import { useAddressBook } from "@/src/features/account/hooks/use-address-book";
 import { savedPlaceToAddress } from "@/src/domain/booking/account-directory-booking";
 import { useEffect, useRef, useState } from "react";
-import { router } from "expo-router";
-import { BookingMapRouteShell } from "@/src/features/booking/components/booking-map-route-shell";
-import {
-  BookingSection,
-  ChoiceTile,
-} from "@/src/features/booking/components/booking-ui";
 import { RouteEntryCard } from "@/src/features/booking/components/route-entry-card";
-import { importSteps } from "@/src/domain/booking/service-booking";
 import {
   loadRouteReferenceData,
   routeSuggestionToAddress,
@@ -101,6 +95,7 @@ export default function ImportRouteScreen() {
         );
         if (!branch) return;
         current.current.updateImportDraft({
+          quote: undefined,
           destinationCity: branch.city,
           destinationBranchId: branch.branchId,
           destinationLatitude: branch.latitude,
@@ -123,13 +118,8 @@ export default function ImportRouteScreen() {
   const ready = bookingRouteReady("import", importDraft);
   return (
     <>
-      <BookingMapRouteShell
+      <LanePlanner
         service="import"
-        activeStep="route"
-        serviceLabel="International Imports"
-        progressSteps={importSteps}
-        title="Plan your international shipment"
-        detail="Choose a Newworld Cargo origin office and Zambia receiving branch, then select Air or Sea Freight."
         pickup={laneAddress(
           importDraft.originCity,
           importDraft.originCountry,
@@ -149,86 +139,80 @@ export default function ImportRouteScreen() {
         }
         overviewPoints={officeMapPoints}
         routeReady={ready}
-        continueLabel="Continue to cargo"
-        continueDisabled={!ready}
-        onContinue={() => router.push("/import/cargo" as never)}
       >
-        <RouteEntryCard
-          scope="import"
-          requireBranch="origin"
-          from={{
-            value: importDraft.originCity ?? "",
-            detail:
-              importDraft.originCountry ??
-              "Select a Newworld Cargo origin office",
-          }}
-          to={{
-            value:
-              importDraft.destinationAddress?.detail ??
-              importDraft.destinationCity ??
-              "",
-            detail: importDraft.destinationBranchId
-              ? "Selected receiving branch"
-              : "Select a Zambia home address or receiving branch",
-          }}
-          onSuggestionSelect={(target, suggestion) => {
-            if (target === "to") manuallySelectedDestination.current = true;
-            return target === "from"
-              ? updateImportDraft({
-                  originCountry:
-                    suggestion.country ?? importDraft.originCountry,
-                  originCity: suggestion.city,
-                  originBranchId: suggestion.branchId,
-                  originLatitude: suggestion.latitude,
-                  originLongitude: suggestion.longitude,
-                })
-              : updateImportDraft({
-                  destinationAddress: routeSuggestionToAddress(suggestion),
-                  quote: undefined,
-                  destinationCity: suggestion.city,
-                  destinationBranchId: suggestion.branchId,
-                  destinationLatitude: suggestion.latitude,
-                  destinationLongitude: suggestion.longitude,
-                });
-          }}
-          accessibilityHint="Set your import origin and receiving city"
-        />
-        <PrimaryButton
-          label="Choose home address on map"
-          icon="map-marker-outline"
-          onPress={async () => {
-            try {
-              setHomeMapInitial(await locationService.getCurrentAddress());
-            } catch {
-              setHomeMapInitial(undefined);
+        {(editingTarget, change) => (
+          <RouteEntryCard
+            editingTarget={editingTarget}
+            onActiveTargetChange={change}
+            scope="import"
+            requireBranch="origin"
+            from={{
+              value: importDraft.originCity ?? "",
+              detail:
+                importDraft.originCountry ??
+                "Select a Newworld Cargo origin office",
+            }}
+            to={{
+              value:
+                importDraft.destinationAddress?.detail ??
+                importDraft.destinationCity ??
+                "",
+              detail: importDraft.destinationBranchId
+                ? "Selected receiving branch"
+                : "Select a Zambia home address or receiving branch",
+            }}
+            onSuggestionSelect={(target, suggestion) => {
+              if (target === "to") manuallySelectedDestination.current = true;
+              return target === "from"
+                ? updateImportDraft({
+                    quote: undefined,
+                    originCountry:
+                      suggestion.country ?? importDraft.originCountry,
+                    originCity: suggestion.city,
+                    originBranchId: suggestion.branchId,
+                    originLatitude: suggestion.latitude,
+                    originLongitude: suggestion.longitude,
+                  })
+                : updateImportDraft({
+                    destinationAddress: routeSuggestionToAddress(suggestion),
+                    quote: undefined,
+                    destinationCity: suggestion.city,
+                    destinationBranchId: suggestion.branchId,
+                    destinationLatitude: suggestion.latitude,
+                    destinationLongitude: suggestion.longitude,
+                  });
+            }}
+            accessibilityHint="Choose an origin office and destination"
+            onManualEntryPress={async () => {
+              manuallySelectedDestination.current = true;
+              change(null);
+              if (importDraft.destinationAddress)
+                setHomeMapInitial(importDraft.destinationAddress);
+              else
+                try {
+                  setHomeMapInitial(await locationService.getCurrentAddress());
+                } catch {
+                  setHomeMapInitial(undefined);
+                }
+              setHomeMapOpen(true);
+            }}
+            savedPlaces={
+              <>
+                {savedPlaces.map((place) => (
+                  <SecondaryButton
+                    key={place.id}
+                    label={"Deliver to " + place.label}
+                    onPress={() => {
+                      setHome(savedPlaceToAddress(place));
+                      change(null);
+                    }}
+                  />
+                ))}
+              </>
             }
-            setHomeMapOpen(true);
-          }}
-        />
-        {savedPlaces.map((place) => (
-          <PrimaryButton
-            key={place.id}
-            label={`Deliver to ${place.label}`}
-            onPress={() => setHome(savedPlaceToAddress(place))}
           />
-        ))}
-        <BookingSection label="Shipment type">
-          <ChoiceTile
-            title="Air Freight"
-            detail="Faster for time-sensitive cargo."
-            icon="airplane"
-            selected={importDraft.method === "air"}
-            onPress={() => updateImportDraft({ method: "air" })}
-          />
-          <ChoiceTile
-            title="Sea Freight"
-            detail="Best for larger or flexible shipments."
-            icon="ferry"
-            selected={importDraft.method === "sea"}
-            onPress={() => updateImportDraft({ method: "sea" })}
-          />
-        </BookingSection>
-      </BookingMapRouteShell>
+        )}
+      </LanePlanner>
       {homeMapOpen ? (
         <LocalLocationPicker
           city={{

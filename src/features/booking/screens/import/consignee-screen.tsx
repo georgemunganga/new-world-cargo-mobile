@@ -16,6 +16,27 @@ import { useBookingDraft } from "@/src/features/booking/state/booking-draft";
 
 export default function ImportConsigneeScreen() {
   const { importDraft, updateImportDraft } = useBookingDraft();
+  const supplier = importDraft.supplier ?? { name: "", phone: "" };
+  const consignee = importDraft.consignee ?? { name: "", phone: "" };
+  return (
+    <BookingScreen
+      activeStep="consignee"
+      serviceLabel="International Imports"
+      progressSteps={importSteps}
+      title="Who will receive the cargo?"
+      detail="Use the person or business responsible for collection or delivery."
+      continueLabel="Review import"
+      continueDisabled={
+        !validBookingContact(consignee) || !validOptionalSupplier(supplier)
+      }
+      onContinue={() => router.push("/import/review" as never)}
+    >
+      <ImportContactsFields {...{importDraft,updateImportDraft}} />
+    </BookingScreen>
+  );
+}
+
+export function ImportContactsFields({importDraft,updateImportDraft}:Pick<ReturnType<typeof useBookingDraft>,"importDraft"|"updateImportDraft">){
   const { customer } = useCustomerAuth();
   const supplier = importDraft.supplier ?? { name: "", phone: "" };
   const updateSupplier = (
@@ -33,19 +54,7 @@ export default function ImportConsigneeScreen() {
   const consignee = importDraft.consignee ?? { name: "", phone: "" };
   const update = (field: "name" | "phone", value: string) =>
     updateImportDraft({ consignee: { ...consignee, [field]: value } });
-  return (
-    <BookingScreen
-      activeStep="consignee"
-      serviceLabel="International Imports"
-      progressSteps={importSteps}
-      title="Who will receive the cargo?"
-      detail="Use the person or business responsible for collection or delivery."
-      continueLabel="Review import"
-      continueDisabled={
-        !validBookingContact(consignee) || !validOptionalSupplier(supplier)
-      }
-      onContinue={() => router.push("/import/review" as never)}
-    >
+  return <>
       <BookingSection
         label={
           customer &&
@@ -143,6 +152,5 @@ export default function ImportConsigneeScreen() {
           onChangeText={(value) => updateSupplier("notes", value)}
         />
       </OptionalDetails>
-    </BookingScreen>
-  );
+</>
 }

@@ -21,6 +21,16 @@ export default function ImportCargoScreen() {
       continueDisabled={!hasCompleteCargoItems(items)}
       onContinue={() => router.push("/import/consignee" as never)}
     >
+      <ImportCargoFields {...{importDraft,updateImportDraft}} />
+    </BookingScreen>
+  );
+}
+
+export function ImportCargoFields({importDraft,updateImportDraft}:Pick<ReturnType<typeof useBookingDraft>,"importDraft"|"updateImportDraft">){
+  const items = importDraft.cargoItems?.length
+    ? importDraft.cargoItems
+    : [blankCargoItem()];
+  return <>
       <CargoItemsForm
         service="import"
         items={items}
@@ -44,6 +54,5 @@ export default function ImportCargoScreen() {
           updateImportDraft({ supportingDocument })
         }
       />
-    </BookingScreen>
-  );
+</>
 }

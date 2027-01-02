@@ -21,6 +21,16 @@ export default function IntercityCargoScreen() {
       continueDisabled={!hasCompleteCargoItems(items)}
       onContinue={() => router.push("/intercity/contacts" as never)}
     >
+      <IntercityCargoFields {...{intercityDraft,updateIntercityDraft}} />
+    </BookingScreen>
+  );
+}
+
+export function IntercityCargoFields({intercityDraft,updateIntercityDraft}:Pick<ReturnType<typeof useBookingDraft>,"intercityDraft"|"updateIntercityDraft">){
+  const items = intercityDraft.cargoItems?.length
+    ? intercityDraft.cargoItems
+    : [blankCargoItem()];
+  return <>
       <CargoItemsForm
         service="intercity"
         items={items}
@@ -44,6 +54,5 @@ export default function IntercityCargoScreen() {
           updateIntercityDraft({ supportingDocument })
         }
       />
-    </BookingScreen>
-  );
+</>
 }

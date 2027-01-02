@@ -12,7 +12,6 @@ import { useBookingDraft } from "@/src/features/booking/state/booking-draft";
 
 export default function IntercityContactsScreen() {
   const { intercityDraft, updateIntercityDraft } = useBookingDraft();
-  const { customer } = useCustomerAuth();
   const sender = intercityDraft.sender ?? { name: "", phone: "" };
   const receiver = intercityDraft.receiver ?? { name: "", phone: "" };
   return (
@@ -28,6 +27,16 @@ export default function IntercityContactsScreen() {
       }
       onContinue={() => router.push("/intercity/fulfilment" as never)}
     >
+      <IntercityContactsFields {...{intercityDraft,updateIntercityDraft}} />
+    </BookingScreen>
+  );
+}
+
+export function IntercityContactsFields({intercityDraft,updateIntercityDraft}:Pick<ReturnType<typeof useBookingDraft>,"intercityDraft"|"updateIntercityDraft">){
+  const { customer } = useCustomerAuth();
+  const sender = intercityDraft.sender ?? { name: "", phone: "" };
+  const receiver = intercityDraft.receiver ?? { name: "", phone: "" };
+  return <>
       <BookingSection
         label={
           customer &&
@@ -124,6 +133,5 @@ export default function IntercityContactsScreen() {
           }
         />
       </BookingSection>
-    </BookingScreen>
-  );
+</>
 }
