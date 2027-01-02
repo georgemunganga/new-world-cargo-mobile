@@ -59,6 +59,7 @@ export default function ImportReviewScreen() {
   };
   return (
     <ShipmentReviewScreen
+      submitting={submission.busy}
       activeStep="review"
       serviceLabel="International Imports"
       progressSteps={importSteps}
@@ -69,14 +70,14 @@ export default function ImportReviewScreen() {
           ? "Updating price..."
           : pricing.error
             ? "Retry price"
-            : submission.status === "submitting"
+            : submission.busy
               ? "Submitting..."
               : importDraft.quote?.breakdown?.pricingStatus==="pending_operations_pricing"?"Request a quote": "Confirm import request"
       }
       continueDisabled={
         !detailsComplete ||
         pricing.loading ||
-        submission.status === "submitting"
+        submission.busy
       }
       onContinue={submit}
     >

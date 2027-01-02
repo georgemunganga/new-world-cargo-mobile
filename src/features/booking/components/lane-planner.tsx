@@ -560,6 +560,7 @@ function EditDetails({
   >({});
   const patch = (next: typeof changes) =>
     setChanges((old) => ({ ...old, ...next }));
+  const [attempted, setAttempted] = useState(false);
   const issue = bookingIssues(draft.service, { ...draft, ...changes }).find(
     (i) => i.section === field,
   );
@@ -576,19 +577,23 @@ function EditDetails({
             ? "Receiver and supplier"
             : "Sender and receiver"
       }
-      height={710}
+      height={field === "contacts" ? 560 : 710}
+      allowTallCompact={field === "contacts"}
       onClose={close}
       footer={
         <>
-          {issue && !!Object.keys(changes).length && (
+          {issue && attempted && (
             <Text accessibilityRole="alert" style={{ color: c.error }}>
               {issue.message}
             </Text>
           )}
           <PrimaryButton
             label="Done"
-            disabled={!!issue}
             onPress={() => {
+              if (issue) {
+                setAttempted(true);
+                return;
+              }
               if (draft.service === "import")
                 updateImportDraft({
                   ...(changes as Partial<ImportBookingDraft>),

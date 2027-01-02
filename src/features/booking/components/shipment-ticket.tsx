@@ -22,7 +22,7 @@ type Draft = CustomRequestDraft | ImportBookingDraft | IntercityBookingDraft | L
 export function ShipmentTicket({
   draft,
   reference,
-  status = "Review booking",
+  status = "Booking received",
   onEditRoute,
   onEditContacts,
   onEditCargo,
@@ -61,7 +61,7 @@ export function ShipmentTicket({
       : undefined;
   return (
     <View style={styles.ticket}>
-      {(!(local || custom) || reference || !onEditRoute) && (
+      {!!reference && (
         <View style={styles.top}>
           <View style={styles.brand}>
             <AppIcon
@@ -81,14 +81,14 @@ export function ShipmentTicket({
         </View>
       )}
       <View style={styles.body}>
-        {(!(local || custom) || reference || !onEditRoute) && (
+        {!!reference && (
           <View style={styles.referenceRow}>
             <View style={{ flex: 1 }}>
               <Text style={styles.label}>
-                {reference ? "Shipment reference" : "Shipment summary"}
+                Shipment reference
               </Text>
               <Text selectable style={styles.reference}>
-                {reference || "Booking preview"}
+                {reference}
               </Text>
             </View>
             <View style={styles.chip}>

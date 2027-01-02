@@ -56,7 +56,7 @@ export function customStopLabel(point?: Address) {
     .map((part) => part.trim().toLowerCase());
   return [
     label,
-    ...[point.area, point.city].filter((value) => {
+    ...[point.area, point.city].flatMap((value) => (value ?? "").split(",").map(part => part.trim())).filter((value) => {
       const key = value?.trim().toLowerCase();
       if (!key || parts.includes(key)) return false;
       parts.push(key);

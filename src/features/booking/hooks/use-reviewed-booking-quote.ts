@@ -40,10 +40,7 @@ export function useReviewedBookingQuote(
         if (!active) return;
         requireReviewedQuote(service, { ...latest.current.draft, quote });
         latest.current.update({ quote: quote! });
-        if (
-          (service === "import" || service === "intercity") &&
-          quote?.expiresAt
-        ) {
+        if (quote?.expiresAt) {
           const remaining = Date.parse(quote.expiresAt) - Date.now();
           if (remaining < 2147483647)
             expiry = setTimeout(

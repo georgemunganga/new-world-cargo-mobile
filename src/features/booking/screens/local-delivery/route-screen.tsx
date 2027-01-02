@@ -254,6 +254,18 @@ export default function LocalDeliveryRouteScreen() {
     quoteRequestVersion,
     toast,
   ]);
+  useEffect(() => {
+    if (!focused || !quote?.expiresAt) return;
+    const delay = Date.parse(quote.expiresAt) - Date.now();
+    if (!Number.isFinite(delay) || delay > 2147483647) return;
+    const timer = setTimeout(() => {
+      const current = currentDraft.current;
+      if (current.localDraft.quote !== quote) return;
+      current.updateLocalDraft({ quote: undefined });
+      setQuoteError("Estimate expired. Check the latest price.");
+    }, Math.max(0, delay));
+    return () => clearTimeout(timer);
+  }, [focused, quote]);
   const applySaved = (
     place: (typeof savedPlaces)[number],
     key: "pickup" | "destination",

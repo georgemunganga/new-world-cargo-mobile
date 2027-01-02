@@ -13,8 +13,9 @@ export function ShipmentReviewScreen({
   children,
   continueLabel,
   continueDisabled,
+  submitting = false,
   onContinue,
-}: ComponentProps<typeof BookingScreen>) {
+}: ComponentProps<typeof BookingScreen> & {submitting?:boolean}) {
   const nwcColors = useNwcColors();
 
   const insets = useSafeAreaInsets();
@@ -33,7 +34,7 @@ export function ShipmentReviewScreen({
           <IconButton
             label="Go back"
             icon="arrow-left"
-            onPress={() => router.back()}
+            onPress={() => { if (!submitting) router.back(); }}
           />
           <Text
             style={{
@@ -47,6 +48,9 @@ export function ShipmentReviewScreen({
           </Text>
         </View>
         <ScrollView
+          pointerEvents={submitting ? "none" : "auto"}
+          accessibilityElementsHidden={submitting}
+          importantForAccessibility={submitting ? "no-hide-descendants" : "auto"}
           contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: 28 }}
           keyboardShouldPersistTaps="handled"
         >
@@ -68,7 +72,8 @@ export function ShipmentReviewScreen({
         >
           <PrimaryButton
             label={continueLabel}
-            disabled={continueDisabled}
+            loading={submitting}
+            disabled={submitting || continueDisabled}
             onPress={onContinue}
             icon="arrow-right"
           />

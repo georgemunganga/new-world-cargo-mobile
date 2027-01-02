@@ -1,6 +1,8 @@
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import { BackHandler } from "react-native";
 import { useCustomerAuth } from "@/src/features/auth/state/customer-auth";
 import { useQueryClient } from "@tanstack/react-query";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { customerSafeMessageFor, MobileApiError } from "@/src/infrastructure/api/errors";
 import type { BookingService, BookingSubmissionResult } from "@/src/domain/booking";
 import { repositories } from "@/src/infrastructure/repositories";
@@ -20,11 +22,24 @@ export function useSubmitBooking() {
   const isActive=()=>mounted.current && !!accountId && current.current===accountId;
   const inFlight = useRef(false);
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
+  const busy = status === "submitting" || status === "success";
+  const navigation = useNavigation();
+  // Keep the review mounted while the server records a booking. A normal
+  // navigation replacement must still be able to open the receipt.
+  useFocusEffect(useCallback(() => {
+    if (!busy) return;
+    navigation.setOptions({gestureEnabled: false});
+    const back = BackHandler.addEventListener("hardwareBackPress", () => true);
+    return () => {
+      back.remove();
+      navigation.setOptions({gestureEnabled: true});
+    };
+  }, [busy, navigation]));
   const [errorMessage, setErrorMessage] = useState("");
   const [result, setResult] = useState<BookingSubmissionResult | null>(null);
 
   const submit = async (service: BookingService, draft: unknown, onQuoteRequired?: () => void) => {
-    if (inFlight.current || !isActive()) return null;
+    if (busy || inFlight.current || !isActive()) return null;
     inFlight.current = true;
     setStatus("submitting");
     setErrorMessage("");
@@ -52,5 +67,5 @@ export function useSubmitBooking() {
     }
   };
 
-  return { status, errorMessage, result, submit };
+  return { status, busy, errorMessage, result, submit };
 }

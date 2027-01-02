@@ -15,7 +15,7 @@ export default function CustomReviewScreen() {
   const { customDraft } = useBookingDraft();
   const c = useNwcColors();
   const submission = useSubmitBooking();
-  const busy = submission.status === "submitting";
+  const busy = submission.busy;
   const [field, setField] = useState<Field | null>(null);
   const issues = bookingIssues("custom", customDraft);
   const request = customRequestEditChoices.find(
@@ -39,6 +39,7 @@ export default function CustomReviewScreen() {
 
   return (
     <ShipmentReviewScreen
+      submitting={submission.busy}
       activeStep="review"
       serviceLabel="Custom request"
       progressSteps={[]}

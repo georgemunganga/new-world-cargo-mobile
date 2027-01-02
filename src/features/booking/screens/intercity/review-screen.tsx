@@ -51,6 +51,7 @@ export default function IntercityReviewScreen() {
   };
   return (
     <ShipmentReviewScreen
+      submitting={submission.busy}
       activeStep="review"
       serviceLabel="City-to-City"
       progressSteps={intercitySteps}
@@ -61,14 +62,14 @@ export default function IntercityReviewScreen() {
           ? "Updating price..."
           : pricing.error
             ? "Retry price"
-            : submission.status === "submitting"
+            : submission.busy
               ? "Submitting..."
               : intercityDraft.quote?.breakdown?.pricingStatus==="pending_operations_pricing"?"Request a quote": "Confirm shipment request"
       }
       continueDisabled={
         !detailsComplete ||
         pricing.loading ||
-        submission.status === "submitting"
+        submission.busy
       }
       onContinue={submit}
     >

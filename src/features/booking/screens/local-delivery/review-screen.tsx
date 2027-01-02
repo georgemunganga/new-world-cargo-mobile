@@ -39,8 +39,7 @@ export default function LocalDeliveryReviewScreen() {
   const focused = useIsFocused();
   const submission = useSubmitBooking();
   // Keep controls locked until the confirmation route replaces this screen.
-  const submitting =
-    submission.status === "submitting" || submission.status === "success";
+  const submitting = submission.busy;
   const issues = bookingIssues("local", localDraft);
   const detailsComplete = issues.length === 0;
   const missing = issues.length ? issueField(issues[0]) : undefined;

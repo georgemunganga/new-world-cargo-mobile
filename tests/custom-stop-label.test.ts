@@ -28,3 +28,13 @@ it("keeps formatted search and saved place labels intact", () => {
     }),
   ).toBe("Office \u00b7 Roma, Lusaka");
 });
+
+it("does not append city and country twice for branch collection", () => {
+  expect(customStopLabel({
+    branchId: "1",
+    label: "Head Office",
+    detail: "Shop 62, Lusaka, Zambia",
+    area: "Lusaka, Zambia",
+    city: "Lusaka",
+  })).toBe("Head Office \u00b7 Shop 62, Lusaka, Zambia");
+});
