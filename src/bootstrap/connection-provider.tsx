@@ -2,7 +2,7 @@ import NetInfo from "@react-native-community/netinfo";
 import { onlineManager } from "@tanstack/react-query";
 import { useEffect, useSyncExternalStore, type PropsWithChildren } from "react";
 import { AppState } from "react-native";
-import { ConnectionContext } from "@/src/shared/ui/connection-notice";
+import { ConnectionLayer } from "@/src/shared/ui/connection-notice";
 import { connectionStatus } from "@/src/infrastructure/api/connection-status";
 
 export function ConnectionProvider({ children }: PropsWithChildren) {
@@ -31,10 +31,8 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
     connectionStatus.snapshot,
   );
   return (
-    <ConnectionContext.Provider
-      value={status ? { status, dismiss: connectionStatus.dismiss } : null}
-    >
+    <ConnectionLayer status={status} dismiss={connectionStatus.dismiss}>
       {children}
-    </ConnectionContext.Provider>
+    </ConnectionLayer>
   );
 }

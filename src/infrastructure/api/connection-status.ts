@@ -8,14 +8,11 @@ export function createConnectionStatus() {
   let pendingSlow = 0;
   let mutedUntil = 0;
   let debounce: ReturnType<typeof setTimeout> | undefined;
-  let expiry: ReturnType<typeof setTimeout> | undefined;
   const listeners = new Set<() => void>();
 
   function publish(next: Notice) {
     if (notice === next) return;
-    clearTimeout(expiry);
     notice = next;
-    if (next) expiry = setTimeout(dismiss, 6500);
     listeners.forEach((listener) => listener());
   }
 

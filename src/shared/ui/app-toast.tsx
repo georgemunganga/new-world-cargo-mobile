@@ -1,4 +1,3 @@
-import { ConnectionNotice } from "./connection-notice";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import {
@@ -116,7 +115,6 @@ export function AppToastProvider({ children }: PropsWithChildren) {
   return (
     <AppToastContext.Provider value={api}>
       {children}
-      {!toast && <ConnectionNotice />}
       <View
         pointerEvents="box-none"
         style={[styles.viewport, { top: insets.top + 24 }]}

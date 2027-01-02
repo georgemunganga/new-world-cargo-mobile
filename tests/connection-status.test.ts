@@ -65,14 +65,16 @@ it("prioritizes offline and respects dismissal during a continuous outage", asyn
   expect(status.snapshot()).toBeNull();
 });
 
-it("auto-hides and suppresses repeated slow polling", async () => {
+it("keeps the modal open until dismissal or completion and suppresses repeated slow polling", async () => {
   const status = createConnectionStatus();
   for (let i = 0; i < 2; i++) {
     const job = pending();
     const task = status.monitor(job.request);
     vi.advanceTimersByTime(8000);
     expect(status.snapshot()).toBe(i === 0 ? "slow" : null);
-    vi.advanceTimersByTime(6500);
+    vi.advanceTimersByTime(9000);
+    expect(status.snapshot()).toBe(i === 0 ? "slow" : null);
+    status.dismiss();
     expect(status.snapshot()).toBeNull();
     job.finish();
     await task;
@@ -100,4 +102,22 @@ it("asks for a fresh network reading after failed requests without flooding the 
   vi.advanceTimersByTime(6000);
   await status.monitor(Promise.reject(Error())).catch(() => {});
   expect(check).toHaveBeenCalledTimes(1);
+});
+
+it("keeps one offline dialog until recovery and re-arms after reconnect", () => {
+  const status = createConnectionStatus();
+  const events = vi.fn();
+  const unsubscribe = status.subscribe(events);
+  status.setOnline(false);
+  vi.advanceTimersByTime(30000);
+  status.setOnline(false);
+  expect(events).toHaveBeenCalledTimes(1);
+  expect(status.snapshot()).toBe("offline");
+  status.setOnline(true);
+  expect(status.snapshot()).toBeNull();
+  status.setOnline(false);
+  vi.advanceTimersByTime(1500);
+  expect(status.snapshot()).toBe("offline");
+  expect(events).toHaveBeenCalledTimes(3);
+  unsubscribe();
 });
