@@ -161,3 +161,15 @@ describe("mobile API errors", () => {
     expect(fetchMock).toHaveBeenCalledWith("https://api.example.test/api/v1/files/file-id/content", expect.objectContaining({ body }));
   });
 });
+
+it("loads a protected avatar as an in-memory image using the signed-in client", async () => {
+  const request = vi.fn(async () => new Response(new Uint8Array([1,2,3]),{headers:{"content-type":"image/png"}}));
+  vi.stubGlobal("fetch", request);
+  const client=createApiClient({baseUrl:"https://portal.invalid",getAuthToken:async()=>"test-token"});
+  expect(await client.get("/api/v1/files/test/download",{profileImage:true})).toBe("data:image/png;base64,AQID");
+  expect(request).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({headers:expect.objectContaining({Authorization:"Bearer test-token"})}));
+});
+it("rejects non-image responses for profile photos",async()=>{
+  vi.stubGlobal("fetch",vi.fn(async()=>new Response("error",{headers:{"content-type":"text/html"}})));
+  await expect(createApiClient().get("/avatar",{profileImage:true,auth:false})).rejects.toThrow();
+});

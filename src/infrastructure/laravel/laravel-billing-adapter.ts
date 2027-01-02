@@ -40,6 +40,7 @@ type LaravelInvoiceResponse = {
   paidAt?: string;
   paid_at?: string;
   paymentMethod?: string;
+  paymentMethodLabel?: string;
   payment_method?: string;
   lineItems?: LaravelInvoiceLineItemResponse[];
   line_items?: LaravelInvoiceLineItemResponse[];
@@ -93,7 +94,7 @@ function mapInvoice(raw: LaravelInvoiceResponse): CustomerInvoice {
     issuedAt: raw.issuedAt ?? raw.issued_at,
     dueAt: raw.dueAt ?? raw.due_at,
     paidAt: raw.paidAt ?? raw.paid_at,
-    paymentMethod: raw.paymentMethod ?? raw.payment_method,
+    paymentMethod: raw.paymentMethodLabel || raw.paymentMethod || raw.payment_method,
     lineItems: (raw.lineItems ?? raw.line_items ?? []).map((item) => ({
       label: item.label ?? item.description ?? "Cargo charge",
       ...(item.detail ? { detail: item.detail } : {}),

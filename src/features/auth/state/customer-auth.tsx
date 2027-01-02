@@ -527,12 +527,11 @@ export function CustomerAuthProvider({ children }: PropsWithChildren) {
           return false;
         }
       },
-      updateProfile: async ({ name, phone, email }) => {
+      updateProfile: async ({ name, phone }) => {
         if (!customer) return;
         const profile = await repositories.customer.updateProfile({
           name: name.trim(),
-          phone: phone.trim(),
-          ...(email !== undefined ? { email: email.trim() } : {}),
+          ...(phone.trim() !== customer.phone?.trim() ? { phone: phone.trim() } : {}),
         });
         const nextCustomer: CustomerProfile = {
           ...customer,

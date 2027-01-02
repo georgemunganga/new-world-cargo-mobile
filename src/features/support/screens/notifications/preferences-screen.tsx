@@ -89,11 +89,7 @@ export default function NotificationPreferencesScreen() {
   const save = async () => {
     const ok = await savePreferences();
     setSaved(ok);
-    if (
-      ok &&
-      (preferences.shipmentUpdates || preferences.billUpdates) &&
-      !pushRegistered
-    ) {
+    if (ok && !allPaused) {
       await enablePushNotifications();
     }
   };
@@ -145,7 +141,7 @@ export default function NotificationPreferencesScreen() {
                 allPaused
                   ? "Updates paused"
                   : pushRegistered
-                    ? "Push ready"
+                    ? "Alerts enabled"
                     : "Setup needed"
               }
               tone={
@@ -163,7 +159,7 @@ export default function NotificationPreferencesScreen() {
               {allPaused
                 ? "You can turn delivery updates back on anytime."
                 : pushRegistered
-                  ? "This device is registered for cargo alerts."
+                  ? "Save to update alerts on this phone."
                   : "Save to enable alerts on this phone."}
             </Text>
           </View>

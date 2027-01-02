@@ -42,6 +42,7 @@ export default function AccountSettingsScreen() {
   const [preview, setPreview] = useState<PickedImage | null>(null);
   const [picking, setPicking] = useState(false);
   const [pickerError, setPickerError] = useState("");
+  const [changingPassword, setChangingPassword] = useState(false);
   const [passwordError, setPasswordError] = useState("");
   const uploading = photo.status === "uploading";
   const [saving, setSaving] = useState(false);
@@ -53,8 +54,12 @@ export default function AccountSettingsScreen() {
     setPhone(customer?.phone ?? "");
     setEmail(customer?.email ?? "");
   }, [customer?.id, customer?.name, customer?.phone, customer?.email]);
+  const phoneChanged = phone.trim() !== (customer?.phone ?? "").trim();
+  const invalidName = name.trim().split(/\s+/)[0].length < 2;
+  const invalidPhone = phoneChanged && !isValidPhoneInput(phone);
+  const changed = name.trim() !== (customer?.name ?? "").trim() || phoneChanged;
   const save = async () => {
-    if (saving || name.trim().length < 2 || !isValidPhoneInput(phone)) return;
+    if (saving || !changed || invalidName || invalidPhone) return;
     setSaving(true);
     try {
       await updateProfile({ name, phone, email });
@@ -134,6 +139,11 @@ export default function AccountSettingsScreen() {
             <MobileInput
               label="Full name"
               value={name}
+              blurError={
+                invalidName
+                  ? "Enter a first name with at least two letters."
+                  : undefined
+              }
               onChangeText={setName}
               autoCapitalize="words"
             />
@@ -141,7 +151,7 @@ export default function AccountSettingsScreen() {
               label="Phone number"
               value={phone}
               blurError={
-                !isValidPhoneInput(phone)
+                invalidPhone
                   ? "Enter a 10-digit local number or use +260."
                   : undefined
               }
@@ -159,11 +169,9 @@ export default function AccountSettingsScreen() {
             />
           </View>
           <PrimaryButton
-            label="Save Changes"
+            label="Save changes"
             loading={saving}
-            disabled={
-              saving || name.trim().length < 2 || !isValidPhoneInput(phone)
-            }
+            disabled={saving || !changed || invalidName || invalidPhone}
             onPress={save}
           />
           <SecondaryButton
@@ -230,14 +238,26 @@ export default function AccountSettingsScreen() {
         <CustomerBottomDrawer
           visible={passwordOpen}
           title="Change password"
-          initialSnap="expanded"
-          onDismiss={closePassword}
+          initialSnap="half"
+          onDismiss={() => {
+            if (!changingPassword) closePassword();
+          }}
           footer={
             <PrimaryButton
               label="Save password"
-              disabled={!currentPassword || newPassword.length < 8}
+              loading={changingPassword}
+              disabled={
+                changingPassword || !currentPassword || newPassword.length < 8
+              }
               onPress={async () => {
-                if (await changePassword(currentPassword, newPassword)) {
+                if (changingPassword) return;
+                setChangingPassword(true);
+                const success = await changePassword(
+                  currentPassword,
+                  newPassword,
+                );
+                setChangingPassword(false);
+                if (success) {
                   closePassword();
                   toast.success("Password changed.");
                 } else {
@@ -260,10 +280,19 @@ export default function AccountSettingsScreen() {
             onChangeText={setCurrentPassword}
           />
           <AuthPasswordInput
-            label="New password (at least 8 characters)"
+            label="New password"
             value={newPassword}
             onChangeText={setNewPassword}
           />
+          <Text
+            style={{
+              fontFamily: "Poppins_500Medium",
+              fontSize: 13,
+              color: nwcColors.muted,
+            }}
+          >
+            Use at least 8 characters.
+          </Text>
         </CustomerBottomDrawer>
       </View>
     </Screen>

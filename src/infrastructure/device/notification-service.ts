@@ -32,7 +32,7 @@ export const notificationService = {
       const token = await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined);
       return nativeSuccess({ token: token.data, provider: "expo" });
     } catch {
-      return nativeUnavailable("not-configured", "Push notifications need an Expo project ID before production registration.");
+      return nativeUnavailable("not-configured", "Could not enable alerts on this phone. You can still see updates in the app.");
     }
   },
   async scheduleLocalNotification(input: LocalNotificationInput): Promise<NativeServiceResult<{ id: string }>> {
