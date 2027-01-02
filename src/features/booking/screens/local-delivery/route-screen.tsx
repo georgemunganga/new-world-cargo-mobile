@@ -354,13 +354,13 @@ export default function LocalDeliveryRouteScreen() {
         />
       ) : null}
       <View style={styles.page}>
-        <LocalDeliveryMapBackdrop
+        {focused && <LocalDeliveryMapBackdrop
           pickup={localDraft.pickup}
           destination={localDraft.destination}
           adjustingTarget={adjustingTarget}
           bottomInset={mapInset}
           routeReady={routeReady}
-        />
+        />}
         <View style={styles.topBar}>
           <IconButton
             label="Go back"

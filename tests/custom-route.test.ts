@@ -54,3 +54,11 @@ it("rejects incomplete stops and oversized instructions before submission", () =
     customInstructions({ service: "custom", requestDetail: "Call first" }),
   ).toBe("Call first");
 });
+
+it("does not repeat city and area in the instructions", () => {
+  const notes = customInstructions({
+    service: "custom",
+    stops: [point("Market, Chunga, Lusaka")],
+  });
+  expect(notes).toBe("Between pickup and final delivery:\n1. Market, Chunga, Lusaka");
+});

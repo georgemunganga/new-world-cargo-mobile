@@ -117,8 +117,14 @@ export function ShipmentTicket({
               </Text>
               <Text style={styles.place}>{origin || "Add pickup"}</Text>
             </View>
+            {custom && draft.stops?.map((point, index) => (
+              <View key={index}>
+                <Text style={styles.label}>Stop {index + 1}</Text>
+                <Text style={styles.place}>{customStopLabel(point)}</Text>
+              </View>
+            ))}
             <View>
-              <Text style={styles.label}>To</Text>
+              <Text style={styles.label}>{custom && draft.stops?.length ? "Final delivery" : "To"}</Text>
               <Text style={styles.place}>
                 {destination || "Add destination"}
               </Text>

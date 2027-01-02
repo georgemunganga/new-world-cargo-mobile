@@ -4,6 +4,7 @@ export function stopText(point: Address) {
   return [
     ...new Set(
       [point.detail, point.area, point.city]
+        .flatMap((v) => v.split(","))
         .map((v) => v.trim())
         .filter(Boolean),
     ),

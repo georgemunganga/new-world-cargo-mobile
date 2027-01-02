@@ -9,7 +9,7 @@ import { savedPlaceToAddress } from "@/src/domain/booking/account-directory-book
 import { routeSuggestionToAddress } from "@/src/infrastructure/maps/route-autocomplete";
 import { LocalLocationPicker } from "@/src/features/navigation/maps/local-location-picker";
 import type { Address } from "@/src/domain/cargo";
-import { stopText } from "@/src/domain/booking/custom-route";
+import { localStopLabel } from "../local-stop-label";
 import { ManualStop } from "../screens/custom/custom-editor";
 import { SavedStops } from "./saved-stops";
 import { DeliverySheet } from "./local-order-editor";
@@ -178,7 +178,7 @@ export function RequestStops({
                   fontSize: 14,
                 }}
               >
-                {stopText(point)}
+                {localStopLabel(point) || point.city}
               </Text>
             </View>
           </TouchableOpacity>

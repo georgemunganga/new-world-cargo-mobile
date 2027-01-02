@@ -1,4 +1,3 @@
-import { stopText } from "@/src/domain/booking/custom-route";
 import { useState } from "react";
 import { router } from "expo-router";
 import { Text } from "@/src/shared/ui/typography";
@@ -57,18 +56,6 @@ export default function CustomReviewScreen() {
       {customDraft.requestDetail?.trim() && (
         <Text style={{ color: c.foreground }}>{customDraft.requestDetail}</Text>
       )}
-      {customDraft.stops?.map((point, index) => (
-        <SummaryRow
-          key={index}
-          label={"Stop " + (index + 1)}
-          value={stopText(point)}
-          onEdit={
-            busy
-              ? undefined
-              : () => router.push("/custom/route?edit=route" as never)
-          }
-        />
-      ))}
       <ShipmentTicket
         draft={customDraft}
         onEditRoute={
