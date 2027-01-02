@@ -343,10 +343,10 @@ export function RouteEntryCard({
             );
           })}
         </View>
-        {active && !query.trim() && onManualEntryPress && !(scope==="import"&&active==="from") && (
+        {active && onManualEntryPress && (!query.trim()||query===(active==="from"?from.value:to.value)) && !(scope==="import"&&active==="from") && (
           <TouchableOpacity accessibilityRole="button" onPress={()=>{version.current++; Keyboard.dismiss();onManualEntryPress(active,true)}} style={{flexDirection:"row",gap:12,alignItems:"center",minHeight:54,paddingHorizontal:6}}>
             <AppIcon name="crosshairs-gps" color={nwcColors.foreground} size={23}/>
-            <Text style={{fontFamily:"Poppins_600SemiBold",color:nwcColors.foreground}}>Use my location</Text>
+            <View style={{flex:1}}><Text style={{fontFamily:"Poppins_600SemiBold",color:nwcColors.foreground}}>Use my location</Text><Text style={{fontSize:12,color:nwcColors.muted}}>{active==="from"?"Pick up at my current position":"Deliver to my current position"}</Text></View>
           </TouchableOpacity>
         )}
         {scope!=="local" && active==="to" && !query.trim() && savedPlaces}

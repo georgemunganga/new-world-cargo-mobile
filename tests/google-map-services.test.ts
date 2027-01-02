@@ -98,6 +98,7 @@ describe("Google map services", () => {
             JSON.stringify({
               routes: [
                 {
+                  duration:"181s",
                   polyline: {
                     geoJsonLinestring: {
                       coordinates: [
@@ -114,9 +115,10 @@ describe("Google map services", () => {
           ),
       ),
     );
-    const { computeGoogleRoadRoute } =
+    const { computeGoogleRoadRoute,googleRoadPreview } =
       await import("../src/infrastructure/maps/google-routes-service");
 
+    await expect(googleRoadPreview({latitude:-15.4,longitude:28.3},{latitude:-15.38,longitude:28.32})).resolves.toMatchObject({minutes:4});
     await expect(
       computeGoogleRoadRoute(
         { latitude: -15.4, longitude: 28.3 },

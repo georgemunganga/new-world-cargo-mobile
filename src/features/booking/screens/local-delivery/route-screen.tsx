@@ -323,6 +323,8 @@ export default function LocalDeliveryRouteScreen() {
           city={localCity ?? defaultMapCity}
           startAtCurrentLocation={useGps||!localDraft[adjustingTarget]}
           target={adjustingTarget}
+          localDraft={localDraft}
+          otherStop={adjustingTarget==="pickup"?localDraft.destination:localDraft.pickup}
           initial={localDraft[adjustingTarget]}
           onClose={() => setAdjustingTarget(null)}
           onConfirm={(address) => {

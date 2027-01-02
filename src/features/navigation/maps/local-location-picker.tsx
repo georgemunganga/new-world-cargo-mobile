@@ -5,6 +5,9 @@ export type LocalLocationPickerProps = {
   restrictToCity?: boolean;
   startAtCurrentLocation?: boolean;
   initial?: Address;
+  otherStop?:Address;
+  localDraft?:import("@/src/domain/cargo").LocalDeliveryDraft;
+  addressBook?:boolean;
   target: "pickup" | "destination";
   onClose: () => void;
   onConfirm: (address: Address) => void;

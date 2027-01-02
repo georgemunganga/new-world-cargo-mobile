@@ -219,6 +219,8 @@ export function LocationFinderDrawer({
       </CustomerBottomDrawer>
       {mapOpen ? (
         <LocalLocationPicker
+          addressBook
+          startAtCurrentLocation={!selectedAddress}
           city={{
             city: selected?.city || "Lusaka",
             latitude: selected?.latitude ?? -15.3875,

@@ -126,6 +126,7 @@ export default function IntercityRouteScreen() {
           initial={mapInitial}
           startAtCurrentLocation={!mapInitial}
           target={target}
+          otherStop={target==="pickup"?intercityDraft.destinationAddress:intercityDraft.originAddress}
           onClose={() => setTarget(null)}
           onConfirm={(address) => {
             updateIntercityDraft(
