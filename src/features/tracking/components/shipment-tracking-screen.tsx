@@ -74,9 +74,10 @@ export function ShipmentTrackingScreen({
             <Text style={styles.note}>Route locations are not yet available.</Text>
           ) : route.mapped !== "both" ? (
             <Text style={styles.note}>
+              {route.approximate ? "Approximate location. " : ""}
               {route.mapped === "origin"
-                ? "Showing the origin area. The destination pin is not yet available."
-                : "Showing the destination area. The origin pin is not yet available."}
+                ? "Origin area only. The destination pin is not yet available."
+                : "Destination area only. The origin pin is not yet available."}
             </Text>
           ) : route.approximate ? (
             <Text style={styles.note}>

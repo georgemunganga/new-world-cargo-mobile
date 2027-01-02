@@ -18,6 +18,15 @@ describe("tracking route overview", () => {
     expect(trackingRouteOverview({ ...shipment, pickup: missing }).mapped).toBe("destination");
     expect(trackingRouteOverview({ ...shipment, pickup: missing, destination: missing }).mapped).toBe("none");
   });
+  it("prefers city and province over country on import previews", () => {
+    const latitude = (city: string) => trackingRouteOverview({
+      ...shipment, pickup: { city, area: "", detail: "" },
+    }).pickup.latitude;
+    expect(latitude("Shenzhen, Guangdong, China")).toBe(22.5431);
+    expect(latitude("Guangdong, China")).toBe(23.1291);
+    expect(latitude("Yiwu, China")).toBe(29.31);
+    expect(latitude("Kitwe, Zambia")).toBe(-12.8024);
+  });
   it("recognises country and city names in legacy branch labels", () => {
     const route = trackingRouteOverview(shipment);
     expect(route.pickup.latitude).toBe(35.86);

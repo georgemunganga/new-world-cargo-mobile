@@ -2,6 +2,12 @@ import type { Address, Shipment } from "@/src/domain/cargo";
 
 // These anchors are for a country/city overview, never a parcel's live location.
 const overviewAnchors: Record<string, [number, number]> = {
+  guangzhou: [23.1291, 113.2644],
+  shenzhen: [22.5431, 114.0579],
+  yiwu: [29.31, 120.08],
+  shanghai: [31.23, 121.47],
+  // Regional overview centred on the provincial capital, never an office pin.
+  guangdong: [23.1291, 113.2644],
   china: [35.86, 104.2],
   zambia: [-13.13, 27.85],
   lusaka: [-15.3875, 28.3228],
@@ -26,8 +32,10 @@ function overviewAddress(address: Address) {
     .filter(Boolean)
     .join(" ")
     .toLowerCase();
-  const place = Object.keys(overviewAnchors)
-    .sort((first, second) => second.length - first.length)
+  // Match cities before provinces and countries regardless of spelling length.
+  const regions = ["guangdong", "china", "zambia", "tanzania", "zimbabwe"];
+  const cities = Object.keys(overviewAnchors).filter(name => !regions.includes(name));
+  const place = [...cities, ...regions]
     .find((name) => new RegExp(`\\b${name}\\b`, "i").test(location));
   const anchor = place ? overviewAnchors[place] : undefined;
   return anchor

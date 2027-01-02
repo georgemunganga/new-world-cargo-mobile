@@ -27,7 +27,7 @@ Home now uses the same map policy as booking and tracking. A preliminary pulse i
 
 ## Native observations
 
-On the TECNO, a pending City-to-City booking showed the road route, two endpoints, a bold service heading and waiting instructions without a false rider search. An import returned only one mappable area. A single point now uses the labelled map and explains which endpoint is missing. When neither point is known, generic tracking keeps navigation and status visible without a default map. The test account had no matching Custom Request shipment.
+On the TECNO, a pending City-to-City booking showed the road route, two endpoints, a bold service heading and waiting instructions without a false rider search. An import returned only one mappable area. A single point now uses the labelled map and explains which endpoint is missing. When neither point is known, generic tracking keeps navigation and status visible without a default map. The test account had no matching Custom Request shipment. Approximate previews now prefer a recognised city over a province or country, including when the city name is shorter. Guangdong alone uses the provincial capital for framing. An overview cannot verify the location of an office or parcel.
 
 ## Remaining release checks
 
