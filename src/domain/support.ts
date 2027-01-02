@@ -47,3 +47,15 @@ export function supportInput(
     ? { topic, detail, shipmentReference: reference }
     : { topic, detail };
 }
+
+export type SupportMessage = {
+  id: string;
+  sender: "support" | "customer";
+  body: string;
+  time: string;
+};
+export type SupportConversation = {
+  item: SupportCase;
+  messages: SupportMessage[];
+  canReply: boolean;
+};

@@ -1,3 +1,10 @@
+import { useIsFocused } from "@react-navigation/native";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  readSupportConversation,
+  replyToSupport,
+} from "@/src/infrastructure/laravel/laravel-support-adapter";
+import { useRef } from "react";
 import { useState, useCallback } from "react";
 import {
   View,
@@ -198,7 +205,58 @@ export default function SupportScreen() {
   const loading = support.status === "submitting";
   const key = JSON.stringify([ref, topic]);
   const text = key === draft.key ? draft.text : "";
-  const item = support.cases.find((x) => x.id === selected);
+  const focused = useIsFocused();
+  const client = useQueryClient();
+  const threadKey = ["support-conversation", customer?.id, selected];
+  const thread = useCustomerQuery({
+    queryKey: threadKey,
+    enabled: focused && page === "case" && !!customer && !!selected,
+    queryFn: () => readSupportConversation(selected),
+    staleTime: 0,
+    refetchInterval: page === "case" && focused ? 10000 : false,
+    refetchIntervalInBackground: false,
+  });
+  const item =
+    thread.data?.item ?? support.cases.find((x) => x.id === selected);
+  const messages = thread.data?.messages ?? [];
+  const lastId = messages[messages.length - 1]?.id ?? "0";
+  const [reply, setReply] = useState<{
+    id: string;
+    last: string;
+    text: string;
+  } | null>(null);
+  const [sending, setSending] = useState(false);
+  const [replyError, setReplyError] = useState("");
+  const writing = useRef(false);
+  const sendReply = async () => {
+    if (
+      writing.current ||
+      !reply?.text.trim() ||
+      reply.id !== selected ||
+      reply.last !== lastId ||
+      !thread.data?.canReply ||
+      thread.isStale
+    )
+      return;
+    writing.current = true;
+    setSending(true);
+    setReplyError("");
+    try {
+      await client.cancelQueries({ queryKey: threadKey });
+      const result = await replyToSupport(selected, reply.text, reply.last);
+      client.setQueryData(threadKey, result);
+      setReply(null);
+      void support.refresh();
+    } catch {
+      setReplyError(
+        "Reply not confirmed. Close this sheet and check the conversation before sending again.",
+      );
+      void thread.refresh();
+    } finally {
+      writing.current = false;
+      setSending(false);
+    }
+  };
   const orderList = orders.data ?? [];
   const current = orderList.find((o) => o.code === ref);
   const availableTopics = topics.map(([name, icon]) => {
@@ -253,6 +311,7 @@ export default function SupportScreen() {
   };
   const reload = () => {
     if (page === "home" || page === "orders") void orders.refresh();
+    if (page === "case") void thread.refresh();
     void support.refresh();
   };
   const title = {
@@ -550,6 +609,76 @@ export default function SupportScreen() {
                   <Text style={small}>{e.time}</Text>
                 </View>
               ))}
+              {messages.map((msg) => {
+                const mine = msg.sender === "customer";
+                const time = Number.isFinite(Date.parse(msg.time))
+                  ? new Date(msg.time).toLocaleString([], {
+                      month: "short",
+                      day: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })
+                  : "";
+                return (
+                  <View
+                    key={msg.id}
+                    style={{
+                      alignSelf: mine ? "flex-end" : "flex-start",
+                      backgroundColor: mine ? c.primary : c.surfaceRaised,
+                      borderRadius: 20,
+                      padding: 14,
+                      maxWidth: "90%",
+                      gap: 5,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontFamily: "Poppins_600SemiBold",
+                        fontSize: 13,
+                        color: mine ? c.brandNavy : c.foreground,
+                      }}
+                    >
+                      {mine ? "You" : "NWC Support"}
+                    </Text>
+                    <Text
+                      selectable
+                      style={{
+                        fontSize: 16,
+                        lineHeight: 23,
+                        color: mine ? c.primaryInk : c.foreground,
+                      }}
+                    >
+                      {msg.body}
+                    </Text>
+                    <Text
+                      style={{
+                        fontSize: 12,
+                        color: mine ? c.brandNavy : c.muted,
+                      }}
+                    >
+                      {time}
+                    </Text>
+                  </View>
+                );
+              })}
+              {thread.errorMessage ? (
+                <Row
+                  icon="refresh"
+                  title="Retry conversation"
+                  onPress={() => void thread.refresh()}
+                />
+              ) : null}
+              {thread.data?.canReply && (
+                <PrimaryButton
+                  label="Reply"
+                  icon="message-outline"
+                  disabled={thread.isStale}
+                  onPress={() => {
+                    setReplyError("");
+                    setReply({ id: selected, last: lastId, text: "" });
+                  }}
+                />
+              )}
               <Row
                 title="Add attachment"
                 detail={
@@ -564,6 +693,65 @@ export default function SupportScreen() {
             </>
           )}
         </ScrollView>
+        {reply && reply.id === selected && page === "case" && (
+          <DeliverySheet
+            height={390}
+            title="Reply to support"
+            onClose={() => {
+              if (!sending) setReply(null);
+            }}
+            footer={
+              <PrimaryButton
+                loading={sending}
+                label="Send reply"
+                disabled={
+                  sending ||
+                  !reply.text.trim() ||
+                  !!replyError ||
+                  reply.last !== lastId ||
+                  thread.isStale ||
+                  !thread.data?.canReply
+                }
+                onPress={() => void sendReply()}
+              />
+            }
+          >
+            <TextInput
+              accessibilityLabel="Your reply"
+              multiline
+              editable={!sending}
+              value={reply.text}
+              onChangeText={(text) => setReply({ ...reply, text })}
+              maxLength={4000}
+              placeholder="Write a message"
+              placeholderTextColor={c.muted}
+              style={{
+                backgroundColor: c.surfaceRaised,
+                padding: 16,
+                borderRadius: 20,
+                minHeight: 110,
+                maxHeight: 170,
+                textAlignVertical: "top",
+                fontSize: 16,
+                color: c.foreground,
+              }}
+            />
+            {!!replyError && (
+              <Text accessibilityRole="alert" style={{ color: c.error }}>
+                {replyError}
+              </Text>
+            )}
+            {!replyError &&
+              (reply.last !== lastId ||
+                !thread.data?.canReply ||
+                thread.isStale) && (
+                <Text style={small}>
+                  This request changed. Review the latest messages before
+                  replying.
+                </Text>
+              )}
+          </DeliverySheet>
+        )}
         {composing && (
           <DeliverySheet
             height={410}
