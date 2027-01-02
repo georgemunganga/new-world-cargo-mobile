@@ -98,6 +98,7 @@ export default function ImportRouteScreen() {
         if (!branch) return;
         current.current.updateImportDraft({
           quote: undefined,
+          destinationAddress: routeSuggestionToAddress(branch),
           destinationCity: branch.city,
           destinationBranchId: branch.branchId,
           destinationLatitude: branch.latitude,

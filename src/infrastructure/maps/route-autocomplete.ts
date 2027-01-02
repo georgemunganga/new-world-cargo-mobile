@@ -164,8 +164,14 @@ function mapOfficeToSuggestion(
   const label = office.name || "Newworld Cargo branch";
   const detail = office.detail || office.address || "Newworld Cargo branch";
   const knownPlace = knownPlaceFor(`${label} ${detail}`);
+  // The directory currently returns a state centroid as its city pin.
+  // Only use a known city estimate for province-level Zambian records.
+  const estimate = knownPlace?.country==="Zambia" &&
+    /\bprovince\b/i.test(office.city??"") &&
+    (office.countryCode?.toUpperCase()==="ZM" || office.country==="Zambia")
+    ? knownPlace : undefined;
   const city =
-    office.city || knownPlace?.city || inferUnknownCity(`${label}, ${detail}`);
+    estimate?.city || office.city || knownPlace?.city || inferUnknownCity(`${label}, ${detail}`);
   return {
     id: `branch-${office.id ?? label}`,
     label,
@@ -175,8 +181,8 @@ function mapOfficeToSuggestion(
     area: city,
     country: office.country || knownPlace?.country,
     countryCode: office.countryCode?.toUpperCase(),
-    latitude: office.latitude ?? knownPlace?.latitude,
-    longitude: office.longitude ?? knownPlace?.longitude,
+    latitude: estimate?.latitude ?? office.latitude ?? knownPlace?.latitude,
+    longitude: estimate?.longitude ?? office.longitude ?? knownPlace?.longitude,
     kind: "branch",
   };
 }

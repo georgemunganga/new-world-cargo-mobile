@@ -62,3 +62,11 @@ it("loads the directory with the customer session and retries a failed request",
  expect(await routes.loadRouteReferenceData()).toHaveLength(3);
  expect(get).toHaveBeenCalledWith("/api/v1/reference-data",{auth:true});
 });
+
+it("does not use the province centre for a named Lusaka office",async()=>{
+ const routes=await import("../src/infrastructure/maps/route-autocomplete");
+ get.mockResolvedValueOnce({data:{offices:[{...offices[0],city:"Lusaka Province",latitude:-15.5,longitude:29.8},offices[1]]}});
+ await routes.loadRouteReferenceData();
+ expect(routes.importOffices("to","")[0]).toMatchObject({city:"Lusaka",longitude:28.3228});
+ expect(routes.importOffices("to","")[1]).toMatchObject({city:"Kitwe",longitude:28.2});
+});

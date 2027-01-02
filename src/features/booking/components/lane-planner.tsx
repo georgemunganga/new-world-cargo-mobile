@@ -315,7 +315,7 @@ export function LanePlanner({
                 ? [importDraft.originCity, importDraft.originCountry]
                     .filter(Boolean)
                     .join(", ")
-                : localStopLabel({ detail: point.detail }) || point.city
+                : point.branchId && point.label ? point.label : localStopLabel({ detail: point.detail }) || point.city
               : "";
             return (
               <TouchableOpacity
@@ -667,6 +667,7 @@ function ReceivingEditor({
           </Text>
         </TouchableOpacity>
       )}
+      <Text style={{color:c.muted}}>Branch locations on the map are approximate.</Text>
       {branches.map((o) => {
         const selected = o.branchId === patch.receivingHubBranchId;
         return (

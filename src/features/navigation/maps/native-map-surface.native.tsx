@@ -147,6 +147,7 @@ function ConfiguredNativeMapSurface({
   const [roadRouteUnavailable, setRoadRouteUnavailable] = useState(false);
   const [showDetailedMap, setShowDetailedMap] = useState(!international);
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
+  const frameKey=selectionKey+"@"+Math.round(viewport.height);
   const [worldRegion, setWorldRegion] = useState<Region>(
     internationalOverviewRegion,
   );
@@ -269,13 +270,13 @@ function ConfiguredNativeMapSurface({
       !international ||
       !mapReady ||
       !selectionKey ||
-      lastFramedSelection.current === selectionKey
+      lastFramedSelection.current === frameKey
     )
       return;
-    lastFramedSelection.current = selectionKey;
+    lastFramedSelection.current = frameKey;
     if (coordinates.length === 2) {
       map.current?.fitToCoordinates(selectedRoute, {
-        edgePadding: { top: 100, right: 55, bottom: 45, left: 35 },
+        edgePadding: international && bottomInset != null ? {top:28,right:70,bottom:28,left:30} : { top: 100, right: 55, bottom: 45, left: 35 },
         animated: true,
       });
     } else {
@@ -284,7 +285,7 @@ function ConfiguredNativeMapSurface({
         { duration: 650 },
       );
     }
-  }, [coordinates, international, mapReady, selectedRoute, selectionKey]);
+  }, [coordinates, international, mapReady, selectedRoute, selectionKey,frameKey,bottomInset]);
 
   const framedOperator = useRef(false);
   useEffect(() => {
@@ -390,7 +391,7 @@ function ConfiguredNativeMapSurface({
       map.current?.fitToCoordinates(
         international ? selectedRoute : coordinates,
         {
-          edgePadding: { top: 100, right: 55, bottom: 45, left: 35 },
+          edgePadding: international && bottomInset != null ? {top:28,right:70,bottom:28,left:30} : { top: 100, right: 55, bottom: 45, left: 35 },
           animated: true,
         },
       );
@@ -406,7 +407,7 @@ function ConfiguredNativeMapSurface({
       onLayout={(event) => setViewport(event.nativeEvent.layout)}
       style={[
         styles.wrap,
-        fill ? [styles.fill, { bottom: bottomInset == null ? "57%" : 0 }] : { height },
+        fill ? [styles.fill, { bottom: bottomInset == null ? "57%" : international ? bottomInset : 0 }] : { height },
         style,
       ]}
     >
@@ -419,7 +420,7 @@ function ConfiguredNativeMapSurface({
           }}
           ref={map}
           provider={PROVIDER_GOOGLE}
-          mapPadding={bottomInset == null ? undefined : { top: 0, right: 0, bottom: Math.min(Math.round(bottomInset), Math.max(0, Math.floor(viewport.height)-160)), left: 0 }}
+          mapPadding={bottomInset == null || international ? undefined : { top: 0, right: 0, bottom: Math.min(Math.round(bottomInset), Math.max(0, Math.floor(viewport.height)-160)), left: 0 }}
           customMapStyle={brandMapStyle}
           style={StyleSheet.absoluteFill}
           initialRegion={international ? undefined : region}
