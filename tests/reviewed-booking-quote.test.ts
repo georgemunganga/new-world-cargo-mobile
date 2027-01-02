@@ -163,7 +163,12 @@ describe("reviewed server quotes", () => {
     vi.mocked(apiClient.post).mockResolvedValue({data:{...quote(),currency:"ZMW"}});
     await expect(estimateBookingQuote("local",draft)).rejects.toMatchObject({code:"QUOTE_REQUIRED"});
   });
-  it.each(["intercity","import"] as const)("keeps nonlocal %s USD contract",async service=>{
+  it("accepts a signed domestic City-to-City ZMW price",async()=>{
+    vi.mocked(apiClient.post).mockResolvedValue({data:{...quote(),currency:"ZMW",quotePayload:{total:12.5,currency:"ZMW"}}});
+    expect(await estimateBookingQuote("intercity",{originCity:"A",destinationCity:"B"})).toMatchObject({formattedTotal:"K 12.50"});
+  });
+  it("keeps international imports in USD",async()=>{
+    const service="import";
     vi.mocked(apiClient.post).mockResolvedValue({data:{...quote(),currency:"ZMW",quotePayload:{total:12.5,currency:"ZMW"}}});
     await expect(estimateBookingQuote(service,{originCity:"A",destinationCity:"B"})).rejects.toMatchObject({code:"PRICING_NOT_CONFIGURED"});
   });

@@ -55,7 +55,7 @@ export default function IntercityReviewScreen() {
       serviceLabel="City-to-City"
       progressSteps={intercitySteps}
       title="Review shipment"
-      detail="Check the route, cargo and total."
+      detail="Check your route and cargo."
       continueLabel={
         pricing.loading
           ? "Updating price..."

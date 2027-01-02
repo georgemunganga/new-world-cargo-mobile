@@ -14,9 +14,9 @@ export function useReviewedBookingQuote(
   update: (patch: { quote?: BookingQuote }) => void,
   enabled = true,
 ) {
-  const requestKey = enabled ? JSON.stringify(
-    bookingQuoteRequestFromDraft(service, draft),
-  ) : "";
+  const requestKey = enabled
+    ? JSON.stringify(bookingQuoteRequestFromDraft(service, draft))
+    : "";
   const latest = useRef({ draft, update });
   latest.current = { draft, update };
   const [version, setVersion] = useState(0);
@@ -30,15 +30,36 @@ export function useReviewedBookingQuote(
   useEffect(() => {
     let active = true;
     if (!enabled) {
-      setState({key: requestKey, version, loading: false, error: ""});
+      setState({ key: requestKey, version, loading: false, error: "" });
       return;
     }
     setState({ key: requestKey, version, loading: true, error: "" });
+    let expiry: ReturnType<typeof setTimeout> | undefined;
     void estimateBookingQuote(service, latest.current.draft)
       .then((quote) => {
         if (!active) return;
         requireReviewedQuote(service, { ...latest.current.draft, quote });
         latest.current.update({ quote: quote! });
+        if (
+          (service === "import" || service === "intercity") &&
+          quote?.expiresAt
+        ) {
+          const remaining = Date.parse(quote.expiresAt) - Date.now();
+          if (remaining < 2147483647)
+            expiry = setTimeout(
+              () => {
+                if (active)
+                  setState({
+                    key: requestKey,
+                    version,
+                    loading: false,
+                    error:
+                      "Estimate expired. Refresh to check the latest rate.",
+                  });
+              },
+              Math.max(0, remaining),
+            );
+        }
         setState({ key: requestKey, version, loading: false, error: "" });
       })
       .catch((error) => {
@@ -52,11 +73,13 @@ export function useReviewedBookingQuote(
       });
     return () => {
       active = false;
+      clearTimeout(expiry);
     };
   }, [service, requestKey, version, enabled]);
 
   const loading =
-    enabled && (state.loading || state.key !== requestKey || state.version !== version);
+    enabled &&
+    (state.loading || state.key !== requestKey || state.version !== version);
   const refresh = () => setVersion((value) => value + 1);
   const confirmable = () => {
     if (!enabled || loading) return false;

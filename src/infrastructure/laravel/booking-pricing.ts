@@ -257,7 +257,7 @@ export function bookingQuoteRequestFromDraft(
 }
 
 function acceptedCurrency(service: BookingService, currency: string, pending = false) {
-  return currency === "USD" || (currency === "ZMW" && (service === "local" || pending));
+  return currency === "USD" || (currency === "ZMW" && (service === "local" || service === "intercity" || pending));
 }
 
 function normalizeQuote(

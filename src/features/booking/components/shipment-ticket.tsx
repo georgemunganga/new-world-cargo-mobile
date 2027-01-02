@@ -1,6 +1,6 @@
 import {cargoVolume} from "@/src/domain/booking/booking-validation";
 import { vehicleLabels } from "../local-vehicle";
-import { localEstimateLabel } from "../local-estimate";
+import { lanePrice } from "../lane-price";
 import { customStopLabel, localStopLabel } from "@/src/features/booking/local-stop-label";
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
@@ -241,73 +241,37 @@ export function ShipmentTicket({
   );
 }
 export function ShipmentCharges({
-  quote,
-  loading,
-  error,
+  quote, loading, error, international = false,
 }: {
   quote?: BookingQuote;
   loading?: boolean;
   error?: string;
+  international?: boolean;
 }) {
-  const nwcColors = useNwcColors();
-  const styles = createThemedStyles_styles(nwcColors);
-
-  if (
-    !loading &&
-    !error &&
-    quote?.breakdown?.pricingStatus === "pending_operations_pricing"
-  ) {
-    return (
-      <View style={styles.charges}>
-        <Text style={styles.chargesTitle}>
-          {localEstimateLabel(quote) ?? "Price pending"}
-        </Text>
-        <Text style={styles.note}>
-          Send a request to get a price. No payment is due now.
-        </Text>
-      </View>
-    );
-  }
-  if (loading)
-    return (
-      <View style={styles.charges}>
-        <Text style={styles.chargesTitle}>Price summary</Text>
-        <SkeletonGroup label="Loading quote">
-          <Skeleton style={{ height: 28, width: "70%" }} />
-          <Skeleton style={{ height: 16, width: "90%" }} />
-        </SkeletonGroup>
-      </View>
-    );
+  const styles = createThemedStyles_styles(useNwcColors());
+  const price = lanePrice(quote, international);
+  if (loading) return (
+    <View style={styles.charges}>
+      <SkeletonGroup label="Loading quote">
+        <Skeleton style={{ height: 24, width: "55%" }} />
+        <Skeleton style={{ height: 16, width: "90%" }} />
+      </SkeletonGroup>
+    </View>
+  );
+  if(error || !quote) return error ? (
+    <View style={styles.charges}><Text accessibilityRole="alert" style={styles.note}>{error}</Text></View>
+  ) : null;
   return (
     <View style={styles.charges}>
-      <Text style={styles.chargesTitle}>Price summary</Text>
-      <View style={styles.totalRow}>
-        <Text style={styles.totalLabel}>Estimated total</Text>
-        <Text style={styles.total}>
-          {loading
-            ? "Updating..."
-            : error
-              ? "Price pending"
-              : quote?.source === "server"
-                ? quote.formattedTotal
-                : "Quote pending"}
-        </Text>
-      </View>
-      {quote?.source === "server" && !loading && !error ? (
-        <Text style={styles.note}>
-          {quote.currency} · Review the quoted amount before confirming.
-        </Text>
-      ) : (
-        <Text
-          accessibilityRole={error ? "alert" : undefined}
-          style={styles.note}
-        >
-          {error || "Price will be available after booking is confirmed."}
-        </Text>
-      )}
+      {price.amount ? <View style={styles.totalRow}>
+        <Text style={styles.totalLabel}>Estimate</Text>
+        <Text style={styles.total}>{price.amount.replace(/^Est\. /, "")}</Text>
+      </View> : <Text style={styles.chargesTitle}>{price.title}</Text>}
+      <Text style={styles.note}>{price.note}</Text>
     </View>
   );
 }
+
 const createThemedStyles_styles = (nwcColors: NwcPalette) =>
   StyleSheet.create({
     ticket: {

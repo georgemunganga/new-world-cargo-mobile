@@ -63,7 +63,7 @@ export default function ImportReviewScreen() {
       serviceLabel="International Imports"
       progressSteps={importSteps}
       title="Review your import"
-      detail="Check the route, freight method and total."
+      detail="Check your route, freight method and cargo."
       continueLabel={
         pricing.loading
           ? "Updating price..."
@@ -126,6 +126,7 @@ export default function ImportReviewScreen() {
         />
       ) : null}
       <ShipmentCharges
+        international
         quote={detailsComplete ? importDraft.quote : undefined}
         loading={pricing.loading}
         error={pricing.error}

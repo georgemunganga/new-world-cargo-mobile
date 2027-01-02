@@ -1,3 +1,4 @@
+import { lanePrice } from "../lane-price";
 import { RoundCheck } from "@/src/shared/ui/round-check";
 import { CustomerConfirmationDialog } from "@/src/shared/ui/customer-confirmation-dialog";
 import { localIntercityStops } from "@/src/domain/booking/booking-validation";
@@ -150,14 +151,8 @@ export function LanePlanner({
     international ? updateImportDraft : updateIntercityDraft,
     quoteEnabled,
   );
-  const price =
-    quoteEnabled &&
-    !pricing.loading &&
-    !pricing.error &&
-    draft.quote?.source === "server" &&
-    draft.quote.breakdown?.pricingStatus !== "pending_operations_pricing"
-      ? draft.quote.formattedTotal
-      : undefined;
+  const estimate = lanePrice(draft.quote,international);
+  const price = quoteEnabled && !pricing.loading && !pricing.error ? estimate.amount : undefined;
   const contacts = international
     ? importDraft.consignee?.name
     : [intercityDraft.sender?.name, intercityDraft.receiver?.name]
@@ -349,11 +344,7 @@ export function LanePlanner({
                   accessibilityLiveRegion="polite"
                   style={{ textAlign: "center", color: c.foreground }}
                 >
-                  {price ||
-                    (draft.quote?.breakdown?.pricingStatus ===
-                    "pending_operations_pricing"
-                      ? "Quote required before payment"
-                      : "Price unavailable")}
+                  {price || (international ? "USD quote on request" : "Quote on request")}
                 </Text>
               )}
             {quoteEnabled && !!pricing.error && (
