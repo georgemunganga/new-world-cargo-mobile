@@ -10,7 +10,6 @@ import { uuid } from "expo-modules-core";
 import { apiClient } from "@/src/infrastructure/api/client";
 import {
   bookingQuoteRequestFromDraft,
-  estimateBookingQuote,
   requireReviewedQuote,
 } from "@/src/infrastructure/laravel/booking-pricing";
 import type {
@@ -293,13 +292,14 @@ export const laravelBookingRepository: BookingRepository = {
         customerId:input.customerId??"",service:input.service,sourceDraft:input.sourceDraft,isActive:input.isActive,
         validate,
         prepare:async()=>{
+          // Custom requests are priced after review, even when all stops have pins.
           const quote=input.service==="custom"
-            ? await estimateBookingQuote(input.service,input.draft)
+            ? undefined
             : requireReviewedQuote(input.service,input.draft);
           if(input.isActive?.()===false) throw Error("Your account changed.");
           const uploadedDraft=await uploadDraftAttachments(input.draft);
           if(input.isActive?.()===false) throw Error("Your account changed.");
-          const quotedDraft=quote && uploadedDraft && typeof uploadedDraft==="object"
+          const quotedDraft=uploadedDraft && typeof uploadedDraft==="object"
             ? {...uploadedDraft,quote}:uploadedDraft;
           if(input.service!=="custom") requireReviewedQuote(input.service,quotedDraft);
           return portalSubmissionPayload(input.service,quotedDraft);

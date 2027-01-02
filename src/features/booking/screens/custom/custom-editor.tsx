@@ -44,7 +44,7 @@ export function CustomEditor({
           : "")
       : field === "contact"
         ? !validBookingContact(contact, false)
-          ? "Enter a name and valid phone number with country code."
+          ? !contact.name.trim() ? "Enter the contact name." : "Enter the full phone number, including the country code (for example, +44)."
           : ""
         : !customRequestEditChoices.some((o) => o.id === draft.requestType)
           ? "Choose a request type."

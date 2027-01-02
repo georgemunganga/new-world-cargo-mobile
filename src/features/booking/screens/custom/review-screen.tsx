@@ -43,7 +43,7 @@ export default function CustomReviewScreen() {
       serviceLabel="Custom request"
       progressSteps={[]}
       title="Review request"
-      detail="NWC will review your request and confirm the price. No payment is due now."
+      detail="We will confirm the price after review. No payment is due now."
       continueLabel={busy ? "Sending..." : "Submit request"}
       continueDisabled={busy || !!issues.length}
       onContinue={submit}

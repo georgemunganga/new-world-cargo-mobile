@@ -53,16 +53,34 @@ function quote(): BookingQuote {
   };
 }
 beforeEach(() => {vi.resetAllMocks();markers.clear();});
-function mockSubmission(){
+function mockSubmission(service: "local" | "custom" = "local"){
   vi.mocked(apiClient.get).mockResolvedValueOnce({data:null});
   vi.mocked(apiClient.post)
     .mockImplementationOnce(async (_path,body:any,options:any)=>({data:{
-      id:"17",customerId:"99",status:"draft",revision:1,service:"local",submissionKey:options.headers["Idempotency-Key"],payload:body.payload
+      id:"17",customerId:"99",status:"draft",revision:1,service,submissionKey:options.headers["Idempotency-Key"],payload:body.payload
     }}))
-    .mockResolvedValueOnce({data:{id:"booking-33",bookingId:"33",draftId:"17",reference:"OBR0000033",customerId:"99",service:"local",status:"pending"}});
+    .mockResolvedValueOnce({data:{id:"booking-33",bookingId:"33",draftId:"17",reference:"OBR0000033",customerId:"99",service,status:"pending"}});
 }
 
 describe("reviewed server quotes", () => {
+  it("submits a pinned custom request with an international contact and no price dependency", async () => {
+    mockSubmission("custom");
+    const custom = {
+      service: "custom", requestType: "other", pickup: draft.pickup,
+      destination: draft.destination, cargoItems: draft.cargoItems,
+      contact: { name: "Test contact", phone: "0044 7700 900000" },
+      quote: quote(),
+    };
+    await laravelBookingRepository.submitBooking({customerId:"21", service:"custom", draft:custom});
+    const calls = vi.mocked(apiClient.post).mock.calls;
+    expect(calls.map(([url])=>url)).not.toContain("/api/v1/bookings/quote");
+    expect(calls[0][0]).toBe("/api/v1/shipment-drafts");
+    const payload = JSON.parse(JSON.stringify(calls[0][1])).payload;
+    expect(payload.form).toMatchObject({phone:"+447700900000",senderPhone:"+447700900000"});
+    expect(payload.draft.quote).toBeUndefined();
+    expect(payload.pricing.quotePayload).toBeUndefined();
+    expect(payload.pricing.quoteSignature).toBeUndefined();
+  });
   it("submits the displayed signed quote without requesting a replacement price", async () => {
     const reviewed = quote();
     mockSubmission();
