@@ -1,6 +1,6 @@
-import { TouchableOpacity } from "react-native";
+import { TouchableOpacity, View } from "react-native";
 import { Text } from "@/src/shared/ui/typography";
-import { RoundCheck } from "@/src/shared/ui/round-check";
+import { NwcSwitch } from "@/src/shared/ui/nwc-switch";
 import { useNwcColors } from "@/src/shared/ui/use-nwc-colors";
 import { router } from "expo-router";
 import { CargoItemsForm } from "@/src/features/booking/components/cargo-items-form";
@@ -48,31 +48,29 @@ export function IntercityCargoFields({
     : [blankCargoItem()];
   const colors = useNwcColors();
   const fragile = intercityDraft.handling === "fragile";
+  const setFragile = (enabled: boolean) =>
+    updateIntercityDraft({
+      handling: enabled ? "fragile" : "standard",
+      quote: undefined,
+    });
   return (
     <>
-      <TouchableOpacity
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: fragile }}
-        onPress={() =>
-          updateIntercityDraft({
-            handling: fragile ? "standard" : "fragile",
-            quote: undefined,
-          })
-        }
-        style={{
-          minHeight: 48,
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 10,
-        }}
-      >
-        <RoundCheck checked={fragile} />
-        <Text
-          style={{ color: colors.foreground, fontFamily: "Poppins_500Medium" }}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <TouchableOpacity
+          accessible={false}
+          onPress={() => setFragile(!fragile)}
+          style={{ flex: 1, minHeight: 48, justifyContent: "center" }}
         >
-          Contains fragile items
-        </Text>
-      </TouchableOpacity>
+          <Text style={{ color: colors.foreground, fontFamily: "Poppins_500Medium" }}>
+            Contains fragile items
+          </Text>
+        </TouchableOpacity>
+        <NwcSwitch
+          accessibilityLabel="Contains fragile items"
+          value={fragile}
+          onValueChange={setFragile}
+        />
+      </View>
       <CargoItemsForm
         service="intercity"
         items={items}
