@@ -1,6 +1,6 @@
 import { validBookingContact, validOptionalSupplier, optionalSupplierEmail } from "@/src/domain/booking/booking-validation";
 import {
-  canonicalAccountPhone,
+  bookingPhone,
   validSupplierPhone,
 } from "@/src/domain/auth/auth-flow";
 import { useCustomerAuth } from "@/src/features/auth/state/customer-auth";
@@ -83,12 +83,12 @@ export function ImportContactsFields({importDraft,updateImportDraft}:Pick<Return
         <FormField
           label="Contact number"
           icon="phone-outline"
-          placeholder="Phone with country code"
+          placeholder="Phone number"
           keyboardType="phone-pad"
           value={consignee.phone}
           blurError={
-            !canonicalAccountPhone(consignee.phone)
-              ? "Use a Zambian number or include the country code, e.g. +44."
+            !bookingPhone(consignee.phone)
+              ? "Enter 10 digits or a full number with the country code."
               : undefined
           }
           onContactPicked={(contact) =>
@@ -115,12 +115,12 @@ export function ImportContactsFields({importDraft,updateImportDraft}:Pick<Return
         <FormField
           label="Supplier phone number"
           icon="phone-outline"
-          placeholder="Include country code, e.g. +86"
+          placeholder="Phone number (optional)"
           keyboardType="phone-pad"
           value={supplier.phone}
           blurError={
             !validSupplierPhone(supplier.phone)
-              ? "Include + and the supplier’s country code."
+              ? "Enter 10 digits or a full number with the country code."
               : undefined
           }
           onChangeText={(value) => updateSupplier("phone", value)}

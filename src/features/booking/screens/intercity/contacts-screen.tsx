@@ -1,5 +1,5 @@
 import { validBookingContact } from "@/src/domain/booking/booking-validation";
-import { canonicalAccountPhone } from "@/src/domain/auth/auth-flow";
+import { bookingPhone } from "@/src/domain/auth/auth-flow";
 import { useCustomerAuth } from "@/src/features/auth/state/customer-auth";
 import { router } from "expo-router";
 import {
@@ -70,8 +70,8 @@ export function IntercityContactsFields({intercityDraft,updateIntercityDraft}:Pi
           keyboardType="phone-pad"
           value={sender.phone}
           blurError={
-            !canonicalAccountPhone(sender.phone)
-              ? "Use a Zambian number or include the country code, e.g. +44."
+            !bookingPhone(sender.phone)
+              ? "Enter 10 digits or a full number with the country code."
               : undefined
           }
           onContactPicked={(contact) =>
@@ -83,7 +83,7 @@ export function IntercityContactsFields({intercityDraft,updateIntercityDraft}:Pi
               },
             })
           }
-          placeholder="Phone with country code"
+          placeholder="Phone number"
           onChangeText={(phone) =>
             updateIntercityDraft({ sender: { ...sender, phone } })
           }
@@ -114,8 +114,8 @@ export function IntercityContactsFields({intercityDraft,updateIntercityDraft}:Pi
           keyboardType="phone-pad"
           value={receiver.phone}
           blurError={
-            !canonicalAccountPhone(receiver.phone)
-              ? "Use a Zambian number or include the country code, e.g. +44."
+            !bookingPhone(receiver.phone)
+              ? "Enter 10 digits or a full number with the country code."
               : undefined
           }
           onContactPicked={(contact) =>
@@ -127,7 +127,7 @@ export function IntercityContactsFields({intercityDraft,updateIntercityDraft}:Pi
               },
             })
           }
-          placeholder="Phone with country code"
+          placeholder="Phone number"
           onChangeText={(phone) =>
             updateIntercityDraft({ receiver: { ...receiver, phone } })
           }

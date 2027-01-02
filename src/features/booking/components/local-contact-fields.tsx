@@ -1,4 +1,4 @@
-import { isValidPhoneInput } from "@/src/domain/auth/auth-flow";
+import { bookingPhone } from "@/src/domain/auth/auth-flow";
 import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import {
@@ -50,11 +50,11 @@ export function LocalContactFields({
           <FormField
             label="Sender phone number"
             icon="phone-outline"
-            placeholder="+260 …"
+            placeholder="10 digits or +260"
             keyboardType="phone-pad"
             value={sender.phone}
             blurError={
-              !isValidPhoneInput(sender.phone)
+              !bookingPhone(sender.phone, true)
                 ? "Enter a 10-digit local number or use +260."
                 : undefined
             }
@@ -123,11 +123,11 @@ export function LocalContactFields({
           <FormField
             label="Receiver phone number"
             icon="phone-outline"
-            placeholder="+260 …"
+            placeholder="10 digits or +260"
             keyboardType="phone-pad"
             value={receiver.phone}
             blurError={
-              !isValidPhoneInput(receiver.phone)
+              !bookingPhone(receiver.phone, true)
                 ? "Enter a 10-digit local number or use +260."
                 : undefined
             }

@@ -239,7 +239,7 @@ export default function CustomRouteScreen() {
             "account-outline",
             "Contact",
             checkContact
-              ? "Check the name and phone country code"
+              ? "Check the name and phone number"
               : [d.contact?.name, d.contact?.phone]
                   .filter(Boolean)
                   .join("  /  ") || "Name and phone number",

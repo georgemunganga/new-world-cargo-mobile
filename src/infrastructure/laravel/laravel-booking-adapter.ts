@@ -1,6 +1,6 @@
 import { customInstructions } from "@/src/domain/booking/custom-route";
 import { bookingIssues, objectValue } from "@/src/domain/booking/booking-validation";
-import { canonicalAccountPhone } from "@/src/domain/auth/auth-flow";
+import { bookingPhone } from "@/src/domain/auth/auth-flow";
 import { MobileApiError } from "@/src/infrastructure/api/errors";
 import { legacyLocalSubmission } from "./local-submission";
 import { createBookingSubmissionRecovery } from "./booking-submission-recovery";
@@ -143,7 +143,7 @@ function cargoRowsFrom(items: unknown) {
 function bookingContact(contact: PersonContact | undefined) {
   const name = typeof contact?.name === "string" ? contact.name.trim() : "";
   const rawPhone = typeof contact?.phone === "string" ? contact.phone.trim() : "";
-  return {name, phone: canonicalAccountPhone(rawPhone) ?? rawPhone};
+  return {name, phone: bookingPhone(rawPhone) ?? rawPhone};
 }
 
 export function portalSubmissionPayload(service: string, draft: unknown) {

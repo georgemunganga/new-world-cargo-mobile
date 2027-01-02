@@ -1,7 +1,7 @@
 import {customInstructions} from "./custom-route";
 import type { BookingService } from "@/src/domain/booking";
 import type { Address } from "@/src/domain/cargo";
-import { canonicalAccountPhone, isValidEmailInput, validSupplierPhone } from "@/src/domain/auth/auth-flow";
+import { bookingPhone, isValidEmailInput, validSupplierPhone } from "@/src/domain/auth/auth-flow";
 import { validLocalRoute } from "@/src/domain/navigation/local-city";
 import { isPickupTimeValid } from "./pickup-schedule";
 
@@ -68,8 +68,8 @@ export function cargoIssues(items: unknown): BookingIssue[] {
 }
 export function validBookingContact(value: unknown, zambia = true): boolean {
   const c = objectValue(value);
-  const phone = typeof c.phone === "string" ? canonicalAccountPhone(c.phone) : null;
-  return nonblank(c.name) && Boolean(phone && (!zambia || phone.startsWith("+260")));
+  const phone = typeof c.phone === "string" ? bookingPhone(c.phone, zambia) : null;
+  return nonblank(c.name) && Boolean(phone);
 }
 export function optionalSupplierEmail(value: unknown): boolean {
   return value === undefined || (typeof value === "string" && (!value.trim() || isValidEmailInput(value)));
@@ -151,11 +151,11 @@ export function bookingIssues(service: BookingService, value: unknown, now = Dat
     add("cargo","description","Shorten the cargo or request details.");
   if (service === "local" || service === "intercity") {
     const local = service === "local";
-    const number = local ? "a valid Zambian phone number" : "a valid phone number with country code";
+    const number = local ? "a valid Zambian phone number" : "a valid phone number";
     if (!validBookingContact(d.sender,local)) add("contacts","sender","Enter the sender's name and "+number+".");
     if (!validBookingContact(d.receiver,local)) add("contacts","receiver","Enter the receiver's name and "+number+".");
   } else if (service === "import") {
-    if (!validBookingContact(d.consignee,false)) add("contacts","consignee","Enter the receiver's name and a valid phone number with country code.");
+    if (!validBookingContact(d.consignee,false)) add("contacts","consignee","Enter the receiver's name and a valid phone number.");
     if (!validOptionalSupplier(d.supplier)) add("contacts","supplier","Check the optional supplier's phone, email and contact details.");
   } else if (service === "custom") {
     if (d.stops !== undefined) {

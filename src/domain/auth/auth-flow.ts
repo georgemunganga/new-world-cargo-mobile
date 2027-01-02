@@ -27,8 +27,19 @@ export function accountMobile(value: string) {
   return canonicalAccountPhone(value) ?? value.trim();
 }
 
+// Booking contacts may give a national number without identifying a country.
+// Keep these digits intact. Login and payment identifiers stay on their own rules.
+export function bookingPhone(value: string, zambiaOnly = false) {
+  const input = value.trim();
+  const canonical = canonicalAccountPhone(input);
+  if (canonical) return !zambiaOnly || canonical.startsWith("+260") ? canonical : null;
+  if (zambiaOnly || !/^[0-9().\s-]+$/.test(input)) return null;
+  const digits = input.replace(/\D/g, "");
+  return /^(?!00)\d{10}$/.test(digits) ? digits : null;
+}
+
 export function validSupplierPhone(value: string) {
-  return !value.trim() || ((value.trim().startsWith("+") || value.trim().startsWith("00")) && Boolean(canonicalAccountPhone(value)));
+  return !value.trim() || Boolean(bookingPhone(value));
 }
 
 /** Registration: canonical international phone, not restricted by the payment provider. */

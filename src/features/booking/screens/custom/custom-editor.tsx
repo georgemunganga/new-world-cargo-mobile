@@ -44,7 +44,7 @@ export function CustomEditor({
           : "")
       : field === "contact"
         ? !validBookingContact(contact, false)
-          ? !contact.name.trim() ? "Enter the contact name." : "Enter the full phone number, including the country code (for example, +44)."
+          ? !contact.name.trim() ? "Enter the contact name." : "Enter 10 digits or a full number with the country code."
           : ""
         : !customRequestEditChoices.some((o) => o.id === draft.requestType)
           ? "Choose a request type."
@@ -132,7 +132,7 @@ export function CustomEditor({
           <FormField
             label="Phone"
             icon="phone-outline"
-            placeholder="Phone with country code"
+            placeholder="Phone number"
             keyboardType="phone-pad"
             value={contact.phone}
             onChangeText={(phone) => change({ contact: { ...contact, phone } })}

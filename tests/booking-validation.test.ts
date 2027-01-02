@@ -93,6 +93,22 @@ describe("booking contact country codes",()=>{
    expect(bookingIssues(service,draft,now)).toEqual([]);
    expect(portalSubmissionPayload(service,draft).form).toMatchObject({phone:"+447700900000",senderPhone:"+8613800000000"});
  });
+ it.each([
+   ["intercity",{...intercity,receiver:{...receiver,phone:"202 555 0123"},sender:{...sender,phone:"(212) 555-0199"}}],
+   ["import",{...imported,consignee:{...receiver,phone:"202 555 0123"},supplier:{...sender,phone:"(212) 555-0199"}}],
+   ["custom",{...custom,contact:{...receiver,phone:"202 555 0123"}}],
+ ] as const)("accepts national contact numbers without inventing a country code on %s",(service,draft)=>{
+   expect(bookingIssues(service,draft,now)).toEqual([]);
+   expect(portalSubmissionPayload(service,draft).form).toMatchObject({phone:"2025550123",senderPhone:service==="custom"?"2025550123":"2125550199"});
+ });
+ it("keeps local numbers Zambian and leaves optional supplier phones blank",()=>{
+   expect(portalSubmissionPayload("local",local).form.phone).toBe("+260971000000");
+   expect(bookingIssues("local",{...local,receiver:{...receiver,phone:"2025550123"}},now).map(i=>i.field)).toEqual(["receiver"]);
+   expect(bookingIssues("import",{...imported,supplier:{phone:""}},now)).toEqual([]);
+ });
+ it.each(["123456789","12345678901","2025550123x","0000000000","++447700900000"])("rejects invalid booking number %s",phone=>{
+   expect(bookingIssues("intercity",{...intercity,sender:{...sender,phone}},now).map(i=>i.field)).toEqual(["sender"]);
+ });
  it("revalidates both numbers when switching to local",()=>{
    expect(bookingIssues("local",{...local,sender,receiver},now).map(issue=>issue.field)).toEqual(["sender","receiver"]);
  });
