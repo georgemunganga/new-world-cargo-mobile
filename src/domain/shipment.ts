@@ -70,6 +70,15 @@ export type CustomerShipment = {
   /** Server-supplied label, e.g. "Approved" while status is still "pending". */
   statusLabel?: string;
   /** Server-calculated. Never infer availability from status locally. */
+  deliveryDetails?: {
+    sender?: {name?:string; phone?:string};
+    recipient?: {name?:string; phone?:string};
+    vehicle?:string;
+    schedule?:string;
+    scheduledAt?:string;
+    quoteMinor?:number;
+    currency?:string;
+  };
   allowedActions?: ShipmentAction[];
   id: string;
   code: string;

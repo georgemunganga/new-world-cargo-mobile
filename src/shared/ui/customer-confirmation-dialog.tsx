@@ -11,6 +11,7 @@ type CustomerConfirmationDialogProps = {
   title: string;
   detail: string;
   approveLabel: string;
+  dismissLabel?: string;
   tone?: "primary" | "danger";
   onApprove: () => void;
   onDismiss: () => void;
@@ -21,6 +22,7 @@ export function CustomerConfirmationDialog({
   title,
   detail,
   approveLabel,
+  dismissLabel = "Cancel",
   tone = "primary",
   onApprove,
   onDismiss,
@@ -59,7 +61,7 @@ export function CustomerConfirmationDialog({
           <Text style={styles.detail}>{detail}</Text>
           <View style={styles.actions}>
             <SecondaryButton
-              label="Cancel"
+              label={dismissLabel}
               onPress={onDismiss}
               style={styles.action}
             />

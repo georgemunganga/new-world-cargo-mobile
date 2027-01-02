@@ -71,3 +71,21 @@ export function searchDetail(phase: DeliveryStage["stage"]) {
   if (phase === "matching") return "Checking nearby couriers";
   if (phase === "searching") return "Waiting for acceptance";
 }
+
+export function deliveryMilestone(
+  status: string,
+  phase?: DeliveryStage["stage"],
+) {
+  if (status === "delivered") return 4;
+  if (["cancelled", "failed"].includes(status)) return null;
+  if (
+    ["in_transit", "out_for_delivery", "at_destination"].includes(status) ||
+    phase === "in_transit" ||
+    phase === "awaiting_customer"
+  )
+    return 3;
+  if (status === "picked_up" || phase === "collected" || phase === "handover")
+    return 2;
+  if (phase === "assigned") return 1;
+  return status === "delayed" ? null : 0;
+}

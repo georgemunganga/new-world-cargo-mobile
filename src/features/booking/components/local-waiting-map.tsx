@@ -1,3 +1,6 @@
+import { DeliveryProgress, DeliverySummary } from "./delivery-progress";
+import { DeliveryCancellation } from "./delivery-cancellation";
+import { deliveryMilestone } from "@/src/domain/tracking/delivery-stages";
 import Svg, { Line } from "react-native-svg";
 import { usePickupManagement } from "@/src/features/pickups/hooks/use-pickup-management";
 import { useCallback, type ReactNode } from "react";
@@ -96,7 +99,7 @@ export function LocalWaitingMap({
       false,
       () => {},
       "compact",
-      (expired ? 350 : 286) + insets.bottom,
+      (expired ? 410 : 346) + insets.bottom,
     );
   const hidden = snap === "hidden",
     full = snap === "full";
@@ -134,13 +137,19 @@ export function LocalWaitingMap({
   const title =
     stage?.label ??
     (fallback === "Awaiting review" ? "Delivery requested" : fallback);
-  const schedule = resumed
-    ? undefined
-    : draft.schedule === "scheduled" && draft.scheduledAt
-      ? pickupTimeLabel(draft.scheduledAt)
-      : draft.schedule === "later_today"
+  const details = state.shipment?.deliveryDetails;
+  const request = details ?? (resumed ? undefined : draft);
+  const schedule =
+    request?.schedule === "scheduled" &&
+    request.scheduledAt &&
+    Number.isFinite(Date.parse(request.scheduledAt))
+      ? pickupTimeLabel(request.scheduledAt)
+      : request?.schedule === "later_today"
         ? "Later today"
         : undefined;
+  const progress = state.shipment
+    ? deliveryMilestone(state.shipment.status, stage?.phase)
+    : null;
   useFocusEffect(
     useCallback(() => {
       const subscription = BackHandler.addEventListener(
@@ -298,6 +307,8 @@ export function LocalWaitingMap({
               )}
             </View>
           )}
+          {progress !== null && <DeliveryProgress index={progress} />}
+          {full && details && <DeliverySummary details={details} />}
           <View
             style={{
               borderTopWidth: stage?.searching ? 0 : 1,
@@ -353,20 +364,41 @@ export function LocalWaitingMap({
                     }}
                   />
                 </View>
-                <Text
-                  numberOfLines={full ? undefined : 1}
-                  style={{
-                    paddingVertical: 6,
-                    flex: 1,
-                    fontFamily: "Poppins_500Medium",
-                    fontSize: 15,
-                    color: colors.foreground,
-                  }}
+                <View
+                  style={{ flex: 1, paddingVertical: full ? 10 : 6, gap: 2 }}
                 >
-                  {localStopLabel(point) ||
-                    point?.area ||
-                    (i ? "Destination" : "Pickup")}
-                </Text>
+                  {full && (
+                    <Text style={{ fontSize: 13, color: colors.muted }}>
+                      {i ? "Recipient" : "Sender"}
+                    </Text>
+                  )}
+                  <Text
+                    numberOfLines={full ? undefined : 1}
+                    style={{
+                      fontFamily: "Poppins_500Medium",
+                      fontSize: 15,
+                      color: colors.foreground,
+                    }}
+                  >
+                    {localStopLabel(point) ||
+                      point?.area ||
+                      (i ? "Destination" : "Pickup")}
+                  </Text>
+                  {full &&
+                    [i ? details?.recipient : details?.sender].map((contact) =>
+                      contact && (contact.name || contact.phone) ? (
+                        <Text
+                          key={i}
+                          selectable
+                          style={{ color: colors.muted, fontSize: 14 }}
+                        >
+                          {[contact.name, contact.phone]
+                            .filter(Boolean)
+                            .join("  \u00b7  ")}
+                        </Text>
+                      ) : null,
+                    )}
+                </View>
               </View>
             ))}
           </View>
@@ -386,6 +418,13 @@ export function LocalWaitingMap({
           )}
           {full && live.control}
           {full && children}
+          <DeliveryCancellation
+            key={customer?.id}
+            shipment={state.shipment}
+            visible={full && !offline && !busy && !terminal && progress === 0}
+            onDone={onHome}
+            onRefresh={refresh}
+          />
         </ScrollView>
         <View
           style={{

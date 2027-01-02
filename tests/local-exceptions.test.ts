@@ -240,11 +240,9 @@ const activeCase = {
   attachmentFileIds: [attachmentFileId],
 };
 it("recovers exactly one active case after a lost write without posting twice", async () => {
-  get
-    .mockResolvedValueOnce({ data: shipment })
-    .mockResolvedValueOnce({
-      data: [activeCase, { ...activeCase, status: "resolved" }],
-    });
+  get.mockResolvedValueOnce({ data: shipment }).mockResolvedValueOnce({
+    data: [activeCase, { ...activeCase, status: "resolved" }],
+  });
   post.mockRejectedValueOnce(new MobileApiError("TIMEOUT", "timeout"));
   expect(await flow.report({ ...report, attachmentFileId })).toMatchObject({
     id: "21",
@@ -286,12 +284,67 @@ it("never reports a different active return as the submitted return", async () =
     reason: "damaged" as const,
     handover: "collection-point" as const,
   };
-  const data = { ...selected, status: "requested", handover: "drop_off", reason: "damaged" };
-  for (const patch of [{ reason: "other" }, { handover: "pickup" }, { handover: "unknown" },
-    { id: "invalid" }, { id: "0" }, { id: "9007199254740992" }, { shipmentId: "9" }, { status: "cancelled" }]) {
+  const data = {
+    ...selected,
+    status: "requested",
+    handover: "drop_off",
+    reason: "damaged",
+  };
+  for (const patch of [
+    { reason: "other" },
+    { handover: "pickup" },
+    { handover: "unknown" },
+    { id: "invalid" },
+    { id: "0" },
+    { id: "9007199254740992" },
+    { shipmentId: "9" },
+    { status: "cancelled" },
+  ]) {
     post.mockResolvedValueOnce({ data: { ...data, ...patch } });
-    await expect(returns.submitReturn(input)).rejects.toThrow(/Refresh your returns/);
+    await expect(returns.submitReturn(input)).rejects.toThrow(
+      /Refresh your returns/,
+    );
   }
   post.mockResolvedValueOnce({ data });
-  expect(await returns.submitReturn(input)).toMatchObject({ id: "5", reason: "damaged", handover: "collection-point" });
+  expect(await returns.submitReturn(input)).toMatchObject({
+    id: "5",
+    reason: "damaged",
+    handover: "collection-point",
+  });
+});
+
+it("only cancels an owned pending booking with server permission and a known revision", async () => {
+  const booking = {
+    ...shipment,
+    id: "booking-8",
+    revision: 1,
+    deliveryDetails: { sender: { phone: " 123 " }, quoteMinor: 2500 },
+  };
+  for (const patch of [
+    { allowedActions: [] },
+    { shipmentId: "44" },
+    { status: "cancelled" },
+    { service: "import" },
+  ]) {
+    get.mockResolvedValueOnce({ data: { ...booking, ...patch } });
+    await expect(
+      shipments.performAction("booking-8", "cancel", 1),
+    ).rejects.toThrow();
+  }
+  expect(post).not.toHaveBeenCalled();
+  get.mockResolvedValue({ data: booking });
+  expect(
+    (await shipments.getShipment("booking-8"))?.deliveryDetails?.sender?.phone,
+  ).toBe("123");
+  post.mockResolvedValueOnce({
+    data: { ...booking, status: "cancelled", revision: 2 },
+  });
+  expect((await shipments.performAction("booking-8", "cancel", 1)).status).toBe(
+    "cancelled",
+  );
+  expect(post).toHaveBeenCalledWith(
+    "/api/v1/bookings/8/cancel",
+    { action: "cancel" },
+    { headers: { "If-Match": "1" } },
+  );
 });

@@ -14,6 +14,7 @@ export type PortalShipment = {
   service?: CustomerShipment["service"];
   status?: CustomerShipment["status"];
   statusLabel?: string;
+  deliveryDetails?: CustomerShipment["deliveryDetails"];
   allowedActions?: string[];
   origin?: CustomerShipment["origin"] | string | null;
   destination?: CustomerShipment["destination"] | string | null;
@@ -58,6 +59,7 @@ export function mapPortalShipment(item: PortalShipment): CustomerShipment {
   return {
     id: String(item.id),
     code,
+    ...(item.service === "local" && item.deliveryDetails ? { deliveryDetails: deliveryDetails(item.deliveryDetails) } : {}),
     ...(item.confirmationCode ? { confirmationCode: item.confirmationCode } : {}),
     title,
     service,
@@ -104,4 +106,15 @@ const portalStatuses: CustomerShipment["status"][] = [
 function normalizeStatus(status?: string): CustomerShipment["status"] {
   const candidate = (status ?? "").trim() as CustomerShipment["status"];
   return portalStatuses.includes(candidate) ? candidate : "pending";
+}
+
+function deliveryDetails(raw: NonNullable<CustomerShipment["deliveryDetails"]>) {
+  const text = (value: unknown) => typeof value === "string" ? value.trim() || undefined : undefined;
+  const contact = (person: typeof raw.sender) => ({ name: text(person?.name), phone: text(person?.phone) });
+  return {
+    sender: contact(raw.sender), recipient: contact(raw.recipient),
+    vehicle: text(raw.vehicle), schedule: text(raw.schedule), scheduledAt: text(raw.scheduledAt),
+    quoteMinor: Number.isSafeInteger(raw.quoteMinor) ? raw.quoteMinor : undefined,
+    currency: text(raw.currency),
+  };
 }

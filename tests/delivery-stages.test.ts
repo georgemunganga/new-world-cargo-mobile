@@ -91,3 +91,13 @@ it("resumes the server countdown without restarting or inventing progress", () =
   for (const start of [undefined, null, 0, 220, 250, NaN])
     expect(searchClock(start, 220, 160000).fraction).toBeUndefined();
 });
+
+import { deliveryMilestone } from "../src/domain/tracking/delivery-stages";
+it("shows confirmed progress only, including after a search expires", () => {
+  expect(deliveryMilestone("pending", "timed_out")).toBe(0);
+  expect(deliveryMilestone("pending", "assigned")).toBe(1);
+  expect(deliveryMilestone("picked_up", "handover")).toBe(2);
+  expect(deliveryMilestone("in_transit", "assigned")).toBe(3);
+  expect(deliveryMilestone("delivered")).toBe(4);
+  expect(deliveryMilestone("cancelled")).toBeNull();
+});

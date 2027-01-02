@@ -45,7 +45,7 @@ export default function LiveTrackingScreen() {
     );
   if (
     shipmentState.shipment?.service === "local" &&
-    !["delivered", "cancelled", "failed"].includes(shipment.status)
+    (!["delivered", "cancelled", "failed"].includes(shipment.status) || (shipment.status==="cancelled" && shipment.id.startsWith("booking-") && shipmentState.shipment.revision===2))
   ) {
     return (
       <LocalWaitingMap
