@@ -5,7 +5,7 @@ import {
   estimateBookingQuote,
   requireReviewedQuote,
 } from "../src/infrastructure/laravel/booking-pricing";
-import { laravelBookingRepository } from "../src/infrastructure/laravel/laravel-booking-adapter";
+import { laravelBookingRepository, portalSubmissionPayload } from "../src/infrastructure/laravel/laravel-booking-adapter";
 import type { BookingQuote } from "../src/domain/cargo";
 
 vi.mock("expo-modules-core", () => ({ uuid: { v4: () => crypto.randomUUID() } }));
@@ -166,6 +166,12 @@ describe("reviewed server quotes", () => {
     await laravelBookingRepository.submitBooking({customerId:"21",service:"local",draft:{...draft,quote:reviewed}});
     expect(apiClient.post).toHaveBeenNthCalledWith(1,"/api/v1/shipment-drafts",expect.objectContaining({
       payload:expect.objectContaining({pricing:expect.objectContaining({quotePayload:server.quotePayload,quoteSignature:"signed"})})}),expect.any(Object));
+  });
+  it("prices packed weight once and carries container and fragile handling to submission",()=>{
+    const shipment={service:"intercity",originCity:"Lusaka",destinationCity:"Kitwe",packageType:"container",handling:"fragile",
+      cargoItems:[{id:"a",name:"Glassware",quantity:2,weight:5},{id:"b",name:"Crates",quantity:1,weight:4000,container:true}]};
+    expect(bookingQuoteRequestFromDraft("intercity",shipment)?.cargo).toMatchObject({totalWeight:4010,fragile:true,packageType:"container"});
+    expect(portalSubmissionPayload("intercity",shipment)).toMatchObject({form:{handling:"fragile",packageType:"container"}});
   });
   it("requires a positive City-to-City price even on an older server",async()=>{
     vi.mocked(apiClient.post).mockResolvedValue({data:{...quote(),currency:"ZMW",total:0,

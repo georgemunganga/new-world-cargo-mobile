@@ -210,6 +210,7 @@ export function portalSubmissionPayload(service: string, draft: unknown) {
       requestType: raw.requestType,
       vehicleType: raw.vehicle,
       handling: raw.handling,
+      ...(service === "intercity" ? { packageType: raw.packageType } : {}),
       schedule: raw.schedule,
       ...(raw.schedule === "scheduled" && raw.scheduledAt
         ? { scheduledAt: raw.scheduledAt }

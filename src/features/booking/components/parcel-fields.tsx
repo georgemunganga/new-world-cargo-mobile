@@ -450,9 +450,14 @@ function Measurements({
         <>
           <ParcelSize
             weight={item.weight}
+            container={item.container}
+            toggleContainer={()=>{
+              setInputs(old=>({...old,weight:""}));
+              update(item.id,{container:!item.container, weight:undefined});
+            }}
             choose={(weight) => {
               setInputs((old) => ({ ...old, weight: String(weight) }));
-              update(item.id, { weight });
+              update(item.id, { weight, container:false });
             }}
           />
           {fields(true)}

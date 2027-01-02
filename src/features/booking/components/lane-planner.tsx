@@ -578,7 +578,7 @@ function EditDetails({
             : "Sender and receiver"
       }
       height={field === "contacts" ? 560 : 710}
-      allowTallCompact={field === "contacts"}
+      allowTallCompact={field === "contacts" || draft.service === "intercity"}
       onClose={close}
       footer={
         <>

@@ -96,6 +96,7 @@ export default function IntercityReviewScreen() {
           onEdit={() => router.push("/intercity/route?edit=cargo" as never)}
         />
       ) : null}
+      {intercityDraft.packageType==="container" && <SummaryRow label="Packaging" value="Shipping container" onEdit={()=>router.push("/intercity/route?edit=cargo" as never)}/>}
       <SummaryRow
         label={intercityDraft.handling==="fragile"?"Fragile cargo":"Packed weight"}
         value={Number((intercityDraft.cargoItems??[]).reduce((kg,item)=>kg+Number(item.weight||0)*item.quantity,0).toFixed(3))+" kg"}

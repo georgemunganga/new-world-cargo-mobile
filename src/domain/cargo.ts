@@ -42,6 +42,7 @@ export type PersonContact = {
 };
 
 export type BookingCargoItem = {
+  container?: boolean;
   id: string;
   name: string;
   quantity: number;
@@ -163,6 +164,7 @@ export type ImportBookingDraft = {
 };
 
 export type IntercityBookingDraft = {
+  packageType?: "container" | "standard";
   handling?: "standard" | "fragile";
   originAddress?: Address;
   destinationAddress?: Address;

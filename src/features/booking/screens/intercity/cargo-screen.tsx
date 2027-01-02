@@ -82,6 +82,7 @@ export function IntercityCargoFields({
         onChangeItems={(cargoItems) =>
           updateIntercityDraft({
             cargoItems,
+            packageType: cargoItems.some(item=>item.container)?"container":"standard",
             cargoCategory: cargoItems[0]?.name.trim()
               ? "cargo_items"
               : undefined,
