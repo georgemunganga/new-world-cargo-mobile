@@ -59,7 +59,7 @@ export default function LocalDeliveryReviewScreen() {
     localDraft.schedule !== "scheduled" &&
     quote?.breakdown?.courierAvailability === "unavailable";
   const estimate = manual && quote ? localEstimateLabel(quote) : undefined;
-  const amount = !pricing.error && quote
+  const amount = !pricing.loading && !pricing.error && quote
     ? manual ? estimate?.replace(/^Est\. /, "") : quote.formattedTotal
     : undefined;
   const changeRoute = (stop?: "from" | "to") => {
@@ -100,7 +100,9 @@ export default function LocalDeliveryReviewScreen() {
       }[missing]
     : pricing.error
       ? "Retry price"
-      : unavailable
+      : manual && !estimate
+        ? "Request a quote"
+        : unavailable
         ? "Request when available"
         : "Confirm delivery request";
   const handleAction = () => {

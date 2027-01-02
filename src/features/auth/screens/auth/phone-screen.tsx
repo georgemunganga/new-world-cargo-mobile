@@ -84,24 +84,28 @@ export default function SignInScreen() {
           >
             <Text style={styles.linkText}>Forgot password?</Text>
           </TouchableOpacity>
-          <View style={styles.divider}>
-            <View style={styles.line} />
-            <Text style={styles.promptText}>OR</Text>
-            <View style={styles.line} />
-          </View>
-          <View style={styles.googleOption}>
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel="Sign in with Google"
-              accessibilityState={{ disabled: true }}
-              disabled
-              style={styles.googleButton}
-            >
-              <AppIcon name="google" size={21} color={nwcColors.muted} />
-              <Text style={styles.googleText}>Sign in with Google</Text>
-            </TouchableOpacity>
-            <Text style={styles.googleHint}>Unavailable in this build</Text>
-          </View>
+          {process.env.EXPO_PUBLIC_APP_ENV !== "production" && (
+            <>
+              <View style={styles.divider}>
+                <View style={styles.line} />
+                <Text style={styles.promptText}>OR</Text>
+                <View style={styles.line} />
+              </View>
+              <View style={styles.googleOption}>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="Sign in with Google"
+                  accessibilityState={{ disabled: true }}
+                  disabled
+                  style={styles.googleButton}
+                >
+                  <AppIcon name="google" size={21} color={nwcColors.muted} />
+                  <Text style={styles.googleText}>Sign in with Google</Text>
+                </TouchableOpacity>
+                <Text style={styles.googleHint}>Unavailable in this build</Text>
+              </View>
+            </>
+          )}
           <SecondaryButton
             label="Track a shipment"
             icon="barcode-scan"

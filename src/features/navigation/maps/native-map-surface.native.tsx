@@ -146,6 +146,9 @@ function ConfiguredNativeMapSurface({
   const visibleOffices = origin || destination ? [] : overviewPoints;
   const [routeCoordinates, setRouteCoordinates] =
     useState<MapCoordinate[]>(coordinates);
+  const [routeRetry, setRouteRetry] = useState(0);
+  const samePin = coordinates.length > 1 && coordinates.every(point =>
+    point.latitude === coordinates[0].latitude && point.longitude === coordinates[0].longitude);
   const [roadRouteUnavailable, setRoadRouteUnavailable] = useState(false);
   const [showDetailedMap, setShowDetailedMap] = useState(!international);
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
@@ -162,6 +165,10 @@ function ConfiguredNativeMapSurface({
   useEffect(() => {
     let mounted = true;
     setRoadRouteUnavailable(false);
+    if (samePin) {
+      setRouteCoordinates([]);
+      return;
+    }
     if (!origin || !destination || routeMode === "direct") {
       setRouteCoordinates(coordinates);
       return () => {
@@ -183,7 +190,7 @@ function ConfiguredNativeMapSurface({
     return () => {
       mounted = false;
     };
-  }, [coordinates, origin, destination, routeMode, routeStops]);
+  }, [coordinates, origin, destination, routeMode, routeStops, samePin, routeRetry]);
 
   const localCamera = useMemo(() => {
     if (bottomInset == null || international || !coordinates.length) return;
@@ -573,12 +580,21 @@ function ConfiguredNativeMapSurface({
           <MapButton label="Fit route" icon="crosshairs-gps" onPress={fitMap} />
         </View>
       ) : null}
-      {showControls && (bottomInset == null || roadRouteUnavailable) ? (
+      {showControls && roadRouteUnavailable ? (
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Retry road preview"
+          onPress={() => setRouteRetry(value => value + 1)}
+          style={[styles.hint, minimumTouchTarget, {paddingHorizontal: 16, borderRadius: 24}, bottomInset != null && {bottom:bottomInset+8}]}>
+          <AppIcon name="refresh" size={17} color={nwcColors.info} />
+          <Text style={styles.hintText}>Retry road preview</Text>
+        </TouchableOpacity>
+      ) : showControls && (bottomInset == null || samePin) ? (
         <View pointerEvents="none" style={[styles.hint, bottomInset != null && {bottom:bottomInset+8}]}>
           <AppIcon name="gesture-pinch" size={15} color={nwcColors.info} />
           <Text style={styles.hintText}>
-            {roadRouteUnavailable
-              ? "Road preview unavailable. Pickup and delivery pins are shown."
+            {samePin
+              ? "Pickup and delivery share a map pin."
               : international && coordinates.length !== 1 && !showDetailedMap
                 ? "Zoom in for street map"
                 : "Pinch, drag or use controls"}

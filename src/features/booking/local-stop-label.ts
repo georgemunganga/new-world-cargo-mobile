@@ -5,20 +5,30 @@ export function localStopLabel(
   point?: Pick<Address, "label" | "detail">,
   review = false,
 ) {
-  const name = point?.label?.trim();
-  const parts = (point?.detail ?? "")
-    .split(",")
-    .map((part) => part.trim())
-    .filter(Boolean);
-  const address = parts
-    .filter(
-      (part, i) => i === 0 || part.toLowerCase() !== parts[i - 1].toLowerCase(),
-    )
-    .join(", ");
+  const name = uniqueAddress(point?.label);
+  const address = uniqueAddress(point?.detail);
   if (!name || address.toLowerCase().startsWith(name.toLowerCase()))
     return address || name || "";
   if (!review || !address) return name;
   return name + " \u00b7 " + address;
+}
+
+function uniqueAddress(detail?: string) {
+  const parts = (detail ?? "")
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const seen = new Set<string>();
+  return parts
+    .filter((part) => {
+      const key = part.toLowerCase();
+      const tail = key.split(/\s+[\u00b7-]\s+/).pop() || key;
+      if (seen.has(key) || seen.has(tail)) return false;
+      seen.add(key);
+      seen.add(tail);
+      return true;
+    })
+    .join(", ");
 }
 
 export function orderStopLabel({

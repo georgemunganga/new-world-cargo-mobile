@@ -45,6 +45,28 @@ export type PaymentReview = {
   amount: Money;
   methods: string[];
 };
+export function invoiceCheckoutState(
+  id: string,
+  currency: string | undefined,
+  amount: number,
+  review: PaymentReview,
+) {
+  const minor = Math.round(amount * 100);
+  if (
+    !/^[1-9]\d*$/.test(id) ||
+    !Number.isSafeInteger(minor) ||
+    minor <= 0 ||
+    review.invoiceId !== id ||
+    review.amount?.currency !== currency ||
+    review.amount?.amountMinor !== minor ||
+    !Array.isArray(review.methods)
+  )
+    return "unavailable";
+  return currency === "ZMW" && review.methods.includes("mobile-money")
+    ? "pay"
+    : "branch";
+}
+
 export function shipmentPaymentAction(
   balance: ShipmentBalance,
   review?: PaymentReview,
@@ -82,14 +104,10 @@ export function shipmentPaymentAction(
     return "branch";
   if (!invoiceId) return "prepare";
   if (!review) return "review";
-  if (
-    review.invoiceId !== invoiceId ||
-    review.amount?.currency !== remaining.currency ||
-    review.amount?.amountMinor !== remaining.amountMinor
-  )
-    return "unavailable";
-  return Array.isArray(review.methods) &&
-    review.methods.includes("mobile-money")
-    ? "pay"
-    : "branch";
+  return invoiceCheckoutState(
+    invoiceId,
+    remaining.currency,
+    remaining.amountMinor / 100,
+    review,
+  );
 }

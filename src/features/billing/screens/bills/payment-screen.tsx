@@ -1,3 +1,5 @@
+import { invoiceCheckoutState } from "@/src/domain/shipment-payment";
+import { repositories } from "@/src/infrastructure/repositories";
 import { RoundCheck } from "@/src/shared/ui/round-check";
 import { useState, useCallback } from "react";
 import { useFocusEffect } from "@react-navigation/native";
@@ -45,44 +47,75 @@ export default function PaymentScreen() {
     confirmSelectedInvoicePayment,
     hasInvoiceAttempt,
   } = useCustomerBillingAccount();
-  const {invoiceId:requested,shipmentId} = useLocalSearchParams<{invoiceId?:string;shipmentId?:string}>();
-  const invoice = (requested && selectedInvoice?.id!==requested) || selectedInvoice?.status==="paid" ? undefined : selectedInvoice;
+  const { invoiceId: requested, shipmentId } = useLocalSearchParams<{
+    invoiceId?: string;
+    shipmentId?: string;
+  }>();
+  const invoice =
+    (requested && selectedInvoice?.id !== requested) ||
+    selectedInvoice?.status === "paid"
+      ? undefined
+      : selectedInvoice;
   const method = selectedPaymentMethod;
   const live = featureFlags.useLaravelBillingActions;
   const invoiceId = invoice?.id;
+  const currency = invoice?.currencyCode;
+  const amount = invoice?.amountValue ?? 0;
+  const invoiceKey = JSON.stringify([invoiceId, currency, amount]);
   const [retry, setRetry] = useState(0);
   const [lookup, setLookup] = useState<{
     id: string;
     existing: boolean;
     unavailable?: boolean;
+    branch?: boolean;
   }>();
   useFocusEffect(
     useCallback(() => {
       if (!live || !invoiceId) return;
       let current = true;
       setLookup(undefined);
-      hasInvoiceAttempt(invoiceId).then(
-        (existing) => {
-          if (current) setLookup({ id: invoiceId, existing });
+      async function check(id: string) {
+        if (currency !== "ZMW") return { branch: true, existing: false };
+        if (await hasInvoiceAttempt(id)) return { existing: true };
+        if (!current || !repositories.billing.reviewInvoice) throw Error();
+        const review = await repositories.billing.reviewInvoice(id);
+        const state = invoiceCheckoutState(id, currency, amount, review);
+        return {
+          existing: false,
+          branch: state === "branch",
+          unavailable: state === "unavailable",
+        };
+      }
+      void check(invoiceId).then(
+        (result) => {
+          if (current) setLookup({ id: invoiceKey, ...result });
         },
         () => {
           if (current)
-            setLookup({ id: invoiceId, existing: false, unavailable: true });
+            setLookup({ id: invoiceKey, existing: false, unavailable: true });
         },
       );
       return () => {
         current = false;
       };
-    }, [invoiceId, live, retry, hasInvoiceAttempt]),
+    }, [
+      invoiceId,
+      live,
+      retry,
+      hasInvoiceAttempt,
+      currency,
+      amount,
+      invoiceKey,
+    ]),
   );
-  const checking = live && lookup?.id !== invoiceId;
+  const checking = live && lookup?.id !== invoiceKey;
   const resume = live && !!lookup?.existing && !checking;
   const unavailable =
     live &&
     (invoice?.currencyCode !== "ZMW" ||
       !/^\+260[79]\d{8}$/.test(mobileMoney.phone));
   const beginPayment = () => {
-    if (checking) return;
+    if (checking || lookup?.branch) return;
     if (lookup?.unavailable) {
       setRetry((n) => n + 1);
       return;
@@ -92,7 +125,7 @@ export default function PaymentScreen() {
       confirmSelectedInvoicePayment(true);
       router.push({
         pathname: "/bills/payment-status",
-        params: { invoiceId, ...(shipmentId ? {shipmentId}: {}) },
+        params: { invoiceId, ...(shipmentId ? { shipmentId } : {}) },
       } as Href);
       return;
     }
@@ -106,7 +139,7 @@ export default function PaymentScreen() {
     confirmSelectedInvoicePayment();
     router.push({
       pathname: "/bills/payment-status",
-      params: { invoiceId, ...(shipmentId ? {shipmentId}: {}) },
+      params: { invoiceId, ...(shipmentId ? { shipmentId } : {}) },
     } as Href);
   };
   if (!invoice)
@@ -153,7 +186,7 @@ export default function PaymentScreen() {
           contentContainerStyle={styles.content}
         >
           <View style={styles.titleBlock}>
-            <Text style={styles.title}>Pay {invoice.amount}</Text>
+            <Text style={styles.title}>{invoice.amount}</Text>
             <Text style={styles.detail}>{invoice.description}</Text>
           </View>
           <Card style={styles.invoice}>
@@ -165,105 +198,139 @@ export default function PaymentScreen() {
               style={styles.shipment}
             >{`For shipment ${invoice.shipmentReference}`}</Text>
           </Card>
-          <View style={styles.methods}>
-            <View style={styles.methodsHeader}>
-              <Text style={styles.methodsTitle}>Pay with</Text>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel="Manage saved payment methods"
-                onPress={() =>
-                  router.push("/account/payment-methods?from=payment" as Href)
-                }
-                style={[styles.manageMethods, minimumTouchTarget]}
-              >
-                <Text style={styles.manageMethodsText}>Manage</Text>
-              </TouchableOpacity>
+          {live && (checking || lookup?.branch || lookup?.unavailable) ? (
+            <View style={styles.actions}>
+              <Text accessibilityLiveRegion="polite" style={styles.detail}>
+                {checking
+                  ? "Checking payment options..."
+                  : lookup?.branch
+                    ? "Online payment is unavailable for this bill."
+                    : "We couldn't verify this bill. Check your bills for updates or try again."}
+              </Text>
+              {!checking &&
+                (lookup?.branch ? (
+                  <PrimaryButton
+                    label="Contact support"
+                    onPress={() => router.push("/support")}
+                  />
+                ) : (
+                  <PrimaryButton label="Try again" onPress={beginPayment} />
+                ))}
+              <SecondaryButton
+                label="Back to bills"
+                onPress={() => router.replace("/bills" as Href)}
+              />
             </View>
-            <PaymentMethod
-              icon="cellphone"
-              title="Mobile money"
-              selected={method === "mobile"}
-              onPress={() => setSelectedPaymentMethod("mobile")}
-            />
-            {!live && (
-              <PaymentMethod
-                icon="wallet-outline"
-                title="Cargo wallet"
-                subtitle={`Available ${formatMockKwacha(walletBalance)}${walletAvailable ? "" : " · Add balance first"}`}
-                selected={method === "wallet"}
-                onPress={() => setSelectedPaymentMethod("wallet")}
-              />
-            )}
-          </View>
-          {method === "mobile" &&
-          !checking &&
-          !resume &&
-          !lookup?.unavailable ? (
-            <MobileMoneyFields value={mobileMoney} onChange={setMobileMoney} />
-          ) : null}
-          {method === "wallet" && !walletAvailable ? (
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel="Add wallet balance"
-              onPress={() => router.push("/bills/wallet" as Href)}
-              style={[styles.walletWarning, minimumTouchTarget]}
-            >
-              <AppIcon
-                name="alert-circle-outline"
-                size={18}
-                color={nwcColors.warning}
-              />
-              <Text style={styles.walletWarningText}>
-                This wallet needs{" "}
-                {formatMockKwacha(invoice.amountValue - walletBalance)} more.
-                Add balance first.
-              </Text>
-            </TouchableOpacity>
-          ) : null}
-          {unavailable && !checking && !resume && !lookup?.unavailable ? (
-            <Text style={styles.detail}>
-              {invoice.currencyCode !== "ZMW"
-                ? "Contact your branch for payment in this currency."
-                : "Use a Zambian mobile money number (+260)."}
-            </Text>
-          ) : null}
-          <View style={styles.actions}>
-            {live &&
-            method === "mobile" &&
-            !checking &&
-            !resume &&
-            !unavailable &&
-            !lookup?.unavailable ? (
-              <Text style={styles.detail}>
-                Approving the prompt on {mobileMoney.phone} can debit{" "}
-                {invoice.amount} from your mobile money account. Check the
-                amount and recipient before approving.
-              </Text>
-            ) : null}
-            <PrimaryButton
-              label={
-                checking
-                  ? "Checking payment…"
-                  : lookup?.unavailable
-                    ? "Retry payment check"
-                    : resume
-                      ? "Check payment status"
-                      : `Pay with ${paymentMethodLabel(method)}`
-              }
-              icon="arrow-right"
-              disabled={
-                checking ||
-                (!lookup?.unavailable &&
-                  !resume &&
-                  (unavailable ||
-                    (method === "mobile" &&
-                      !isValidMobileMoneyPhone(mobileMoney.phone)) ||
-                    (method === "wallet" && !walletAvailable)))
-              }
-              onPress={beginPayment}
-            />
-            <SecondaryButton label="Cancel" onPress={() => router.back()} />
-          </View>
+          ) : (
+            <>
+              {!resume && (
+                <View style={styles.methods}>
+                  <View style={styles.methodsHeader}>
+                    <Text style={styles.methodsTitle}>Pay with</Text>
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel="Manage saved payment methods"
+                      onPress={() =>
+                        router.push(
+                          "/account/payment-methods?from=payment" as Href,
+                        )
+                      }
+                      style={[styles.manageMethods, minimumTouchTarget]}
+                    >
+                      <Text style={styles.manageMethodsText}>Manage</Text>
+                    </TouchableOpacity>
+                  </View>
+                  <PaymentMethod
+                    icon="cellphone"
+                    title="Mobile money"
+                    selected={method === "mobile"}
+                    onPress={() => setSelectedPaymentMethod("mobile")}
+                  />
+                  {!live && (
+                    <PaymentMethod
+                      icon="wallet-outline"
+                      title="Cargo wallet"
+                      subtitle={`Available ${formatMockKwacha(walletBalance)}${walletAvailable ? "" : " · Add balance first"}`}
+                      selected={method === "wallet"}
+                      onPress={() => setSelectedPaymentMethod("wallet")}
+                    />
+                  )}
+                </View>
+              )}
+              {method === "mobile" &&
+              !checking &&
+              !resume &&
+              !lookup?.unavailable ? (
+                <MobileMoneyFields
+                  value={mobileMoney}
+                  onChange={setMobileMoney}
+                />
+              ) : null}
+              {method === "wallet" && !walletAvailable ? (
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="Add wallet balance"
+                  onPress={() => router.push("/bills/wallet" as Href)}
+                  style={[styles.walletWarning, minimumTouchTarget]}
+                >
+                  <AppIcon
+                    name="alert-circle-outline"
+                    size={18}
+                    color={nwcColors.warning}
+                  />
+                  <Text style={styles.walletWarningText}>
+                    This wallet needs{" "}
+                    {formatMockKwacha(invoice.amountValue - walletBalance)}{" "}
+                    more. Add balance first.
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
+              {unavailable && !checking && !resume && !lookup?.unavailable ? (
+                <Text style={styles.detail}>
+                  {invoice.currencyCode !== "ZMW"
+                    ? "Contact your branch for payment in this currency."
+                    : "Use a Zambian mobile money number (+260)."}
+                </Text>
+              ) : null}
+              <View style={styles.actions}>
+                {live &&
+                method === "mobile" &&
+                !checking &&
+                !resume &&
+                !unavailable &&
+                !lookup?.unavailable ? (
+                  <Text style={styles.detail}>
+                    Approving the prompt on {mobileMoney.phone} can debit{" "}
+                    {invoice.amount} from your mobile money account. Check the
+                    amount and recipient before approving.
+                  </Text>
+                ) : null}
+                <PrimaryButton
+                  label={
+                    checking
+                      ? "Checking payment…"
+                      : lookup?.unavailable
+                        ? "Retry payment check"
+                        : resume
+                          ? "Check payment status"
+                          : `Pay with ${paymentMethodLabel(method)}`
+                  }
+                  icon="arrow-right"
+                  disabled={
+                    checking ||
+                    (!lookup?.unavailable &&
+                      !resume &&
+                      (unavailable ||
+                        (method === "mobile" &&
+                          !isValidMobileMoneyPhone(mobileMoney.phone)) ||
+                        (method === "wallet" && !walletAvailable)))
+                  }
+                  onPress={beginPayment}
+                />
+                <SecondaryButton label="Cancel" onPress={() => router.back()} />
+              </View>
+            </>
+          )}
         </ScrollView>
       </View>
     </Screen>

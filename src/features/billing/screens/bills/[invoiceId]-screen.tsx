@@ -226,7 +226,7 @@ export default function InvoiceDetailScreen() {
               <Text style={styles.contextDetail}>
                 {invoice.status === "paid"
                   ? `${invoice.paymentMethod ?? "Payment"}. Your receipt is ready for your records.`
-                  : "Review the charges and choose a payment method when ready."}
+                  : "Review your charges and check available payment options."}
               </Text>
             </View>
           </View>
@@ -255,7 +255,7 @@ export default function InvoiceDetailScreen() {
           {invoice.status === "unpaid" ? (
             <View style={styles.bottomActions}>
               <PrimaryButton
-                label={`Pay ${invoice.amount}`}
+                label="Payment options"
                 icon="arrow-right"
                 onPress={pay}
               />

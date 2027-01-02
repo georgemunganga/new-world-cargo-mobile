@@ -26,3 +26,15 @@ it("shows each order stop once and keeps a separate area", () => {
     "Plot 7, Woodlands",
   );
 });
+
+it("cleans repeated tracking labels while preserving the saved place name", () => {
+  expect(
+    localStopLabel({
+      label: "Longacres, Lusaka, Longacres, Lusaka",
+      detail: "",
+    }),
+  ).toBe("Longacres, Lusaka");
+  expect(
+    localStopLabel({ detail: "Home \u00b7 Cairo Road, Cairo Road, Lusaka" }),
+  ).toBe("Home \u00b7 Cairo Road, Lusaka");
+});
