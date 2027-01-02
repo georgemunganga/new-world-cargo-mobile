@@ -14,10 +14,10 @@ import {
   Linking,
   ScrollView,
   StyleSheet,
-  Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { router, useLocalSearchParams } from "expo-router";
 import { ShipmentTrackingScreen } from "@/src/features/tracking/components/shipment-tracking-screen";
 import { AppIcon } from "@/src/shared/ui/app-icon";

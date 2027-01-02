@@ -1,6 +1,7 @@
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import type { PropsWithChildren, ReactNode } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, TouchableOpacity, View } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { AppIcon, type AppIconName } from "@/src/shared/ui/app-icon";
 import { IconButton } from "@/src/shared/ui/nwc-ui";
 import { nwcSpacing, nwcTypography } from "@/src/shared/ui/nwc-theme";

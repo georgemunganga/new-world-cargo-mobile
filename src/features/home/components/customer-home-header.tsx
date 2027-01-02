@@ -4,11 +4,11 @@ import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { useCustomerNotifications } from "@/src/features/notifications/hooks/use-customer-notifications";
 import {
   StyleSheet,
-  Text,
   TouchableOpacity,
   View,
   useWindowDimensions,
 } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { IconButton } from "@/src/shared/ui/nwc-ui";
 import { AppIcon } from "@/src/shared/ui/app-icon";
 

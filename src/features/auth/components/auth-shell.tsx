@@ -14,12 +14,11 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   TouchableOpacity,
   View,
   type TextInputProps,
 } from "react-native";
+import { Text, TextInput } from "@/src/shared/ui/typography";
 import { router } from "expo-router";
 import { AppIcon } from "@/src/shared/ui/app-icon";
 import {

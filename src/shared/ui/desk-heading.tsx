@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { useNwcColors } from "./use-nwc-colors";
 
 /** The editorial heading used across the cargo desk. */

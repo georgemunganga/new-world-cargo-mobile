@@ -2,11 +2,11 @@ import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import {
   StyleSheet,
-  Text,
   TouchableOpacity,
   View,
   type ImageSourcePropType,
 } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { Image } from "expo-image";
 import { AppIcon, type AppIconName } from "@/src/shared/ui/app-icon";
 

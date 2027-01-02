@@ -1,7 +1,8 @@
 import { orderStopLabel } from "@/src/features/booking/local-stop-label";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { ListSkeleton } from "@/src/shared/ui/skeleton";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { router, useLocalSearchParams } from "expo-router";
 import { AppIcon } from "@/src/shared/ui/app-icon";
 import { IconButton, PrimaryButton, Screen } from "@/src/shared/ui/nwc-ui";

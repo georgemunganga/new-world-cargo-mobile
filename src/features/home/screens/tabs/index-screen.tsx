@@ -22,10 +22,10 @@ import {
   useWindowDimensions,
   RefreshControl,
   StyleSheet,
-  Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { router, type Href } from "expo-router";
 import { CustomerHomeHeader } from "@/src/features/home/components/customer-home-header";
 import { DeliverySnapshot } from "@/src/features/home/components/delivery-snapshot";

@@ -1,5 +1,6 @@
 import { useNwcColors } from "@/src/shared/ui/use-nwc-colors";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import Svg, { Circle, Polyline } from "react-native-svg";
 import { CustomerMap } from "@/src/features/navigation/maps/customer-map";
 import { trackingRouteOverview } from "@/src/domain/navigation/tracking-route";

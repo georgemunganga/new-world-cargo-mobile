@@ -2,7 +2,8 @@ import { nextShipmentStep } from "@/src/domain/tracking/next-shipment-step";
 import {useLivePosition} from "./use-live-position";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { useState } from "react";
-import { Linking, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Linking, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { router } from "expo-router";
 import { LiveTrackingMap } from "@/src/features/tracking/components/live-tracking-map";
 import {

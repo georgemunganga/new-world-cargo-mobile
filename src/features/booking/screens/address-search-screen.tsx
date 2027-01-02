@@ -5,11 +5,10 @@ import { useEffect, useState } from "react";
 import {
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text, TextInput } from "@/src/shared/ui/typography";
 import { router, type Href } from "expo-router";
 import { CustomerMap } from "@/src/features/navigation/maps/customer-map";
 import { AppIcon } from "@/src/shared/ui/app-icon";

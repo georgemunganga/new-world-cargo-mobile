@@ -6,11 +6,11 @@ import { useState, type ComponentProps } from "react";
 import { useIsFocused } from "@react-navigation/native";
 import {
   View,
-  Text,
   TouchableOpacity,
   ScrollView,
   StyleSheet,
 } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { bookingIssues } from "@/src/domain/booking/booking-validation";

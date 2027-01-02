@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { useNwcColors } from "@/src/shared/ui/use-nwc-colors";
 import { AppIcon } from "@/src/shared/ui/app-icon";
 import { profileInitials } from "../profile-initials";

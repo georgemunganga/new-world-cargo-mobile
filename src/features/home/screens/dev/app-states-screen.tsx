@@ -3,10 +3,10 @@ import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import {
   ScrollView,
   StyleSheet,
-  Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { router, type Href } from "expo-router";
 import { AppIcon } from "@/src/shared/ui/app-icon";
 import {

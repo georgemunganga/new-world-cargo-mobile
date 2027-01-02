@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { FlatList, Text, TouchableOpacity, View } from "react-native";
+import { FlatList, TouchableOpacity, View } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { router, type Href } from "expo-router";
 import { useIsFocused } from "@react-navigation/native";
 import { useCustomerAuth } from "@/src/features/auth/state/customer-auth";

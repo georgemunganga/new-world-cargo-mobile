@@ -8,7 +8,7 @@ import {
 } from "@/src/features/booking/components/shipment-ticket";
 import { ShipmentReviewScreen } from "@/src/features/booking/components/shipment-review-screen";
 import { router } from "expo-router";
-import { Text } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 
 import { SummaryRow } from "@/src/features/booking/components/booking-ui";
 

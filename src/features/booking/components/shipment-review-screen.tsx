@@ -1,6 +1,7 @@
 import { useNwcColors } from "@/src/shared/ui/use-nwc-colors";
 import type { ComponentProps } from "react";
-import { ScrollView, View, Text } from "react-native";
+import { ScrollView, View, } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Screen, IconButton, PrimaryButton } from "@/src/shared/ui/nwc-ui";

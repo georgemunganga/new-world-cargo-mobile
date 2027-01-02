@@ -7,10 +7,10 @@ import { useEffect, useState } from "react";
 import {
   ScrollView,
   StyleSheet,
-  Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { router } from "expo-router";
 import { MobileInput } from "@/src/features/forms/mobile-input";
 import { CustomerBottomDrawer } from "@/src/shared/ui/customer-bottom-drawer";

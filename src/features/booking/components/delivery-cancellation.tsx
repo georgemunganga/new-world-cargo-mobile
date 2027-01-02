@@ -5,11 +5,10 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
-  Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text, TextInput } from "@/src/shared/ui/typography";
 import { useQueryClient } from "@tanstack/react-query";
 import type { CustomerShipment } from "@/src/domain/shipment";
 import { repositories } from "@/src/infrastructure/repositories";

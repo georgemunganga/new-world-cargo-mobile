@@ -10,11 +10,11 @@ import {
 import {
   StyleSheet,
   Keyboard,
-  Text,
   TouchableOpacity,
   View,
   type TextInputProps,
 } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { BookingMapDrawerFrame } from "@/src/features/booking/components/booking-map-drawer-frame";
 import { AppIcon, type AppIconName } from "@/src/shared/ui/app-icon";
 import { PrimaryButton, SecondaryButton } from "@/src/shared/ui/nwc-ui";

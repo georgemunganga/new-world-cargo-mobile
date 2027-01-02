@@ -5,10 +5,10 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 
 import { ScreenContainer } from "@/src/shared/ui/screen-container";
 import { ThemedView } from "@/src/shared/ui/themed-view";

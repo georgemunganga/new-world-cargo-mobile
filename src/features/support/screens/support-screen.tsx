@@ -8,13 +8,12 @@ import { useRef } from "react";
 import { useState, useCallback } from "react";
 import {
   View,
-  Text,
   TouchableOpacity,
   ScrollView,
-  TextInput,
   BackHandler,
   RefreshControl,
 } from "react-native";
+import { Text, TextInput } from "@/src/shared/ui/typography";
 import { router, useLocalSearchParams, useFocusEffect } from "expo-router";
 import { useNwcColors } from "@/src/shared/ui/use-nwc-colors";
 import { AppIcon, type AppIconName } from "@/src/shared/ui/app-icon";

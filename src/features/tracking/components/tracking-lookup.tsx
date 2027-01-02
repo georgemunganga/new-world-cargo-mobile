@@ -12,11 +12,10 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text, TextInput } from "@/src/shared/ui/typography";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useCustomerAuth } from "@/src/features/auth/state/customer-auth";
 

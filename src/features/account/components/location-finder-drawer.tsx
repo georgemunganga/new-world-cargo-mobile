@@ -4,7 +4,8 @@ import { LocalLocationPicker } from "@/src/features/navigation/maps/local-locati
 import { useAppToast } from "@/src/shared/ui/app-toast";
 import { useMobileInputStyles, MobileInput } from "@/src/features/forms/mobile-input";
 import { useEffect, useState } from "react";
-import { StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { TextInput } from "@/src/shared/ui/typography";
 
 import { CustomerMap } from "@/src/features/navigation/maps/customer-map";
 import { CustomerBottomDrawer } from "@/src/shared/ui/customer-bottom-drawer";

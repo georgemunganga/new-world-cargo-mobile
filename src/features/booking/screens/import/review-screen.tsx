@@ -10,7 +10,7 @@ import {
 import { ShipmentReviewScreen } from "@/src/features/booking/components/shipment-review-screen";
 import { useState } from "react";
 import { router } from "expo-router";
-import { Text } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 
 import { BookingQuickEditDrawer } from "@/src/features/booking/components/booking-quick-edit-drawer";
 import { SummaryRow } from "@/src/features/booking/components/booking-ui";
@@ -82,7 +82,7 @@ export default function ImportReviewScreen() {
     >
       {!detailsComplete ? (
         <Text accessibilityRole="alert" style={{ color: nwcColors.tintB42318 }}>
-          {issues[0]?.message ?? "Choose a receiving branch."}
+          {issues[0]?.message ?? "Check availability for your delivery address."}
         </Text>
       ) : null}
       <ShipmentTicket
@@ -100,10 +100,10 @@ export default function ImportReviewScreen() {
       />
       {home && (
         <SummaryRow
-          label="Receiving branch"
+          label="Deliver to my address"
           value={
             [
-              importDraft.receivingHubCity,
+
               importDraft.onwardDelivery === "local"
                 ? "Local delivery"
                 : importDraft.onwardDelivery === "intercity"
@@ -113,7 +113,7 @@ export default function ImportReviewScreen() {
                 vehicleLabels[importDraft.onwardVehicle],
             ]
               .filter(Boolean)
-              .join(" \u00b7 ") || "Choose branch"
+              .join(" \u00b7 ") || "Check delivery address"
           }
           onEdit={() => router.push("/import/route?edit=route" as never)}
         />

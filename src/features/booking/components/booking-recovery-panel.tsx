@@ -1,5 +1,5 @@
 import {useCallback,useRef,useState} from "react";
-import {Text} from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import {useFocusEffect} from "@react-navigation/native";
 import {router,type Href} from "expo-router";
 import {useCustomerAuth} from "@/src/features/auth/state/customer-auth";

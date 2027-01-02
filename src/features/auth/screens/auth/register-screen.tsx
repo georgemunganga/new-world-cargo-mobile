@@ -1,6 +1,7 @@
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { router, type Href } from "expo-router";
 
 import {

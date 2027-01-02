@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Button, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Button, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import type { ErrorBoundaryProps } from "expo-router";
 import { redactSensitiveText } from "@/src/infrastructure/observability/redaction";
 

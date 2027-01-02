@@ -11,10 +11,10 @@ import {
   Animated,
   AccessibilityInfo,
   StyleSheet,
-  Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import MapView, {
   Circle,
   Marker,

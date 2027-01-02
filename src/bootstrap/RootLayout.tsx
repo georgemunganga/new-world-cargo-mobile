@@ -4,6 +4,7 @@ import { CustomerDataProvider } from "@/src/features/data/customer-data-provider
 import { Stack } from "expo-router";
 import { useEffect, useState } from "react";
 import {
+  Poppins_400Regular,
   Poppins_500Medium,
   Poppins_600SemiBold,
   Poppins_700Bold,
@@ -33,6 +34,7 @@ import { AppToastProvider } from "@/src/shared/ui/app-toast";
 export { StartupErrorScreen as ErrorBoundary } from "@/src/bootstrap/startup-error-screen";
 
 const poppinsFonts = {
+  Poppins_400Regular,
   Poppins_500Medium,
   Poppins_600SemiBold,
   Poppins_700Bold,

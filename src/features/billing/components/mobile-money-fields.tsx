@@ -1,6 +1,7 @@
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors } from "@/src/shared/ui/use-nwc-colors";
-import { View, Text, TouchableOpacity } from "react-native";
+import { View, TouchableOpacity } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { MobileInput } from "@/src/features/forms/mobile-input";
 import type { MobileMoneyDetails } from "@/src/domain/billing";
 

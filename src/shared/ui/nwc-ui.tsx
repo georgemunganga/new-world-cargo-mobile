@@ -9,7 +9,6 @@ import {
 import {
   ActivityIndicator,
   StyleSheet,
-  Text,
   TouchableOpacity,
   View,
   type GestureResponderEvent,
@@ -17,6 +16,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { ScreenContainer } from "@/src/shared/ui/screen-container";
 import { AppIcon, type AppIconName } from "@/src/shared/ui/app-icon";
 

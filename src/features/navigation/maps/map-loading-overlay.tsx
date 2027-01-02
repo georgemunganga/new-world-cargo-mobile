@@ -1,7 +1,8 @@
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { useEffect, useRef, useState } from "react";
-import { Animated, StyleSheet, Text, TouchableOpacity } from "react-native";
+import { Animated, StyleSheet, TouchableOpacity } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { MapSkeleton } from "@/src/shared/ui/skeleton";
 
 export function MapLoadingOverlay({

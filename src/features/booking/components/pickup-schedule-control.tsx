@@ -5,10 +5,10 @@ import {
   Platform,
   StyleSheet,
   Switch,
-  Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { CustomerBottomDrawer } from "@/src/shared/ui/customer-bottom-drawer";
 import { PrimaryButton } from "@/src/shared/ui/nwc-ui";

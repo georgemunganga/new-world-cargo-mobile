@@ -1,5 +1,6 @@
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 
 import { BookingConfirmation } from "@/src/features/booking/components/booking-confirmation";
 import { Card } from "@/src/shared/ui/nwc-ui";

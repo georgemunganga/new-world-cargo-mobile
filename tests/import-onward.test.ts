@@ -47,3 +47,31 @@ it("rejects offices without valid Zambia pins or branch ids", () => {
   expect(patch.receivingHubBranchId).toBeUndefined();
   expect(patch.onwardDelivery).toBeUndefined();
 });
+
+it("routes a delivery beyond Lusaka through a nearby branch while keeping the customer's pin", () => {
+  const address = {
+    ...home,
+    city: "Ndola",
+    latitude: -12.96,
+    longitude: 28.64,
+  };
+  const patch = importDestination(address, branches);
+  expect(patch.destinationAddress).toEqual(address);
+  expect(request("import", patch)).toMatchObject({
+    destination: { city: "Ndola", latitude: -12.96 },
+    receivingHub: { branchId: "2" },
+    onwardDelivery: "intercity",
+  });
+  expect(patch.onwardVehicle).toBeUndefined();
+});
+it("clears a prior destination, quote and routing details when changing mode", () => {
+  const next = {
+    ...importDestination(home, branches),
+    ...importDestination(undefined, branches),
+  };
+  expect(next.destinationAddress).toBeUndefined();
+  expect(next.destinationCity).toBeUndefined();
+  expect(next.receivingHubBranchId).toBeUndefined();
+  expect(next.onwardVehicle).toBeUndefined();
+  expect(next.onwardDelivery).toBeUndefined();
+});

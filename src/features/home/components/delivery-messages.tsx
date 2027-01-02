@@ -7,10 +7,9 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  Text,
-  TextInput,
   View,
 } from "react-native";
+import { Text, TextInput } from "@/src/shared/ui/typography";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { customerConversations } from "@/src/infrastructure/laravel/customer-conversations";
 import { useNwcColors } from "@/src/shared/ui/use-nwc-colors";

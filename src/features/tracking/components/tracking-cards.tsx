@@ -4,11 +4,10 @@ import { useMobileInputStyles } from "@/src/features/forms/mobile-input";
 import { useState } from "react";
 import {
   StyleSheet,
-  Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text, TextInput } from "@/src/shared/ui/typography";
 import { AppIcon, type AppIconName } from "@/src/shared/ui/app-icon";
 
 import { statusPresentation } from "@/src/features/tracking/shipment-status-presentation";

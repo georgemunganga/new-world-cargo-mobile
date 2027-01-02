@@ -1,7 +1,8 @@
 import { bookingIssues } from "@/src/domain/booking/booking-validation";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { router, type Href } from "expo-router";
 
 import { BookingQuickEditDrawer } from "@/src/features/booking/components/booking-quick-edit-drawer";

@@ -6,13 +6,12 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   TouchableOpacity,
   View,
   ActionSheetIOS,
   Platform,
 } from "react-native";
+import { Text, TextInput } from "@/src/shared/ui/typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   cargoVolume,

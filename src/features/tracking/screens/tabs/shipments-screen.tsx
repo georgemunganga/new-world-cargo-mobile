@@ -8,11 +8,10 @@ import { useMemo, useState } from "react";
 import {
   FlatList,
   StyleSheet,
-  Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text, TextInput } from "@/src/shared/ui/typography";
 import { router, type Href } from "expo-router";
 import { ShipmentCard } from "@/src/features/booking/components/cargo-cards";
 import { useFloatingNavigationClearance } from "@/src/shared/ui/navigation/use-floating-navigation-clearance";

@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react";
-import { AppState, Text } from "react-native";
+import { AppState, } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { useIsFocused } from "@react-navigation/native";
 import { useCustomerAuth } from "@/src/features/auth/state/customer-auth";
 import { useCustomerQuery } from "@/src/features/data/use-customer-query";

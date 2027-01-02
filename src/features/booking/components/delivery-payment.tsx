@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { View, Text, TouchableOpacity, Keyboard } from "react-native";
+import { View, TouchableOpacity, Keyboard } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { useCustomerBillingAccount } from "@/src/features/billing/state/customer-billing-account";
 import { MobileInput } from "@/src/features/forms/mobile-input";
 import { savedPayer } from "@/src/domain/saved-payer";

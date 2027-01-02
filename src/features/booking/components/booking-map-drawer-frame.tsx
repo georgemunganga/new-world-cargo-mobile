@@ -9,11 +9,11 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
   TouchableOpacity,
   useWindowDimensions,
   View,
 } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { useLocalRouteSheet } from "../hooks/use-local-route-sheet";
 import { useFocusEffect, router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -68,7 +68,7 @@ function DeliveryForm({
   const styles = createThemedStyles_styles(colors);
   const insets = useSafeAreaInsets();
   const { snap, setSnap, sheetStyle, panHandlers, keyboardOpen, mapInset } =
-    useLocalRouteSheet(false, Keyboard.dismiss, planner ? "compact" : "full",planner ? (service==="import" && destination && !destination.branchId ? 668 : 592) + insets.bottom : undefined,planner);
+    useLocalRouteSheet(false, Keyboard.dismiss, planner ? "compact" : "full",planner ? (service==="import" ? (destination && !destination.branchId ? 708 : 642) : 592) + insets.bottom : undefined,planner);
   const hidden = snap === "hidden";
   useFocusEffect(
     useCallback(() => {

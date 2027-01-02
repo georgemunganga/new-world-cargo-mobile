@@ -1,3 +1,6 @@
+import { SavedStops } from "../../components/saved-stops";
+import { useAddressBook } from "@/src/features/account/hooks/use-address-book";
+import { savedPlaceToAddress } from "@/src/domain/booking/account-directory-booking";
 import { LanePlanner } from "../../components/lane-planner";
 import { bookingRouteReady } from "@/src/domain/booking/booking-validation";
 import { useState } from "react";
@@ -27,12 +30,16 @@ function cityAddress(
 }
 
 export default function IntercityRouteScreen() {
+  const { savedPlaces } = useAddressBook();
   const { intercityDraft, updateIntercityDraft } = useBookingDraft();
   const [target, setTarget] = useState<"pickup" | "destination" | null>(null);
   const [mapInitial, setMapInitial] = useState<Address>();
-  const openMap = (next:"pickup"|"destination",current=false)=>{
-    const selected=next==="pickup"?intercityDraft.originAddress:intercityDraft.destinationAddress;
-    setMapInitial(current||selected?.branchId?undefined:selected);
+  const openMap = (next: "pickup" | "destination", current = false) => {
+    const selected =
+      next === "pickup"
+        ? intercityDraft.originAddress
+        : intercityDraft.destinationAddress;
+    setMapInitial(current || selected?.branchId ? undefined : selected);
     setTarget(next);
   };
   const ready = bookingRouteReady("intercity", intercityDraft);
@@ -65,6 +72,42 @@ export default function IntercityRouteScreen() {
       >
         {(editingTarget, change) => (
           <RouteEntryCard
+            savedPlaces={
+              <SavedStops
+                places={savedPlaces}
+                select={(place) => {
+                  const address = savedPlaceToAddress(place);
+                  change(null);
+                  if (address.latitude == null || address.longitude == null) {
+                    openMap(
+                      editingTarget === "from" ? "pickup" : "destination",
+                      true,
+                    );
+                    return;
+                  }
+                  updateIntercityDraft(
+                    editingTarget === "from"
+                      ? {
+                          originAddress: address,
+                          originCity: address.city,
+                          originBranchId: undefined,
+                          originLatitude: address.latitude,
+                          originLongitude: address.longitude,
+                          quote: undefined,
+                        }
+                      : {
+                          destinationAddress: address,
+                          destinationCity: address.city,
+                          destinationBranchId: undefined,
+                          destinationLatitude: address.latitude,
+                          destinationLongitude: address.longitude,
+                          fulfilment: "door_delivery",
+                          quote: undefined,
+                        },
+                  );
+                }}
+              />
+            }
             editingTarget={editingTarget}
             onActiveTargetChange={change}
             scope="intercity"
@@ -97,7 +140,9 @@ export default function IntercityRouteScreen() {
                     originLongitude: suggestion.longitude,
                   })
                 : updateIntercityDraft({
-                    fulfilment:suggestion.branchId?"collection":"door_delivery",
+                    fulfilment: suggestion.branchId
+                      ? "collection"
+                      : "door_delivery",
                     destinationAddress: routeSuggestionToAddress(suggestion),
                     quote: undefined,
                     destinationCity: suggestion.city,
@@ -106,9 +151,9 @@ export default function IntercityRouteScreen() {
                     destinationLongitude: suggestion.longitude,
                   })
             }
-            onManualEntryPress={(next,current) => {
+            onManualEntryPress={(next, current) => {
               change(null);
-              openMap(next === "from" ? "pickup" : "destination",current);
+              openMap(next === "from" ? "pickup" : "destination", current);
             }}
             manualEntryLabel="Use map"
             accessibilityHint="Set pickup and delivery addresses anywhere in Zambia"
@@ -126,7 +171,11 @@ export default function IntercityRouteScreen() {
           initial={mapInitial}
           startAtCurrentLocation={!mapInitial}
           target={target}
-          otherStop={target==="pickup"?intercityDraft.destinationAddress:intercityDraft.originAddress}
+          otherStop={
+            target === "pickup"
+              ? intercityDraft.destinationAddress
+              : intercityDraft.originAddress
+          }
           onClose={() => setTarget(null)}
           onConfirm={(address) => {
             updateIntercityDraft(
@@ -140,7 +189,7 @@ export default function IntercityRouteScreen() {
                     quote: undefined,
                   }
                 : {
-                    fulfilment:"door_delivery",
+                    fulfilment: "door_delivery",
                     destinationAddress: address,
                     destinationCity: address.city,
                     destinationBranchId: address.branchId,

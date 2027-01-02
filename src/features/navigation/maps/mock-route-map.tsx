@@ -1,5 +1,6 @@
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import Svg, { Circle, Line, Path, Rect } from "react-native-svg";
 import { AppIcon } from "@/src/shared/ui/app-icon";
 import { RouteLine } from "@/src/shared/ui/nwc-ui";

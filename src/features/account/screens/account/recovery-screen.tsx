@@ -1,6 +1,7 @@
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { useMemo, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { router, type Href } from "expo-router";
 import { AuthPasswordInput } from "@/src/features/auth/components/auth-shell";
 import { AppIcon } from "@/src/shared/ui/app-icon";

@@ -1,7 +1,8 @@
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { useEffect, useState } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, TouchableOpacity, View } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 
 import { FullScreenFormDrawer } from "@/src/features/account/components/full-screen-form-drawer";
 import { AppIcon } from "@/src/shared/ui/app-icon";

@@ -3,9 +3,9 @@ import {
   TouchableOpacity,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { router, type Href } from "expo-router";
 import { AccountRow } from "@/src/features/account/components/account-row";
 import { useCustomerContentInsets } from "@/src/shared/ui/layout/customer-screen-layout";

@@ -8,7 +8,8 @@ import {
 import type { LocalDeliveryDraft } from "@/src/domain/cargo";
 import { recipientToBookingContact } from "@/src/domain/booking/account-directory-booking";
 import { useAddressBook } from "@/src/features/account/hooks/use-address-book";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, TouchableOpacity, View } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 
 export function LocalContactFields({
   field,

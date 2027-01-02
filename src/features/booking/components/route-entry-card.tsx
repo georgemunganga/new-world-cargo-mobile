@@ -16,11 +16,10 @@ import { useEffect, useRef, useState } from "react";
 import {
   Keyboard,
   StyleSheet,
-  Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text, TextInput } from "@/src/shared/ui/typography";
 import { AppIcon, type AppIconName } from "@/src/shared/ui/app-icon";
 import {
   loadRouteReferenceData,
@@ -37,6 +36,7 @@ type RoutePoint = { value: string; detail: string };
 type RouteTarget = "from" | "to";
 
 export function RouteEntryCard({
+  deliveryAddress,
   savedPlaces,
   from,
   to,
@@ -52,6 +52,7 @@ export function RouteEntryCard({
   requireBranch = false,
   manualEntryLabel = "Enter a location manually",
 }: {
+  deliveryAddress?:boolean;
   from: RoutePoint;
   to: RoutePoint;
   scope: RouteSearchScope;
@@ -128,10 +129,10 @@ export function RouteEntryCard({
         if (scope === "import") return item.countryCode === "ZM" || item.country === "Zambia" || Boolean(item.placeId);
         return true;
       });
-    const offices=scope==="import"?importOffices(active,query):[];
+    const offices=scope==="import"&&!(active==="to"&&deliveryAddress)?importOffices(active,query):[];
     setResults(scope==="import"?offices:priceable(searchRouteSuggestions(scope, query, localCity)));
     setSearchError("");
-    if (scope==="import"&&active==="from"){
+    if (scope==="import"&&(active==="from"||deliveryAddress===false)){
       setSearching(referenceVersion===0);
       return ()=>{mounted=false};
     }
@@ -143,7 +144,7 @@ export function RouteEntryCard({
     }
     setSearching(true);
     const timer = setTimeout(() => {
-      void searchLiveRouteSuggestions(scope, query, localCity)
+      void searchLiveRouteSuggestions(scope==="import"&&deliveryAddress?"intercity":scope, query, localCity)
         .then((next) => {
           if (mounted) setResults(scope==="import"?[...offices,...priceable(next).filter(x=>x.kind!=="branch")]:priceable(next));
         })
@@ -163,7 +164,7 @@ export function RouteEntryCard({
       mounted = false;
       clearTimeout(timer);
     };
-  }, [active, query, scope, referenceVersion, requireBranch, localCity]);
+  }, [active, query, scope, referenceVersion, requireBranch, localCity,deliveryAddress]);
   const open = (target: RouteTarget) => {
     version.current++;
     const next = active === target ? null : target;
@@ -241,10 +242,10 @@ export function RouteEntryCard({
         <View style={styles.card}>
           {(["from", "to"] as const).map((target) => {
             const pickup = target === "from";
-            const label = scope==="import"?(pickup?"Origin office":"Receive in Zambia"):pickup ? "Pickup" : "Destination";
+            const label = scope==="import"?(pickup?"Origin office":deliveryAddress?"Delivery address":"Collection branch"):pickup ? "Pickup" : "Destination";
             const point = pickup ? from : to;
             const selected = active === target;
-            const placeholder = scope==="import"?(pickup?"Country or office":"Address or branch"):pickup ? "Where from?" : "Where to?";
+            const placeholder = scope==="import"?(pickup?"Country or office":deliveryAddress?"Search anywhere in Zambia":"Choose an NWC branch"):pickup ? "Where from?" : "Where to?";
             return (
               <View key={target}>
                 {!pickup && <View style={styles.localDivider} />}
@@ -349,7 +350,7 @@ export function RouteEntryCard({
             <View style={{flex:1}}><Text style={{fontFamily:"Poppins_600SemiBold",color:nwcColors.foreground}}>Use my location</Text><Text style={{fontSize:12,color:nwcColors.muted}}>{active==="from"?"Pick up at my current position":"Deliver to my current position"}</Text></View>
           </TouchableOpacity>
         )}
-        {scope!=="local" && active==="to" && !query.trim() && savedPlaces}
+        {scope!=="local" && (active==="to"||scope==="intercity") && !query.trim() && savedPlaces}
         {active && (
           <View>
             {results.map((suggestion) => (
@@ -402,13 +403,13 @@ export function RouteEntryCard({
                 accessibilityLiveRegion="polite"
               >
                 {searchError ||
-                  (scope==="import" && active==="from"?importOffices("from","").length?"No matching office. Try another city or country.":"No origin offices available.":query.trim().length < 3
+                  (scope==="import"&&active==="to"&&deliveryAddress===false?"No matching branch. Try another city.":scope==="import" && active==="from"?importOffices("from","").length?"No matching office. Try another city or country.":"No origin offices available.":query.trim().length < 3
                     ? "Type at least 3 characters to search."
                     : routeGuardForSearch(scope, query).reason ||
                       "No matching places. Try the map.")}
               </Text>
             ) : null}
-            {scope==="import" && active==="from" && !searching && !importOffices("from","").length && (
+            {scope==="import" && (active==="from"||deliveryAddress===false) && !searching && !importOffices(active,"").length && (
               <TouchableOpacity accessibilityRole="button" style={{minHeight:48,justifyContent:"center"}} onPress={()=>{setReferenceVersion(0);reloadDirectory(v=>v+1);}}>
                 <Text style={{color:nwcColors.foreground,fontFamily:"Poppins_600SemiBold"}}>Retry loading offices</Text>
               </TouchableOpacity>

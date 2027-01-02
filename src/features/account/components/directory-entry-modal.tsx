@@ -2,7 +2,8 @@ import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { ContactPickerAction } from "@/src/features/forms/contact-picker-action";
 import { MobileInput } from "@/src/features/forms/mobile-input";
 import { useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 
 import { CustomerBottomDrawer } from "@/src/shared/ui/customer-bottom-drawer";
 import { PrimaryButton, SecondaryButton } from "@/src/shared/ui/nwc-ui";

@@ -4,12 +4,12 @@ import {
   Image,
   Pressable,
   StyleSheet,
-  Text,
   TouchableOpacity,
   View,
   type GestureResponderEvent,
   type ImageSourcePropType,
 } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { AppIcon, type AppIconName } from "@/src/shared/ui/app-icon";
 import { statusPresentation } from "@/src/features/tracking/shipment-status-presentation";
 

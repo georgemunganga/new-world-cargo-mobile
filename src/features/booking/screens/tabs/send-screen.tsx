@@ -4,10 +4,10 @@ import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import {
   ScrollView,
   StyleSheet,
-  Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { router, type Href } from "expo-router";
 import { ServiceCard } from "@/src/features/booking/components/cargo-cards";
 import { useFloatingNavigationClearance } from "@/src/shared/ui/navigation/use-floating-navigation-clearance";

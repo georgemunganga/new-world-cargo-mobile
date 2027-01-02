@@ -1,11 +1,11 @@
 import { useNwcColors } from "@/src/shared/ui/use-nwc-colors";
 import {
   Platform,
-  Text,
   View,
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { useMemo } from "react";
 import { NativeMapSurface } from "@/src/features/navigation/maps/native-map-surface";
 import {

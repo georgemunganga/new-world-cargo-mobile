@@ -3,7 +3,8 @@ import { LocalWaitingMap } from "./local-waiting-map";
 import { buttonRadius, minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, TouchableOpacity, View } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 
 import type { BookingService } from "@/src/domain/booking";

@@ -9,10 +9,10 @@ import { customerSafeMessageFor } from "@/src/infrastructure/api/errors";
 import {
   ScrollView,
   StyleSheet,
-  Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { router, type Href } from "expo-router";
 
 import { CustomerConfirmationDialog } from "@/src/shared/ui/customer-confirmation-dialog";

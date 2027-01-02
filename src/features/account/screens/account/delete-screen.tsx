@@ -1,6 +1,7 @@
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { useState } from "react";
-import { Linking, ScrollView, StyleSheet, Text } from "react-native";
+import { Linking, ScrollView, StyleSheet, } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { router } from "expo-router";
 import {
   AppNotice,

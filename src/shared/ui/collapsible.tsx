@@ -1,6 +1,7 @@
 import { minimumTouchTarget } from "@/src/shared/ui/touch-target";
 import { PropsWithChildren, useState } from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import { TouchableOpacity, View } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 
 import { IconSymbol } from "@/src/shared/ui/icon-symbol";
 import { useColors } from "@/src/shared/hooks/use-colors";

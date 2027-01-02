@@ -20,9 +20,9 @@ import {
   TouchableOpacity,
   Modal,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import MapView, { Polyline, PROVIDER_GOOGLE } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { IconButton, PrimaryButton } from "@/src/shared/ui/nwc-ui";

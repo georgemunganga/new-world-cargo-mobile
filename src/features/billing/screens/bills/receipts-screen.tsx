@@ -4,10 +4,10 @@ import { ListSkeleton } from "@/src/shared/ui/skeleton";
 import {
   ScrollView,
   StyleSheet,
-  Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { router } from "expo-router";
 import { AppIcon } from "@/src/shared/ui/app-icon";
 import {

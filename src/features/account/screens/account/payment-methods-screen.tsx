@@ -1,6 +1,7 @@
 import { useNwcColors } from "@/src/shared/ui/use-nwc-colors";
 import { useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { ScrollView, View } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { router } from "expo-router";
 import { AppIcon } from "@/src/shared/ui/app-icon";
 import { MobileMoneyFields } from "@/src/features/billing/components/mobile-money-fields";

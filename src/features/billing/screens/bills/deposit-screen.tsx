@@ -1,7 +1,8 @@
 import { featureFlags } from "@/src/infrastructure/config/feature-flags";
 import { useNwcColors } from "@/src/shared/ui/use-nwc-colors";
 import { useRef, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { ScrollView, View } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { router, useLocalSearchParams } from "expo-router";
 import { MobileMoneyFields } from "@/src/features/billing/components/mobile-money-fields";
 import {

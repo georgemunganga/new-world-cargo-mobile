@@ -7,11 +7,10 @@ import {
 import { useState, type ReactNode } from "react";
 import {
   StyleSheet,
-  Text,
-  TextInput,
   View,
   type TextInputProps,
 } from "react-native";
+import { Text, TextInput } from "@/src/shared/ui/typography";
 import { AppIcon, type AppIconName } from "@/src/shared/ui/app-icon";
 import { ContactPickerAction } from "@/src/features/forms/contact-picker-action";
 

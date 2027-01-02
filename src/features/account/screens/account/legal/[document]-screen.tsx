@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 
 import { LegalDocumentScreen } from "@/src/features/account/components/legal-document-screen";
 import { SecondaryButton, Screen } from "@/src/shared/ui/nwc-ui";

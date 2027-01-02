@@ -1,5 +1,6 @@
 import { useNwcColors } from "@/src/shared/ui/use-nwc-colors";
-import { View, Text } from "react-native";
+import { View, } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import type { ComponentProps } from "react";
 
 export type NativeMapSurfaceProps = {

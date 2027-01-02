@@ -1,3 +1,4 @@
+import {SavedStops} from "../../components/saved-stops";
 import { DeliveryPayment } from "../../components/delivery-payment";
 import { VehicleArt } from "../../components/vehicle-art";
 import { Skeleton, SkeletonGroup } from "@/src/shared/ui/skeleton";
@@ -28,10 +29,10 @@ import {
   Keyboard,
   ScrollView,
   StyleSheet,
-  Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import {
   useLocalSearchParams,
   router,
@@ -424,34 +425,7 @@ export default function LocalDeliveryRouteScreen() {
               </Text>
             )}
             <RouteEntryCard
-              savedPlaces={
-                isEditing &&
-                savedPlaces.length > 0 && (
-                  <View style={styles.savedLine}>
-                    <Text style={styles.savedTitle}>Saved places</Text>
-                    {savedPlaces.map((place) => (
-                      <TouchableOpacity
-                        key={place.id}
-                        accessibilityRole="button"
-                        style={[styles.savedOption, minimumTouchTarget]}
-                        onPress={() =>
-                          applySaved(
-                            place,
-                            activeTarget === "from" ? "pickup" : "destination",
-                          )
-                        }
-                      >
-                        <AppIcon
-                          name="bookmark-outline"
-                          size={19}
-                          color={nwcColors.muted}
-                        />
-                        <Text style={styles.savedChipText}>{place.label}</Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                )
-              }
+              savedPlaces={isEditing&&<SavedStops places={savedPlaces} select={place=>applySaved(place,activeTarget==="from"?"pickup":"destination")}/>}
               scope="local"
               editingTarget={activeTarget}
               localCity={activeTarget === "from" ? undefined : pickupCity}

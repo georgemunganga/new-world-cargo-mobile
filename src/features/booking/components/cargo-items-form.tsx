@@ -11,11 +11,10 @@ import { ParcelFields } from "./parcel-fields";
 import { useState } from "react";
 import {
   StyleSheet,
-  Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text, TextInput } from "@/src/shared/ui/typography";
 
 import { AppIcon } from "@/src/shared/ui/app-icon";
 import {

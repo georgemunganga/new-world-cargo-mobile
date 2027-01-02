@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { router, useLocalSearchParams } from "expo-router";
 import { ShipmentTrackingScreen } from "@/src/features/tracking/components/shipment-tracking-screen";
 import { TrackingSkeleton } from "@/src/shared/ui/skeleton";

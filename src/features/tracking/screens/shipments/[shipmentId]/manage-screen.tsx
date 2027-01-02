@@ -5,9 +5,9 @@ import { useState } from "react";
 import {
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { router, useLocalSearchParams } from "expo-router";
 
 import { AppIcon } from "@/src/shared/ui/app-icon";

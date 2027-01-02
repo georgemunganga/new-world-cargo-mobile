@@ -25,13 +25,14 @@ export function internationalRoutePoints(origin: Coordinate, destination: Coordi
   });
 }
 
-export function importDestination(address:Address,offices:Address[],preferred?:string):Partial<ImportBookingDraft>{
+export function importDestination(address:Address|undefined,offices:Address[],preferred?:string):Partial<ImportBookingDraft>{
  const base = {
-   destinationAddress:address,destinationCity:address.city,destinationBranchId:address.branchId,
-   destinationLatitude:address.latitude,destinationLongitude:address.longitude,quote:undefined,
+   destinationAddress:address,destinationCity:address?.city,destinationBranchId:address?.branchId,
+   destinationLatitude:address?.latitude,destinationLongitude:address?.longitude,quote:undefined,
    receivingHubCity:undefined,receivingHubBranchId:undefined,receivingHubLatitude:undefined,receivingHubLongitude:undefined,
    onwardVehicle:undefined,onwardDelivery:undefined,
  };
+ if(!address)return base;
  if(address.branchId)return {...base,onwardDelivery:"collection"};
  if(address.latitude==null||address.longitude==null)return base;
  const branches=receivingBranches(offices);

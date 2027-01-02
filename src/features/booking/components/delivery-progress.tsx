@@ -1,4 +1,5 @@
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import type { CustomerShipment } from "@/src/domain/shipment";
 import { AppIcon } from "@/src/shared/ui/app-icon";
 import { useNwcColors } from "@/src/shared/ui/use-nwc-colors";

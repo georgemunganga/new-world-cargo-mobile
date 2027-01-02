@@ -8,10 +8,10 @@ import {
   Animated,
   BackHandler,
   ScrollView,
-  Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { router, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCustomerShipment } from "@/src/features/tracking/hooks/use-customer-shipment";

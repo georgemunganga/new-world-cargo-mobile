@@ -5,10 +5,10 @@ import { useState } from "react";
 import {
   ScrollView,
   StyleSheet,
-  Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { router } from "expo-router";
 
 import { DirectoryEntryModal } from "@/src/features/account/components/directory-entry-modal";

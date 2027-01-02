@@ -5,9 +5,9 @@ import {
   Modal,
   Pressable,
   ScrollView,
-  Text,
   View,
 } from "react-native";
+import { Text } from "@/src/shared/ui/typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { bookingIssues } from "@/src/domain/booking/booking-validation";
 import { blankCargoItem } from "@/src/domain/booking/booking-cargo";
