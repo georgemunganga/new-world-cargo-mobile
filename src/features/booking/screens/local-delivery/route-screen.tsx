@@ -417,9 +417,9 @@ export default function LocalDeliveryRouteScreen() {
               },
             ]}
           >
-            {!isEditing && !routeReady && (
-              <Text style={styles.title}>Local delivery</Text>
-            )}
+            <Text accessibilityRole="header" style={styles.title}>
+              Local delivery
+            </Text>
             {!isEditing && !!sheetDetail && (
               <Text accessibilityLiveRegion="polite" style={styles.detail}>
                 {sheetDetail}
@@ -692,10 +692,10 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     sheetContent: { paddingHorizontal: 20, gap: 14 },
     title: {
       color: nwcColors.foreground,
-      fontSize: 25,
+      fontSize: 24,
       lineHeight: 31,
       fontFamily: sectionHeadingFont,
-      marginTop: 1,
+      letterSpacing: -0.8,
     },
     detail: {
       color: nwcColors.muted,
