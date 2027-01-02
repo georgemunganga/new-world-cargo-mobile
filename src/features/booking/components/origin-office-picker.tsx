@@ -158,14 +158,13 @@ export function OriginOfficePicker({
           setChoice(item.branchId);
           setFocus((n) => n + 1);
         }}
-        style={({ pressed }) => ({
+        style={{
           paddingHorizontal: 14,
-          paddingVertical: 12,
+          paddingVertical: 9,
           borderRadius: 18,
           borderWidth: 1,
           borderColor: chosen ? c.primary : c.border,
-          opacity: pressed ? 0.6 : 1,
-        })}
+        }}
       >
         <Text style={strong}>
           {chosen ? "✓  " : ""}
@@ -182,7 +181,7 @@ export function OriginOfficePicker({
   return (
     <DeliverySheet
       title="Choose origin office"
-      height={420}
+      height={444}
       onClose={close}
       expanded={expanded}
       backdrop={(inset) => (
@@ -240,7 +239,7 @@ export function OriginOfficePicker({
           />
         )}
       </View>
-      {!expanded && !place && (
+      {!expanded && (!place || place.countryCode === "CN") && (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -250,18 +249,27 @@ export function OriginOfficePicker({
           {["Guangzhou", "Shenzhen", "Yiwu", "Shanghai"].map((city) => (
             <Pressable
               key={city}
+              accessibilityState={{ selected: query === city }}
               accessibilityRole="button"
               onPress={() => void preview(city)}
               style={{
-                backgroundColor: c.surfaceRaised,
+                backgroundColor: query === city ? c.primary : c.surfaceRaised,
                 borderRadius: 24,
-                paddingHorizontal: 14,
+                paddingHorizontal: 11,
                 paddingVertical: 12,
                 borderWidth: 1,
                 borderColor: c.border,
               }}
             >
-              <Text style={{ ...strong, fontSize: 13 }}>{city}</Text>
+              <Text
+                style={{
+                  ...strong,
+                  color: query === city ? "#003958" : c.foreground,
+                  fontSize: 13,
+                }}
+              >
+                {city}
+              </Text>
             </Pressable>
           ))}
         </ScrollView>
@@ -284,10 +292,8 @@ export function OriginOfficePicker({
       ) : (
         rows.length > 0 && (
           <Text style={muted}>
-            {place
-              ? "Suggested in " + place.country + "  /  "
-              : "NWC offices  /  "}
-            Approximate office areas
+            {place && pin(office) ? "Yellow pin  /  " : "NWC offices  /  "}
+            {place ? "Approximate office area" : "Approximate office areas"}
           </Text>
         )
       )}

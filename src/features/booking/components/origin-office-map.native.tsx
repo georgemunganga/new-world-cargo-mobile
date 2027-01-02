@@ -16,6 +16,7 @@ export function OriginOfficeMap({ inset, place, office, focus }: MapProps) {
     if (!ready) return;
     const timer = setTimeout(() => {
       const center = pin(place) ?? pin(office);
+      if (!center) return;
       if (overview && point && branch)
         map.current?.fitToCoordinates([point, branch], {
           edgePadding: { top: 92, left: 55, bottom: 78, right: 55 },
@@ -24,8 +25,14 @@ export function OriginOfficeMap({ inset, place, office, focus }: MapProps) {
       else
         map.current?.animateCamera(
           {
-            center: center ?? { latitude: 18, longitude: 65 },
-            zoom: !center ? 2 : !place ? 6 : place.kind === "city" ? 10 : 14,
+            center,
+            zoom: !place
+              ? 6
+              : place.label === place.country
+                ? 5
+                : place.kind === "city"
+                  ? 10
+                  : 14,
           },
           { duration: 680 },
         );
