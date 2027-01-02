@@ -43,6 +43,7 @@ export type PersonContact = {
 
 export type BookingCargoItem = {
   container?: boolean;
+  parcelSize?: "small" | "suitcase" | "container";
   id: string;
   name: string;
   quantity: number;

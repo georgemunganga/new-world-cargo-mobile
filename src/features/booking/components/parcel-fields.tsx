@@ -1,3 +1,4 @@
+import { parcelPresets } from "@/src/domain/booking/parcel-presets";
 import { ParcelSize } from "./parcel-size";
 import { ConnectionNotice } from "@/src/shared/ui/connection-notice";
 import { useState } from "react";
@@ -393,6 +394,14 @@ function Measurements({
     measures.slice(intercity ? 1 : 0).some(([key]) => item[key] != null),
   );
   const [inputs, setInputs] = useState<Record<string, string>>({});
+  const [editingWeight, setEditingWeight] = useState(
+    () =>
+      !!item.weight &&
+      (!item.parcelSize ||
+        !parcelPresets[item.parcelSize]?.choices.some(
+          ([, kg]) => kg === item.weight,
+        )),
+  );
   const volume = cargoVolume([item]);
   const summary = [
     item.weight && item.quantity
@@ -449,18 +458,23 @@ function Measurements({
       {intercity && (
         <>
           <ParcelSize
-            weight={item.weight}
-            container={item.container}
-            toggleContainer={()=>{
-              setInputs(old=>({...old,weight:""}));
-              update(item.id,{container:!item.container, weight:undefined});
-            }}
-            choose={(weight) => {
-              setInputs((old) => ({ ...old, weight: String(weight) }));
-              update(item.id, { weight, container:false });
+            item={item}
+            editing={editingWeight}
+            edit={() => setEditingWeight(true)}
+            choose={(parcelSize, weight) => {
+              setEditingWeight(false);
+              setInputs((old) => ({
+                ...old,
+                weight: weight == null ? "" : String(weight),
+              }));
+              update(item.id, {
+                parcelSize,
+                weight,
+                container: parcelSize === "container",
+              });
             }}
           />
-          {fields(true)}
+          {editingWeight && fields(true)}
         </>
       )}
       <TouchableOpacity

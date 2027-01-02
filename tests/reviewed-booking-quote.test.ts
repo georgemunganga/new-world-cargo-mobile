@@ -6,6 +6,7 @@ import {
   requireReviewedQuote,
 } from "../src/infrastructure/laravel/booking-pricing";
 import { laravelBookingRepository, portalSubmissionPayload } from "../src/infrastructure/laravel/laravel-booking-adapter";
+import { parcelPresets } from "../src/domain/booking/parcel-presets";
 import type { BookingQuote } from "../src/domain/cargo";
 
 vi.mock("expo-modules-core", () => ({ uuid: { v4: () => crypto.randomUUID() } }));
@@ -166,6 +167,19 @@ describe("reviewed server quotes", () => {
     await laravelBookingRepository.submitBooking({customerId:"21",service:"local",draft:{...draft,quote:reviewed}});
     expect(apiClient.post).toHaveBeenNthCalledWith(1,"/api/v1/shipment-drafts",expect.objectContaining({
       payload:expect.objectContaining({pricing:expect.objectContaining({quotePayload:server.quotePayload,quoteSignature:"signed"})})}),expect.any(Object));
+  });
+  it("uses the displayed per-item estimates and leaves the loaded container weight to the customer",()=>{
+    expect(parcelPresets.container.initial).toBeUndefined();
+    for (const [kind,group] of Object.entries(parcelPresets)) {
+      const container=kind==="container";
+      for (const [label,kg] of group.choices) {
+        const displayed=Number(label.match(/\d+/)?.[0]);
+        const shipment={originCity:"Lusaka",destinationCity:"Kitwe",packageType:container?"container":"standard",
+          cargoItems:[{id:"a",name:"Goods",quantity:2,weight:kg,container,parcelSize:kind}]};
+        expect(bookingQuoteRequestFromDraft("intercity",shipment)?.cargo).toMatchObject({
+          totalWeight:2*displayed*(container?1000:1),packageType:shipment.packageType});
+      }
+    }
   });
   it("prices packed weight once and carries container and fragile handling to submission",()=>{
     const shipment={service:"intercity",originCity:"Lusaka",destinationCity:"Kitwe",packageType:"container",handling:"fragile",

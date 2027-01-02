@@ -178,7 +178,7 @@ export function bookingIssues(service: BookingService, value: unknown, now = Dat
   }
   if (service === "intercity") {
     if (Array.isArray(d.cargoItems) && d.cargoItems.some(item=>!(Number(item?.weight)>0)))
-      add("cargo","cargoItems","Choose a size or enter the packed weight for each item.");
+      add("cargo","cargoItems","Choose an estimate or enter the weight for each item.");
     if (!choice(d.fulfilment,"collection","door_delivery")) add("fulfilment","fulfilment","Choose a collection option.");
     if (d.schedule !== undefined && d.schedule !== "next_available")
       add("fulfilment","schedule","Choose the available collection option.");
