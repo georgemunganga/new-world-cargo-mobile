@@ -1,3 +1,4 @@
+import { RequestStops, StopPicker } from "../../components/request-stops";
 import { useEffect, useState } from "react";
 import { Keyboard, TouchableOpacity, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -47,7 +48,24 @@ export default function CustomRouteScreen() {
   const checkContact =
     !!d.contact?.phone && issues.some((i) => i.section === "contacts");
   const request = customRequestEditChoices.find((o) => o.id === d.requestType);
-  const routeReady = !issues.some((i) => i.section === "route");
+  const stopIssue = issues.find((i) => i.field === "stops");
+  const routeReady = !issues.some(
+    (i) => i.section === "route" && i.field !== "stops",
+  );
+  const [stopIndex, setStopIndex] = useState<number | null>(null);
+  const points =
+    d.pickup && d.destination
+      ? [d.pickup, ...(d.stops ?? []), d.destination]
+      : [];
+  function changePoints(next: Address[]) {
+    update({
+      pickup: next[0],
+      destination: next[next.length - 1],
+      stops: next.slice(1, -1),
+      quote: undefined,
+    });
+    setStopIndex(null);
+  }
   const missing = !completeBookingAddress(d.pickup)
     ? "from"
     : !routeReady
@@ -150,14 +168,59 @@ export default function CustomRouteScreen() {
         detail=""
         pickup={d.pickup}
         destination={d.destination}
+        overviewPoints={d.stops}
         routeReady={routeReady}
-        footer={<PrimaryButton label={action} onPress={proceed} />}
+        footer={
+          <PrimaryButton
+            label={action}
+            disabled={!!stopIssue}
+            onPress={proceed}
+          />
+        }
       >
-        <RouteStops
-          pickup={d.pickup}
-          destination={d.destination}
-          setTarget={open}
-        />
+        {points.length > 2 ? (
+          <RequestStops
+            points={points}
+            edit={(index) => (index === 0 ? open("from") : setStopIndex(index))}
+            change={changePoints}
+          />
+        ) : (
+          <RouteStops
+            pickup={d.pickup}
+            destination={d.destination}
+            setTarget={open}
+          />
+        )}
+        {points.length >= 2 && (
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={() => setStopIndex(points.length)}
+            style={{
+              alignSelf: "flex-start",
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 6,
+              paddingHorizontal: 14,
+              minHeight: 44,
+              borderRadius: 22,
+              backgroundColor: c.surfaceRaised,
+              borderColor: c.border,
+              borderWidth: 1,
+            }}
+          >
+            <AppIcon name="plus" color={c.foreground} size={18} />
+            <Text
+              style={{ color: c.foreground, fontFamily: "Poppins_600SemiBold" }}
+            >
+              Add stop
+            </Text>
+          </TouchableOpacity>
+        )}
+        {stopIssue && (
+          <Text accessibilityRole="alert" style={{ color: c.error }}>
+            {stopIssue.message}
+          </Text>
+        )}
         <View>
           {row(
             "request",
@@ -183,6 +246,18 @@ export default function CustomRouteScreen() {
           )}
         </View>
       </BookingMapDrawerFrame>
+      {stopIndex !== null && (
+        <StopPicker
+          initial={points[stopIndex]}
+          previous={points[stopIndex - 1]}
+          close={() => setStopIndex(null)}
+          choose={(point) => {
+            const next = [...points];
+            next[stopIndex] = point;
+            changePoints(next);
+          }}
+        />
+      )}
       {field && <CustomEditor field={field} close={() => setField(null)} />}
       {target &&
         (mode === "search" ? (

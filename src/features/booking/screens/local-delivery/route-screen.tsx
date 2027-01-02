@@ -1,3 +1,6 @@
+import { CustomerConfirmationDialog } from "@/src/shared/ui/customer-confirmation-dialog";
+import { StopPicker } from "../../components/request-stops";
+import { localQuoteRequest } from "@/src/domain/booking/custom-route";
 import { RoundCheck } from "@/src/shared/ui/round-check";
 import {SavedStops} from "../../components/saved-stops";
 import { DeliveryPayment } from "../../components/delivery-payment";
@@ -74,7 +77,9 @@ export default function LocalDeliveryRouteScreen() {
   const initialStop =
     fromReview === "1" && (stop === "from" || stop === "to") ? stop : null;
   const editingReview = fromReview === "1" && router.canGoBack();
-  const { localDraft, updateLocalDraft, setBookingStep } = useBookingDraft();
+  const [addingStop, setAddingStop] = useState(false);
+  const [confirmStops,setConfirmStops] = useState(false);
+  const { customDraft, resetCustomDraft, updateCustomDraft, localDraft, updateLocalDraft, setBookingStep } = useBookingDraft();
   const toast = useAppToast();
   const currentDraft = useRef({ localDraft, updateLocalDraft });
   currentDraft.current = { localDraft, updateLocalDraft };
@@ -320,6 +325,16 @@ export default function LocalDeliveryRouteScreen() {
 
   return (
     <Screen>
+      <CustomerConfirmationDialog visible={confirmStops} title="Add another delivery?"
+        detail={"For multiple stops, NWC will confirm the full price before payment." + (customDraft.pickup || customDraft.destination || customDraft.requestDetail || customDraft.cargoItems?.length || customDraft.requestType ? " Choosing an address replaces your unfinished custom request." : "")}
+        approveLabel="Choose address" onDismiss={()=>setConfirmStops(false)} onApprove={()=>{setConfirmStops(false);setAddingStop(true)}}/>
+      {addingStop && localDraft.destination && <StopPicker previous={localDraft.destination} close={()=>setAddingStop(false)} choose={point=>{
+        if(!localDraft.destination)return;
+        setAddingStop(false);
+        resetCustomDraft();
+        updateCustomDraft({...localQuoteRequest(localDraft),stops:[localDraft.destination],destination:point});
+        router.push("/custom/route" as Href);
+      }}/>}
       {adjustingTarget ? (
         <LocalLocationPicker
           city={localCity ?? defaultMapCity}
@@ -427,6 +442,7 @@ export default function LocalDeliveryRouteScreen() {
             )}
             <RouteEntryCard
               savedPlaces={isEditing&&<SavedStops places={savedPlaces} select={place=>applySaved(place,activeTarget==="from"?"pickup":"destination")}/>}
+              onAddStop={localDraft.pickup && localDraft.destination ? ()=>setConfirmStops(true) : undefined}
               scope="local"
               editingTarget={activeTarget}
               localCity={activeTarget === "from" ? undefined : pickupCity}

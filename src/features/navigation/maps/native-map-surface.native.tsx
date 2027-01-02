@@ -72,6 +72,7 @@ function ConfiguredNativeMapSurface({
   origin,
   destination,
   overviewPoints = [],
+  routeStops,
   restrictToZambia = false,
   routeMode = "road",
   height = 328,
@@ -121,10 +122,10 @@ function ConfiguredNativeMapSurface({
   }, [international, requestCurrentLocation]);
   const coordinates = useMemo(
     () =>
-      [origin, destination].filter(
+      [origin, ...(routeStops ?? []), destination].filter(
         (point): point is NonNullable<typeof point> => Boolean(point),
       ),
-    [destination, origin],
+    [destination, origin, routeStops],
   );
   const region = useMemo(
     () => regionFor(coordinates, international),
@@ -167,7 +168,8 @@ function ConfiguredNativeMapSurface({
       };
     }
     setRouteCoordinates([]);
-    void computeGoogleRoadRoute(origin, destination)
+    if (routeStops?.some(point => !point)) return;
+    void computeGoogleRoadRoute(origin, destination, routeStops ? coordinates.slice(1,-1) : undefined)
       .then((route) => {
         if (mounted) setRouteCoordinates(route);
       })
@@ -180,7 +182,7 @@ function ConfiguredNativeMapSurface({
     return () => {
       mounted = false;
     };
-  }, [coordinates, origin, destination, routeMode]);
+  }, [coordinates, origin, destination, routeMode, routeStops]);
 
   const localCamera = useMemo(() => {
     if (bottomInset == null || international || !coordinates.length) return;
@@ -513,6 +515,9 @@ function ConfiguredNativeMapSurface({
           ) : null}
           {scan && origin && reduceMotion === false ? <PickupPulse center={origin} radius={radius}/> : null}
           {operatorPosition ? <Marker coordinate={{latitude:operatorPosition.latitude,longitude:operatorPosition.longitude}} title="Approximate service position" anchor={{x:0.5,y:0.92}} zIndex={5}><BrandedMapPin kind="vehicle"/></Marker> : null}
+          {routeStops?.map((point,index)=>point && <Marker key={"stop-"+index} coordinate={point} title={(index+1)+". "+point.label}>
+            <View style={{backgroundColor:nwcColors.foreground,borderWidth:2,borderColor:nwcColors.surface,borderRadius:16,width:32,height:32,alignItems:"center",justifyContent:"center"}}><Text style={{color:nwcColors.surface,fontFamily:"Poppins_700Bold"}}>{index+1}</Text></View>
+          </Marker>)}
           {origin ? (
             <Marker
               coordinate={origin}

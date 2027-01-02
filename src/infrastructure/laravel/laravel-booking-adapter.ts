@@ -1,3 +1,4 @@
+import { customInstructions } from "@/src/domain/booking/custom-route";
 import { bookingIssues, objectValue } from "@/src/domain/booking/booking-validation";
 import { canonicalAccountPhone } from "@/src/domain/auth/auth-flow";
 import { MobileApiError } from "@/src/infrastructure/api/errors";
@@ -216,7 +217,7 @@ export function portalSubmissionPayload(service: string, draft: unknown) {
         : {}),
       transportMode: raw.method,
       fulfilment: raw.fulfilment,
-      instructions: raw.deliveryInstructions ?? raw.requestDetail,
+      instructions: service === "custom" ? customInstructions({service:"custom", stops:raw.stops,requestDetail:raw.requestDetail}) : raw.deliveryInstructions ?? raw.requestDetail,
     },
     cargoRows: cargoRowsFrom(raw.cargoItems),
   };

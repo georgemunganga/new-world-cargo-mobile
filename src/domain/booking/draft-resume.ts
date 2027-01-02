@@ -31,6 +31,7 @@ const attachment = (v: unknown) => records(v) && filled(v.id) && filled(v.name) 
 const fields: Record<string, (value: unknown) => unknown> = {
   pickup: address, destination: address, destinationAddress: address, originAddress: address,
   sender: contact, receiver: contact, consignee: contact, contact, supplier,
+  stops: v => Array.isArray(v) && v.every(address),
   cargoItems: v => Array.isArray(v) && v.every(cargo),
   cargoPhotos: v => Array.isArray(v) && v.every(attachment),
   supportingDocument: attachment,

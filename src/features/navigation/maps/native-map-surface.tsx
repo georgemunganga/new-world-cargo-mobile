@@ -6,6 +6,7 @@ import type { ComponentProps } from "react";
 export type NativeMapSurfaceProps = {
   origin: { latitude: number; longitude: number; label: string } | null;
   destination: { latitude: number; longitude: number; label: string } | null;
+  routeStops?: ({latitude:number;longitude:number;label:string}|null)[];
   overviewPoints?: { latitude: number; longitude: number; label: string }[];
   showControls?: boolean;
   requestCurrentLocation?: boolean;

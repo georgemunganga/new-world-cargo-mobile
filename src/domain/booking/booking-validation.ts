@@ -1,3 +1,4 @@
+import {customInstructions} from "./custom-route";
 import type { BookingService } from "@/src/domain/booking";
 import type { Address } from "@/src/domain/cargo";
 import { canonicalAccountPhone, isValidEmailInput, validSupplierPhone } from "@/src/domain/auth/auth-flow";
@@ -157,6 +158,13 @@ export function bookingIssues(service: BookingService, value: unknown, now = Dat
     if (!validBookingContact(d.consignee,false)) add("contacts","consignee","Enter the receiver's name and a valid phone number with country code.");
     if (!validOptionalSupplier(d.supplier)) add("contacts","supplier","Check the optional supplier's phone, email and contact details.");
   } else if (service === "custom") {
+    if (d.stops !== undefined) {
+      if (!Array.isArray(d.stops) || !d.stops.every(completeBookingAddress)) add("route","stops","Check each stop.");
+      else if (typeof d.requestDetail === "string" || d.requestDetail === undefined) {
+        const notes = customInstructions({service:"custom",stops:d.stops,requestDetail:d.requestDetail});
+        if ((notes?.length ?? 0)>4000) add("route","stops","Shorten the request or remove a stop.");
+      }
+    }
     if (!choice(d.requestType,"cargo","business","other")) add("cargo","requestType","Choose a request type.");
     if (!validBookingContact(d.contact,false)) add("contacts","contact","Enter a contact name and valid phone number.");
   }

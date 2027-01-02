@@ -191,6 +191,7 @@ export type CustomRequestDraft = {
   service: "custom";
   pickup?: Address;
   destination?: Address;
+  stops?: Address[];
   requestType?: string;
   requestDetail?: string;
   cargoItems?: BookingCargoItem[];

@@ -69,6 +69,8 @@ export function CustomerMap({
     () => coordinate(destination ?? shipment?.destination),
     [destination, shipment?.destination],
   );
+  const routeStops = useMemo(() => service === "custom" && overviewPoints.length
+    ? overviewPoints.map(coordinate) : undefined, [service, overviewPoints]);
   if (Platform.OS === "web")
     return (
       <View
@@ -92,7 +94,8 @@ export function CustomerMap({
       operatorPosition={operatorPosition}
       origin={origin}
       destination={endpoint}
-      overviewPoints={overviewPoints.flatMap((point) => {
+      routeStops={routeStops}
+      overviewPoints={service==="custom" ? undefined : overviewPoints.flatMap((point) => {
         const value = coordinate(point);
         return value ? [value] : [];
       })}

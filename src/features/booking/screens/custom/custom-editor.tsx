@@ -94,7 +94,7 @@ export function CustomEditor({
           <FormField
             label="Special instructions (optional)"
             icon="text-box-outline"
-            placeholder="Timing, access or handling needs"
+            placeholder="What you need, timing or instructions for each stop"
             value={draft.requestDetail ?? ""}
             multiline
             maxLength={4000}
@@ -186,7 +186,7 @@ export function ManualStop({
       <FormField
         label="City"
         icon="map-marker-outline"
-        placeholder="City or town"
+        placeholder="City or town, country"
         value={point.city}
         maxLength={120}
         onChangeText={(city) => set({ ...point, city })}

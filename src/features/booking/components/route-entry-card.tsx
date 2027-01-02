@@ -41,6 +41,7 @@ export function RouteEntryCard({
   from,
   to,
   scope,
+  singleStop, onAddStop,
   localCity,
   onSuggestionSelect,
   onManualEntryPress,
@@ -56,6 +57,8 @@ export function RouteEntryCard({
   from: RoutePoint;
   to: RoutePoint;
   scope: RouteSearchScope;
+  singleStop?: boolean;
+  onAddStop?: () => void;
   localCity?: LocalCity;
   onSuggestionSelect: (
     target: RouteTarget,
@@ -241,6 +244,7 @@ export function RouteEntryCard({
       <View style={styles.editor}>
         <View style={styles.card}>
           {(["from", "to"] as const).map((target) => {
+            if (singleStop && target === "from") return null;
             const pickup = target === "from";
             const label = scope==="import"?(pickup?"Origin office":"Receive in Zambia"):pickup ? "Pickup" : "Destination";
             const point = pickup ? from : to;
@@ -248,7 +252,7 @@ export function RouteEntryCard({
             const placeholder = scope==="import"?(pickup?"Country or office":"Address or NWC branch"):pickup ? "Where from?" : "Where to?";
             return (
               <View key={target}>
-                {!pickup && <View style={styles.localDivider} />}
+                {!pickup && !singleStop && <View style={styles.localDivider} />}
                 <View style={styles.localRow}>
                   <View
                     style={[
@@ -316,6 +320,7 @@ export function RouteEntryCard({
                       )}
                     </>
                   ) : (
+                    <>
                     <TouchableOpacity
                       accessibilityRole="button"
                       hitSlop={{ left: 44, right: 8, top: 4, bottom: 4 }}
@@ -338,6 +343,10 @@ export function RouteEntryCard({
                         {point.value || placeholder}
                       </Text>
                     </TouchableOpacity>
+                    {!pickup && !active && onAddStop && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add stop" onPress={onAddStop} style={[minimumTouchTarget,{justifyContent:"center"}]}>
+                      <Text style={{borderRadius:20,overflow:"hidden",paddingHorizontal:13,paddingVertical:7,color:nwcColors.foreground,backgroundColor:nwcColors.border,fontFamily:"Poppins_600SemiBold",fontSize:12}}>Stops</Text>
+                    </TouchableOpacity>}
+                    </>
                   )}
                 </View>
               </View>

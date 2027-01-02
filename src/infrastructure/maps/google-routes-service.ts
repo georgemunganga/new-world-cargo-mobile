@@ -6,14 +6,16 @@ export type MapCoordinate = { latitude: number; longitude: number };
 export async function computeGoogleRoadRoute(
   origin: MapCoordinate,
   destination: MapCoordinate,
+  stops?: MapCoordinate[],
 ): Promise<MapCoordinate[]> {
-  return (await googleRoadPreview(origin, destination)).coordinates;
+  return (await googleRoadPreview(origin, destination, undefined, stops)).coordinates;
 }
 
 export async function googleRoadPreview(
   origin: MapCoordinate,
   destination: MapCoordinate,
   signal?: AbortSignal,
+  stops?: MapCoordinate[],
 ) {
   if (!apiKey) throw new Error("Road route unavailable");
   const response = await monitoredFetch(
@@ -41,6 +43,7 @@ export async function googleRoadPreview(
             },
           },
         },
+        ...(stops?.length ? {intermediates: stops.map(({latitude,longitude})=>({location:{latLng:{latitude,longitude}}}))} : {}),
         travelMode: "DRIVE",
         routingPreference: "TRAFFIC_AWARE",
         polylineQuality: "OVERVIEW",
