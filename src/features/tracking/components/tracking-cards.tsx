@@ -26,7 +26,7 @@ export function LiveShipmentContextCard({ shipment }: { shipment: Shipment }) {
   return (
     <View style={styles.contextCard}>
       <View style={styles.contextTop}>
-        <View>
+        <View style={{flex:1}}>
           <Text style={styles.contextReference}>{shipment.reference}</Text>
           <Text numberOfLines={1} style={styles.contextTitle}>
             {shipment.title}
@@ -497,8 +497,6 @@ export function ProofOfDeliveryCard({
   const nwcColors = useNwcColors();
   const styles = createThemedStyles_styles(nwcColors);
 
-  const recipient =
-    shipment.service === "local" ? "M. Banda" : "Receiving contact";
   return (
     <View style={styles.proofCard}>
       <View style={styles.proofHead}>
@@ -507,22 +505,9 @@ export function ProofOfDeliveryCard({
         </View>
         <View style={styles.proofCopy}>
           <Text style={styles.proofEyebrow}>Proof of delivery</Text>
-          <Text style={styles.proofTitle}>Delivered and confirmed</Text>
+          <Text style={styles.proofTitle}>{shipment.reference}</Text>
         </View>
       </View>
-      <View style={styles.proofEvidence}>
-        <View style={styles.proofPhoto}>
-          <AppIcon name="image-outline" size={25} color={nwcColors.info} />
-          <Text style={styles.proofPhotoText}>Drop-off photo</Text>
-        </View>
-        <View style={styles.signature}>
-          <Text style={styles.signatureName}>{recipient}</Text>
-          <Text style={styles.signatureCaption}>Recipient signature</Text>
-        </View>
-      </View>
-      <Text style={styles.proofTime}>
-        Confirmed at the destination · 28 Aug, 15:46
-      </Text>
       {onDownload ? (
         <TouchableOpacity
           accessibilityRole="button"
@@ -1105,54 +1090,6 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       color: nwcColors.foreground,
       fontSize: 16,
       lineHeight: 21,
-      fontFamily: "Poppins_600SemiBold",
-    },
-    proofEvidence: { flexDirection: "row", gap: 10 },
-    proofPhoto: {
-      flex: 1,
-      minHeight: 88,
-      borderRadius: 16,
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 4,
-      backgroundColor: nwcColors.surfaceRaised,
-      borderWidth: 1,
-      borderColor: nwcColors.border,
-    },
-    proofPhotoText: {
-      color: nwcColors.info,
-      fontSize: 10,
-      lineHeight: 14,
-      fontFamily: "Poppins_700Bold",
-    },
-    signature: {
-      flex: 1,
-      minHeight: 88,
-      borderRadius: 16,
-      justifyContent: "center",
-      paddingHorizontal: 12,
-      backgroundColor: nwcColors.surfaceElevated,
-      borderWidth: 1,
-      borderColor: nwcColors.border,
-    },
-    signatureName: {
-      color: nwcColors.foreground,
-      fontSize: 20,
-      lineHeight: 26,
-      fontFamily: "Poppins_500Medium",
-      fontStyle: "italic",
-    },
-    signatureCaption: {
-      marginTop: 6,
-      color: nwcColors.muted,
-      fontSize: 10,
-      lineHeight: 14,
-      fontFamily: "Poppins_600SemiBold",
-    },
-    proofTime: {
-      color: nwcColors.muted,
-      fontSize: 10,
-      lineHeight: 14,
       fontFamily: "Poppins_600SemiBold",
     },
     proofDownload: {

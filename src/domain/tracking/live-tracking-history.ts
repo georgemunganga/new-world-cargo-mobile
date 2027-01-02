@@ -9,7 +9,7 @@ export type LiveTrackingHistoryEvent = {
 };
 
 export function getLiveTrackingHistory(shipment: Shipment): LiveTrackingHistoryEvent[] {
-  if (shipment.trackingEvents?.length) {
+  if (shipment.trackingEvents !== undefined) {
     return shipment.trackingEvents.map((event) => ({ id: event.id, label: event.label, detail: event.detail, time: event.displayTime, state: event.state }));
   }
   const stages = shipment.trackingProgress?.stages ?? ["Booking confirmed", "Collection", "In transit", "Destination arrival"];

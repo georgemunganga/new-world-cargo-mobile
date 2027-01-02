@@ -1,13 +1,5 @@
 import type { CustomerShipment } from "@/src/domain/shipment";
-import type { Address, ServiceType, Shipment } from "@/src/domain/cargo";
-
-const serviceMap: Record<CustomerShipment["service"], ServiceType> = {
-  import: "import",
-  intercity: "intercity",
-  local: "local",
-  custom: "local",
-};
-
+import type { Address, Shipment } from "@/src/domain/cargo";
 
 function toUiAddress(address: CustomerShipment["origin"]): Address {
   return {
@@ -24,7 +16,7 @@ export function toUiShipment(shipment: CustomerShipment): Shipment {
   return {
     id: shipment.id,
     reference: shipment.code,
-    service: serviceMap[shipment.service],
+    service: shipment.service,
     status: shipment.status,
     ...(shipment.statusLabel ? { statusLabel: shipment.statusLabel } : {}),
     title: shipment.title,
@@ -35,7 +27,7 @@ export function toUiShipment(shipment: CustomerShipment): Shipment {
     actionLabel: shipment.actionLabel,
     trackingContact: shipment.trackingContact,
     trackingProgress: shipment.trackingProgress,
-    trackingEvents: shipment.trackingEvents,
+    trackingEvents: shipment.trackingEvents ?? [],
     updatedAt: shipment.updatedAt,
     revision: shipment.revision,
   };

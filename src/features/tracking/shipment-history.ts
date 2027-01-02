@@ -5,12 +5,7 @@ import {
 import { toUiShipment } from "./shipment-ui-mapper";
 import { isActiveShipment, shipmentDestination } from "./shipment-navigation";
 
-const labels = {
-  local: "Local Delivery",
-  intercity: "City-to-City",
-  import: "International Import",
-  custom: "Custom Request",
-} as const;
+import {shipmentServiceLabels as labels} from "@/src/domain/shipment-service";
 
 export function shipmentHistory(bookings: OrderRow[], shipments: OrderRow[]) {
   const live = new Map(shipments.map((row) => [String(row.id), row]));

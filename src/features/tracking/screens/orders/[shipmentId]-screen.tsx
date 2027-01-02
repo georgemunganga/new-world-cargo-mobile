@@ -10,6 +10,8 @@ import { toUiShipment } from "@/src/features/tracking/shipment-ui-mapper";
 
 import { useCustomerShipment } from "@/src/features/tracking/hooks/use-customer-shipment";
 
+import {shipmentServiceLabels} from "@/src/domain/shipment-service";
+
 export default function OrderDetailsScreen() {
   const nwcColors = useNwcColors();
   const styles = createThemedStyles_styles(nwcColors);
@@ -31,11 +33,7 @@ export default function OrderDetailsScreen() {
     ["Tracking number", shipment.reference],
     [
       "Service",
-      shipment.service === "local"
-        ? "Local Delivery"
-        : shipment.service === "intercity"
-          ? "City-to-City"
-          : "International Imports",
+      shipmentServiceLabels[shipment.service],
     ],
     ["From", orderStopLabel(shipment.pickup)],
     ["To", orderStopLabel(shipment.destination)],

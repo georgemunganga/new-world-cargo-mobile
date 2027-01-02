@@ -6,6 +6,7 @@ export function nextShipmentStep({
   id,
 }: Pick<Shipment, "service" | "status" | "id">) {
   if (service === "local") return;
+  if(service==="custom" && status==="pending") return "We will review your request and confirm the next steps.";
   const overseas = service === "import";
   switch (status) {
     case "pending":

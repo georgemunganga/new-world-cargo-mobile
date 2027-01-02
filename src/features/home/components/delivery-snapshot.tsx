@@ -3,19 +3,10 @@ import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "@/src/shared/ui/typography";
 import { trackingRouteOverview } from "@/src/domain/navigation/tracking-route";
-import { NativeMapSurface } from "@/src/features/navigation/maps/native-map-surface";
+import { CustomerMap } from "@/src/features/navigation/maps/customer-map";
 import { AppIcon } from "@/src/shared/ui/app-icon";
 
-import type { Address, Shipment } from "@/src/domain/cargo";
-function point(address: Address) {
-  return Number.isFinite(address.latitude) && Number.isFinite(address.longitude)
-    ? {
-        latitude: address.latitude!,
-        longitude: address.longitude!,
-        label: address.detail || address.city,
-      }
-    : null;
-}
+import type { Shipment } from "@/src/domain/cargo";
 export function DeliverySnapshot({
   shipment,
   onPress,
@@ -27,21 +18,22 @@ export function DeliverySnapshot({
   const styles = createThemedStyles_styles(nwcColors);
 
   const route = trackingRouteOverview(shipment);
-  const origin = point(route.pickup),
-    destination = point(route.destination);
+  const mapped = [route.pickup, route.destination].some(
+    (p) => Number.isFinite(p.latitude) && Number.isFinite(p.longitude),
+  );
   return (
     <View style={styles.card}>
       <View pointerEvents="none">
-        <NativeMapSurface
-          height={172}
-          origin={origin}
-          destination={destination}
-          progress={0}
-          completed={false}
-          routeMode={shipment.service === "import" ? "direct" : "road"}
-          requestCurrentLocation={false}
-          showControls={false}
-        />
+        {mapped && (
+          <CustomerMap
+            purpose="snapshot"
+            mode="route-preview"
+            height={172}
+            pickup={route.pickup}
+            destination={route.destination}
+            deliveryService={shipment.service}
+          />
+        )}
       </View>
       <TouchableOpacity
         accessible={false}
@@ -57,7 +49,7 @@ export function DeliverySnapshot({
         <View style={{ flex: 1 }}>
           <Text style={styles.reference}>{shipment.reference}</Text>
           <Text style={styles.detail}>
-            {origin || destination
+            {mapped
               ? route.approximate
                 ? "Route overview · View tracking"
                 : "View shipment tracking"

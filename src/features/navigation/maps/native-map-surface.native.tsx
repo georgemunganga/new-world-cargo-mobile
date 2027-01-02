@@ -66,9 +66,10 @@ export function NativeMapSurface(props: NativeMapSurfaceProps) {
 
 function ConfiguredNativeMapSurface({
   searching,
+  pickupPulse,
   operatorPosition,
   showControls = true,
-  requestCurrentLocation = true,
+  requestCurrentLocation = false,
   origin,
   destination,
   overviewPoints = [],
@@ -190,6 +191,7 @@ function ConfiguredNativeMapSurface({
     return localRouteCamera(points, viewport.width, viewport.height-bottomInset);
   },[coordinates,routeCoordinates,viewport.width,viewport.height,bottomInset,international]);
   const scan = !!(searching && origin && !operatorPosition && !international && localCamera);
+  const pulse=scan || !!(pickupPulse && origin && !operatorPosition && !international && localCamera);
   const [reduceMotion, setReduceMotion] = useState<boolean>();
   const radius = useRef(180);
   const interrupted = useRef(false);
@@ -198,14 +200,14 @@ function ConfiguredNativeMapSurface({
   const latestRoute = useRef(localCamera);
   latestRoute.current = localCamera;
   useEffect(() => {
-    if (!scan) return;
+    if (!pulse) return;
     let active = true;
     void AccessibilityInfo.isReduceMotionEnabled().then(value => {
       if (active) setReduceMotion(value);
     });
     const listener = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduceMotion);
     return () => {active=false; listener.remove();};
-  }, [scan]);
+  }, [pulse]);
   useEffect(() => {
     interrupted.current = false;
     scanStarted.current = false;
@@ -513,7 +515,7 @@ function ConfiguredNativeMapSurface({
               <BrandedMapPin kind="current" />
             </Marker>
           ) : null}
-          {scan && origin && reduceMotion === false ? <PickupPulse center={origin} radius={radius}/> : null}
+          {pulse && origin && reduceMotion === false ? <PickupPulse center={origin} radius={radius}/> : null}
           {operatorPosition ? <Marker coordinate={{latitude:operatorPosition.latitude,longitude:operatorPosition.longitude}} title="Approximate service position" anchor={{x:0.5,y:0.92}} zIndex={5}><BrandedMapPin kind="vehicle"/></Marker> : null}
           {routeStops?.map((point,index)=>point && <Marker key={"stop-"+index} coordinate={point} title={(index+1)+". "+point.label}>
             <View style={{backgroundColor:nwcColors.foreground,borderWidth:2,borderColor:nwcColors.surface,borderRadius:16,width:32,height:32,alignItems:"center",justifyContent:"center"}}><Text style={{color:nwcColors.surface,fontFamily:"Poppins_700Bold"}}>{index+1}</Text></View>

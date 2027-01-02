@@ -1,5 +1,6 @@
+import { shipmentServiceLabels } from "@/src/domain/shipment-service";
 import { nextShipmentStep } from "@/src/domain/tracking/next-shipment-step";
-import {useLivePosition} from "./use-live-position";
+
 import { useNwcColors, type NwcPalette } from "@/src/shared/ui/use-nwc-colors";
 import { useState } from "react";
 import { Linking, ScrollView, StyleSheet, View } from "react-native";
@@ -36,15 +37,10 @@ export function ShipmentTrackingScreen({
 
   const [historyOpen, setHistoryOpen] = useState(true);
   const route = trackingRouteOverview(shipment);
-  const service =
-    shipment.service === "import"
-      ? "International shipping"
-      : shipment.service === "intercity"
-        ? "City-to-City shipping"
-        : "Local delivery";
-  const next=nextShipmentStep(shipment);
+  const service = shipmentServiceLabels[shipment.service];
+  const next = nextShipmentStep(shipment);
   const contact = shipment.trackingContact;
-  const live=useLivePosition(shipment.id,customerActions && !isStale && shipment.service==="local");
+
   return (
     <Screen>
       <ScrollView
@@ -52,7 +48,7 @@ export function ShipmentTrackingScreen({
         contentContainerStyle={styles.page}
       >
         <View style={styles.map}>
-          <LiveTrackingMap shipment={shipment} position={live.point} />
+          <LiveTrackingMap shipment={shipment} />
           <View style={styles.controls}>
             <IconButton
               label="Go back"
@@ -80,28 +76,66 @@ export function ShipmentTrackingScreen({
               latest recorded movement.
             </Text>
           ) : null}
-          {live.control}
           <LiveShipmentContextCard shipment={shipment} />
           <TrackingReferenceActions reference={shipment.reference} />
           {customerActions && contact ? (
             <TrackingContactCard
               contact={contact}
               onCall={() => void Linking.openURL(`tel:${contact.phone}`)}
-              onMessage={() => router.push({pathname:"/support",params:{delivery:shipment.reference}})}
+              onMessage={() =>
+                router.push({
+                  pathname: "/support",
+                  params: { delivery: shipment.reference },
+                })
+              }
             />
           ) : null}
-          {next&&!isStale&&<View style={{gap:5,borderRadius:20,padding:16,backgroundColor:nwcColors.surfaceRaised}}>
-            <Text style={{fontFamily:"Poppins_600SemiBold",fontSize:15,color:nwcColors.foreground}}>What happens next</Text>
-            <Text style={{color:nwcColors.foreground,fontSize:14,lineHeight:21}}>{next}</Text>
-          </View>}
-          {!shipment.id.startsWith("booking-")&&<DeliveryProgressCard shipment={shipment} />}
+          {next && !isStale && (
+            <View
+              style={{
+                gap: 5,
+                borderRadius: 20,
+                padding: 16,
+                backgroundColor: nwcColors.surfaceRaised,
+              }}
+            >
+              <Text
+                style={{
+                  fontFamily: "Poppins_600SemiBold",
+                  fontSize: 15,
+                  color: nwcColors.foreground,
+                }}
+              >
+                What happens next
+              </Text>
+              <Text
+                style={{
+                  color: nwcColors.foreground,
+                  fontSize: 14,
+                  lineHeight: 21,
+                }}
+              >
+                {next}
+              </Text>
+            </View>
+          )}
+          {!shipment.id.startsWith("booking-") && (
+            <DeliveryProgressCard shipment={shipment} />
+          )}
           {customerActions ? (
             <TrackingActionList
               onOrder={() => router.push(`/orders/${shipment.id}` as never)}
               onPayment={() => router.push("/bills" as never)}
-              onSupport={() => router.push({pathname:"/support",params:{delivery:shipment.reference}})}
+              onSupport={() =>
+                router.push({
+                  pathname: "/support",
+                  params: { delivery: shipment.reference },
+                })
+              }
               onPickup={
-                shipment.status === "pending" && !shipment.id.startsWith("booking-")
+                shipment.service !== "custom" &&
+                shipment.status === "pending" &&
+                !shipment.id.startsWith("booking-")
                   ? () => router.push(`/pickups/${shipment.id}` as never)
                   : undefined
               }

@@ -185,18 +185,9 @@ export function LocalWaitingMap({
           fill
           deliveryService={intercity ? "intercity" : "local"}
           mode="route-preview"
-          searching={
-            focused &&
-            !offline &&
-            !live.point &&
-            (intercity
-              ? !!stage?.searching && !overview?.approximate
-              : showPickupScan(
-                  state.shipment,
-                  stage?.searching,
-                  Boolean(schedule),
-                ))
-          }
+          purpose="tracking"
+          searching={focused && !offline && !terminal && !!stage?.searching && !overview?.approximate}
+          pickupPulse={focused && !offline && !intercity && !stage && showPickupScan(state.shipment, undefined, Boolean(schedule))}
           operatorPosition={live.point}
           pickup={pickup}
           destination={destination}

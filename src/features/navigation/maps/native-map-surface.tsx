@@ -15,6 +15,7 @@ export type NativeMapSurfaceProps = {
   restrictToZambia?: boolean;
   routeMode?: "road" | "direct";
   searching?:boolean;
+  pickupPulse?:boolean;
   operatorPosition?: {latitude:number;longitude:number};
   height?: number;
   fill?: boolean;

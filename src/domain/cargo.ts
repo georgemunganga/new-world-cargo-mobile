@@ -92,7 +92,7 @@ export type TrackingEvent = {
 export type Shipment = {
   id: string;
   reference: string;
-  service: ServiceType;
+  service: ServiceType | "custom";
   status: ShipmentStatus;
   statusLabel?: string;
   title: string;

@@ -14,6 +14,7 @@ import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { AppIcon } from "@/src/shared/ui/app-icon";
 import {
   ProofOfDeliveryCard,
+  TrackingHistoryPanel,
   TrackingReferenceActions,
 } from "@/src/features/tracking/components/tracking-cards";
 import { IconButton, PrimaryButton, Screen } from "@/src/shared/ui/nwc-ui";
@@ -49,8 +50,7 @@ export default function ShipmentDetailScreen() {
   const status = statusPresentation[shipment.status];
   const timeline = getLiveTrackingHistory(shipment);
   const latest =
-    [...timeline].reverse().find((event) => event.state !== "upcoming") ??
-    timeline[0];
+    [...timeline].reverse().find((event) => event.state !== "upcoming");
   if (isActiveShipment(shipment))
     return <Redirect href={`/tracking/${shipment.id}` as never} />;
   const isImport = shipment.service === "import";
@@ -65,7 +65,7 @@ export default function ShipmentDetailScreen() {
       result.status === "downloaded"
         ? toast.success(`${result.filename} was downloaded.`)
         : toast.warning(
-            "Proof download is ready, but this device needs native file saving enabled.",
+            "We could not download proof of delivery. Please try again later.",
           ),
     );
   };
@@ -131,7 +131,7 @@ export default function ShipmentDetailScreen() {
                     ? "bike-fast"
                     : shipment.service === "intercity"
                       ? "truck-fast-outline"
-                      : "airplane"
+                      : shipment.service === "custom" ? "package-variant" : "airplane"
                 }
                 size={23}
                 color={isImport ? nwcColors.primaryInk : nwcColors.primary}
@@ -210,10 +210,10 @@ export default function ShipmentDetailScreen() {
               </View>
               <View>
                 <Text style={[styles.etaLabel, { color: muted }]}>
-                  Estimated arrival
+                  Shipment status
                 </Text>
                 <Text style={[styles.etaValue, { color: foreground }]}>
-                  {shipment.eta}
+                  {shipment.statusLabel || status.label}
                 </Text>
               </View>
             </View>
@@ -281,50 +281,13 @@ export default function ShipmentDetailScreen() {
               </View>
             </View>
           ) : null}
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel={
-              historyOpen ? "Hide tracking history" : "View tracking history"
-            }
-            accessibilityState={{ expanded: historyOpen }}
-            activeOpacity={0.74}
-            onPress={() => setHistoryOpen((open) => !open)}
-            style={[styles.historyToggle, minimumTouchTarget]}
-          >
-            <Text style={styles.historyToggleText}>
-              {historyOpen
-                ? "Hide tracking history"
-                : `View tracking history · ${timeline.length} updates`}
-            </Text>
-            <AppIcon
-              name={historyOpen ? "chevron-up" : "chevron-down"}
-              size={20}
-              color={nwcColors.foreground}
-            />
-          </TouchableOpacity>
-          {historyOpen ? (
-            <View style={styles.timeline}>
-              {timeline.map((event, index) => (
-                <View key={event.id} style={styles.timelineItem}>
-                  <View style={styles.timelineRail}>
-                    <View style={styles.timelineDot} />
-                    {index < timeline.length - 1 ? (
-                      <View style={styles.timelineLine} />
-                    ) : null}
-                  </View>
-                  <View style={styles.timelineCopy}>
-                    <Text style={styles.timelineTitle}>{event.label}</Text>
-                    <Text style={styles.timelineDetail}>{event.detail}</Text>
-                    <Text style={styles.timelineTime}>{event.time}</Text>
-                  </View>
-                </View>
-              ))}
-            </View>
-          ) : null}
+          {timeline.length > 0 && (
+            <TrackingHistoryPanel events={timeline} open={historyOpen} onToggle={()=>setHistoryOpen(open=>!open)} />
+          )}
           <PrimaryButton
             label="Need help?"
             icon="headset"
-            onPress={() => router.push("/account")}
+            onPress={() => router.push({pathname:"/support",params:{delivery:shipment.reference}})}
           />
         </ScrollView>
       </View>
@@ -571,55 +534,6 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
       fontSize: 11,
       lineHeight: 15,
       fontFamily: "Poppins_500Medium",
-    },
-    historyToggle: {
-      minHeight: 48,
-      paddingHorizontal: 4,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-    },
-    historyToggleText: {
-      color: nwcColors.foreground,
-      fontSize: 13,
-      lineHeight: 18,
-      fontFamily: "Poppins_800ExtraBold",
-    },
-    timeline: { gap: 0, paddingHorizontal: 4 },
-    timelineItem: { flexDirection: "row", gap: 11, minHeight: 72 },
-    timelineRail: { width: 15, alignItems: "center" },
-    timelineDot: {
-      width: 9,
-      height: 9,
-      borderRadius: 5,
-      backgroundColor: nwcColors.border,
-      marginTop: 5,
-    },
-    timelineLine: {
-      width: 1,
-      flex: 1,
-      backgroundColor: nwcColors.border,
-      marginVertical: 3,
-    },
-    timelineCopy: { flex: 1, gap: 1, paddingBottom: 12 },
-    timelineTitle: {
-      color: nwcColors.foreground,
-      fontSize: 13,
-      lineHeight: 18,
-      fontFamily: "Poppins_800ExtraBold",
-    },
-    timelineDetail: {
-      color: nwcColors.muted,
-      fontSize: 11,
-      lineHeight: 16,
-      fontFamily: "Poppins_500Medium",
-    },
-    timelineTime: {
-      color: nwcColors.muted,
-      fontSize: 10,
-      lineHeight: 14,
-      fontFamily: "Poppins_600SemiBold",
-      marginTop: 2,
     },
     returnAction: {
       minHeight: 58,
