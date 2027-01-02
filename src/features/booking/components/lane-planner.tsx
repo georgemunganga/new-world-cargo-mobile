@@ -216,7 +216,7 @@ export function LanePlanner({
           {!door
             ? "Collect at an NWC branch"
             : missingHub
-              ? "Checking delivery availability"
+              ? "Delivery availability unconfirmed"
               : importDraft.onwardDelivery === "intercity"
                 ? "City-to-City delivery"
                 : home
@@ -280,6 +280,7 @@ export function LanePlanner({
     <>
       <BookingMapDrawerFrame
         planner
+        showVehicle={!!home && importDraft.onwardDelivery==="local"}
         service={service}
         title={title}
         serviceLabel={title}

@@ -147,3 +147,11 @@ it("does not invent a road route when Google is unavailable", async () => {
     ),
   ).rejects.toThrow("Road route unavailable");
 });
+
+it("keeps the named destination and coordinates for a plus-code-only street",async()=>{
+ process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY="test-key";
+ const location={latitude:-12.96,longitude:28.64};
+ vi.stubGlobal("fetch",vi.fn(async()=>new Response(JSON.stringify({formattedAddress:"3J2X+4GW, Ndola, Zambia",location,displayName:{text:"3J2X+4GW"}}))));
+ const {resolveGooglePlace}=await import("../src/infrastructure/maps/google-places-service");
+ expect(await resolveGooglePlace({id:"place",placeId:"1",label:"Example Lodge",city:"Ndola",area:"Ndola",detail:"Ndola",kind:"address"})).toMatchObject({...location,label:"Example Lodge",detail:"Example Lodge, Ndola, Zambia"});
+});

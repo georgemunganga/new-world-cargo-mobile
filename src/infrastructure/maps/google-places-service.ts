@@ -154,10 +154,17 @@ export async function resolveGooglePlace(
     component(details, "country", true)?.toUpperCase() ||
     suggestion.countryCode;
 
+  const plusCode=/^[23456789CFGHJMPQRVWX]{2,8}\+[23456789CFGHJMPQRVWX]{2,}(?=,|\s|$)/i;
+  const name=details.displayName?.text?.trim();
+  const label=name&&!plusCode.test(name)?name:suggestion.label;
+  const formatted=details.formattedAddress||suggestion.detail;
+  const detail=plusCode.test(formatted)&&label&&!plusCode.test(label)
+    ? [label,...formatted.split(",").slice(1).map(part=>part.trim()).filter(part=>!!part&&part!==label)].join(", ")
+    : formatted;
   return {
     ...suggestion,
-    label: details.displayName?.text || suggestion.label,
-    detail: details.formattedAddress || suggestion.detail,
+    label,
+    detail,
     city,
     cityDistrict: component(details, "administrative_area_level_2"),
     area:

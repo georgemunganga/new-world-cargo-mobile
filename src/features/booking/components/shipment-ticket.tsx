@@ -41,13 +41,13 @@ export function ShipmentTicket({
   const origin = local
     ? localStopLabel(draft.pickup, true)
     : !international && draft.originAddress
-      ? draft.originAddress.detail
+      ? localStopLabel(draft.originAddress,true)
       : [draft.originCity, international ? draft.originCountry : ""]
           .filter(Boolean)
           .join(", ");
   const destination = local
     ? localStopLabel(draft.destination, true)
-    : (draft.destinationAddress?.detail ?? draft.destinationCity);
+    : (localStopLabel(draft.destinationAddress,true) || draft.destinationCity);
   const sender = international ? draft.supplier : draft.sender;
   const receiver = international ? draft.consignee : draft.receiver;
   const items = draft.cargoItems ?? [];

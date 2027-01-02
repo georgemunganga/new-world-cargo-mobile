@@ -34,6 +34,7 @@ type BookingMapDrawerFrameProps = {
   stepLabel: string;
   stepPosition: string;
   planner?: boolean;
+  showVehicle?:boolean;
   title: string;
   detail: string;
   pickup?: Address;
@@ -55,7 +56,7 @@ export function BookingMapDrawerFrame(props: BookingMapDrawerFrameProps) {
 function DeliveryForm({
   service,
   overviewPoints,
-  planner,
+  planner,showVehicle,
   pickup,
   destination,
   routeReady,
@@ -68,7 +69,7 @@ function DeliveryForm({
   const styles = createThemedStyles_styles(colors);
   const insets = useSafeAreaInsets();
   const { snap, setSnap, sheetStyle, panHandlers, keyboardOpen, mapInset } =
-    useLocalRouteSheet(false, Keyboard.dismiss, planner ? "compact" : "full",planner ? (service==="import" ? (destination && !destination.branchId ? 708 : 642) : 592) + insets.bottom : undefined,planner);
+    useLocalRouteSheet(false, Keyboard.dismiss, planner ? "compact" : "full",planner ? (service==="import" ? (showVehicle ? 708 : 642) : 592) + insets.bottom : undefined,planner);
   const hidden = snap === "hidden";
   useFocusEffect(
     useCallback(() => {
