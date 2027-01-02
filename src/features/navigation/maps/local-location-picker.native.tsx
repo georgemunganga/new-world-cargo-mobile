@@ -85,7 +85,7 @@ function ConfiguredLocalLocationPicker({
       ? { latitude: initial.latitude!, longitude: initial.longitude! }
       : city,
   );
-  const initialPoint = useRef(point);
+  const [accuracy, setAccuracy] = useState<number>();
   const [address, setAddress] = useState<Address>();
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
@@ -98,6 +98,7 @@ function ConfiguredLocalLocationPicker({
   const manual = useRef(false);
   const interrupt = () => {
     manual.current = true;
+    setAccuracy(undefined);
     locatingId.current++;
     setGpsError("");
     setSettings("");
@@ -123,8 +124,8 @@ function ConfiguredLocalLocationPicker({
         return;
       }
       const { latitude, longitude } = result.value;
-      initialPoint.current = { latitude, longitude };
-      movePin(initialPoint.current);
+      setAccuracy(result.value.accuracy);
+      movePin({ latitude, longitude });
       map.current?.animateCamera(
         { center: { latitude, longitude }, zoom: 17 },
         { duration: 350 },
@@ -188,10 +189,7 @@ function ConfiguredLocalLocationPicker({
   }, [point, city.city, city.latitude, city.longitude, retry, restrictToCity]);
   const movePin = (next: DeviceLocation) => {
     moving.current = false;
-    initialPoint.current = {
-      latitude: next.latitude,
-      longitude: next.longitude,
-    };
+
     setBusy(true);
     setAddress(undefined);
     setPoint({ latitude: next.latitude, longitude: next.longitude });
@@ -222,7 +220,17 @@ function ConfiguredLocalLocationPicker({
               latitudeDelta: 0.025,
               longitudeDelta: 0.025,
             }}
-            onMapReady={() => setReady(true)}
+            onMapReady={() => {
+              if (!manual.current)
+                map.current?.setCamera({
+                  center: {
+                    latitude: point.latitude,
+                    longitude: point.longitude,
+                  },
+                  zoom: 15,
+                });
+              setReady(true);
+            }}
             onPanDrag={interrupt}
             onPress={({ nativeEvent: { coordinate } }) => {
               interrupt();
@@ -333,7 +341,9 @@ function ConfiguredLocalLocationPicker({
             </Text>
           ) : (
             <Text style={styles.hint}>
-              Tap or drag the map to adjust the pin.
+              {accuracy && accuracy > 50
+                ? "Approximate location. Adjust the pin."
+                : "Tap or drag the map to adjust the pin."}
             </Text>
           )}
           {!!settings && (
@@ -355,7 +365,7 @@ function ConfiguredLocalLocationPicker({
               <Text style={styles.address}>Open settings</Text>
             </TouchableOpacity>
           )}
-          {busy || locating ? (
+          {(busy && !gpsError) || locating ? (
             <SkeletonGroup label="Finding selected address">
               <Skeleton style={{ height: 26, width: "85%" }} />
             </SkeletonGroup>

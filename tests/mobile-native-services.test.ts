@@ -4,7 +4,7 @@ import * as ImagePicker from "expo-image-picker";
 
 import { cameraService } from "../src/infrastructure/device/camera-service";
 import { fileService, safeDownloadFilename } from "../src/infrastructure/device/file-service";
-import { locationService } from "../src/infrastructure/device/location-service";
+import { locationService,readPhonePosition } from "../src/infrastructure/device/location-service";
 import { mapService } from "../src/infrastructure/device/map-service";
 import { nativeSuccess, nativeUnavailable } from "../src/infrastructure/device/native-service-result";
 import { shareService } from "../src/infrastructure/device/share-service";
@@ -54,4 +54,13 @@ describe("mobile native-service adapter contracts", () => {
   it("returns a customer-safe unavailable result when native sharing is unavailable", async () => {
     await expect(shareService.shareDocument({ title: "Tracking", filename: "tracking.txt", text: "NWC-1" })).resolves.toMatchObject({ ok: false, reason: "browser-preview" });
   });
+});
+
+it("uses a live fix first and falls back only on location failure",async()=>{
+ let reads=0;
+ const fallback=async()=>{reads++;return "recent"};
+ expect(await readPhonePosition(async()=>"live",fallback)).toBe("live");
+ expect(reads).toBe(0);
+ expect(await readPhonePosition(async()=>{throw Error("unavailable")},fallback)).toBe("recent");
+ expect(await readPhonePosition(async()=>{throw Error("unavailable")},async()=>null)).toBeNull();
 });
