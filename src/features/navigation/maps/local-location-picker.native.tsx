@@ -117,6 +117,12 @@ function ConfiguredLocalLocationPicker({
   const pickup = target === "pickup";
   const pending = busy || locating;
   const selected = !pending && !gpsError && !error ? address : undefined;
+  const sameStop =
+    !!selected &&
+    otherStop?.latitude != null &&
+    otherStop.longitude != null &&
+    Math.abs(selected.latitude! - otherStop.latitude) < 0.00001 &&
+    Math.abs(selected.longitude! - otherStop.longitude) < 0.00001;
   const saved =
     selected &&
     savedPlaces.some(
@@ -192,7 +198,7 @@ function ConfiguredLocalLocationPicker({
         .then((result) => {
           if (!controller.signal.aborted) {
             setRoute(result.coordinates);
-            setMinutes(result.minutes);
+            if (!localDraft) setMinutes(result.minutes);
           }
         })
         .catch(() => {});
@@ -204,6 +210,7 @@ function ConfiguredLocalLocationPicker({
       void estimateBookingQuote("local", candidate)
         .then((quote) => {
           if (controller.signal.aborted || quote?.source !== "server") return;
+          setMinutes(quote.estimatedDurationMinutes);
           setPrice(
             localEstimateLabel(quote) ??
               (quote.total > 0 ? quote.formattedTotal : undefined),
@@ -467,7 +474,7 @@ function ConfiguredLocalLocationPicker({
                       <Text
                         style={{ color: nwcColors.foreground, fontSize: 12 }}
                       >
-                        {minutes} min drive
+                        {minutes} {localDraft ? "min est." : "min drive"}
                       </Text>
                     )}
                   </View>
@@ -553,7 +560,14 @@ function ConfiguredLocalLocationPicker({
                 size={21}
               />
               <View style={{ flex: 1 }}>
-                {gpsError || error ? (
+                {sameStop ? (
+                  <Text
+                    accessibilityRole="alert"
+                    style={{ color: nwcColors.foreground }}
+                  >
+                    Move the pin so pickup and destination are different.
+                  </Text>
+                ) : gpsError || error ? (
                   <Text
                     accessibilityRole="alert"
                     style={{ color: nwcColors.error }}
@@ -623,6 +637,7 @@ function ConfiguredLocalLocationPicker({
                         : "Done"
                   }
                   disabled={
+                    sameStop ||
                     dragging ||
                     locating ||
                     (!gpsError && (busy || (!error && !address)))
@@ -630,7 +645,7 @@ function ConfiguredLocalLocationPicker({
                   onPress={() => {
                     if (gpsError) void centerCurrentLocation();
                     else if (error) setRetry((v) => v + 1);
-                    else if (selected) onConfirm(selected);
+                    else if (selected && !sameStop) onConfirm(selected);
                   }}
                 />
               </View>
