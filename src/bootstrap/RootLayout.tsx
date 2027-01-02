@@ -29,6 +29,7 @@ import { CustomerBillingAccountProvider } from "@/src/features/billing/state/cus
 import { NotificationPreferenceProvider } from "@/src/features/notifications/state/notification-preferences";
 import { shouldLoadBundledPoppins } from "@/src/features/startup/startup-font-policy";
 import { analytics } from "@/src/infrastructure/observability/analytics";
+import { ConnectionProvider } from "./connection-provider";
 import { AppToastProvider } from "@/src/shared/ui/app-toast";
 
 export { StartupErrorScreen as ErrorBoundary } from "@/src/bootstrap/startup-error-screen";
@@ -78,7 +79,7 @@ function AppRoot() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <AppToastProvider>
+        <ConnectionProvider><AppToastProvider>
           <ThemeProvider>
             <AppStartupProvider>
               <CustomerAuthProvider>
@@ -97,7 +98,7 @@ function AppRoot() {
               </CustomerAuthProvider>
             </AppStartupProvider>
           </ThemeProvider>
-        </AppToastProvider>
+        </AppToastProvider></ConnectionProvider>
       </SafeAreaProvider>
       {showSplash ? <LaunchSplash /> : null}
     </GestureHandlerRootView>

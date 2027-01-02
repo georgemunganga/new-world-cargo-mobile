@@ -2,6 +2,8 @@ type Notice = "offline" | "slow" | null;
 
 export function createConnectionStatus() {
   let notice: Notice = null;
+  const checks = new Set<() => void>();
+  let nextCheck = 0;
   let offline = false;
   let pendingSlow = 0;
   let mutedUntil = 0;
@@ -42,6 +44,15 @@ export function createConnectionStatus() {
     }, 8000);
     try {
       return await request;
+    } catch (error) {
+      if (
+        (error as Error | null)?.name !== "AbortError" &&
+        Date.now() >= nextCheck
+      ) {
+        nextCheck = Date.now() + 5000;
+        checks.forEach((check) => check());
+      }
+      throw error;
     } finally {
       clearTimeout(timer);
       if (slow && --pendingSlow === 0 && notice === "slow") dismiss();
@@ -49,6 +60,12 @@ export function createConnectionStatus() {
   }
 
   return {
+    onFailure(check: () => void) {
+      checks.add(check);
+      return () => {
+        checks.delete(check);
+      };
+    },
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => {

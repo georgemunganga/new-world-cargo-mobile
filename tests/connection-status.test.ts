@@ -86,3 +86,18 @@ it("preserves errors and clears the timer after cancellation", async () => {
   ).rejects.toThrow("cancelled");
   expect(vi.getTimerCount()).toBe(0);
 });
+
+it("asks for a fresh network reading after failed requests without flooding the phone", async () => {
+  const status = createConnectionStatus();
+  const check = vi.fn();
+  const stop = status.onFailure(check);
+  for (const name of ["AbortError", "TypeError", "TypeError"]) {
+    await status.monitor(Promise.reject({ name })).catch(() => {});
+    if (name === "AbortError") expect(check).not.toHaveBeenCalled();
+  }
+  expect(check).toHaveBeenCalledTimes(1);
+  stop();
+  vi.advanceTimersByTime(6000);
+  await status.monitor(Promise.reject(Error())).catch(() => {});
+  expect(check).toHaveBeenCalledTimes(1);
+});

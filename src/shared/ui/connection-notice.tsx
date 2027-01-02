@@ -1,37 +1,17 @@
-import NetInfo from "@react-native-community/netinfo";
-import { onlineManager } from "@tanstack/react-query";
-import { useEffect, useSyncExternalStore } from "react";
-import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
+import { createContext, useContext } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { connectionStatus } from "@/src/infrastructure/api/connection-status";
 
-export function ConnectionMonitor() {
-  useEffect(() => {
-    const unsubscribe = NetInfo.addEventListener((state) => {
-      const online =
-        state.isConnected !== false && state.isInternetReachable !== false;
-      onlineManager.setOnline(online);
-      connectionStatus.setOnline(online);
-    });
-    const app = AppState.addEventListener("change", (state) => {
-      if (state === "active") void NetInfo.refresh().catch(() => {});
-    });
-    return () => {
-      app.remove();
-      unsubscribe();
-    };
-  }, []);
-  return null;
-}
+export const ConnectionContext = createContext<{
+  status: "slow" | "offline";
+  dismiss: () => void;
+} | null>(null);
 
 // Native modals draw above the root view. Each surface reads the same notice.
 export function ConnectionNotice() {
-  const status = useSyncExternalStore(
-    connectionStatus.subscribe,
-    connectionStatus.snapshot,
-    connectionStatus.snapshot,
-  );
+  const notice = useContext(ConnectionContext);
+  const status = notice?.status;
   const { top } = useSafeAreaInsets();
   if (!status) return null;
   const offline = status === "offline";
@@ -45,7 +25,7 @@ export function ConnectionNotice() {
         accessibilityLiveRegion="polite"
         accessibilityLabel={message}
         accessibilityHint="Tap to dismiss"
-        onPress={connectionStatus.dismiss}
+        onPress={notice.dismiss}
         style={styles.card}
       >
         <MaterialCommunityIcons
