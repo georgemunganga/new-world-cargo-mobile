@@ -49,9 +49,10 @@ export default function LiveTrackingScreen() {
       />
     );
   if (
-    shipmentState.shipment?.service === "local" &&
-    (!["delivered", "cancelled", "failed"].includes(shipment.status) ||
-      (shipment.status === "cancelled" && activeId === shipment.id))
+    shipmentState.shipment?.service === "intercity" ||
+    (shipmentState.shipment?.service === "local" &&
+      (!["delivered", "cancelled", "failed"].includes(shipment.status) ||
+        (shipment.status === "cancelled" && activeId === shipment.id)))
   ) {
     return (
       <LocalWaitingMap
@@ -61,7 +62,14 @@ export default function LiveTrackingScreen() {
         onHome={() =>
           router.canGoBack() ? router.back() : router.replace("/" as never)
         }
-        onOpen={() => router.push(("/shipments/" + shipment.id) as never)}
+        onOpen={() =>
+          router.push(
+            ((shipment.service === "intercity" &&
+            !["delivered", "failed", "cancelled"].includes(shipment.status)
+              ? "/orders/"
+              : "/shipments/") + shipment.id) as never,
+          )
+        }
       >
         <TrackingReferenceActions reference={shipment.reference} />
         {shipment.trackingContact && (
@@ -70,13 +78,23 @@ export default function LiveTrackingScreen() {
             onCall={() =>
               void Linking.openURL("tel:" + shipment.trackingContact?.phone)
             }
-            onMessage={() => router.push({pathname:"/support",params:{delivery:shipment.reference}})}
+            onMessage={() =>
+              router.push({
+                pathname: "/support",
+                params: { delivery: shipment.reference },
+              })
+            }
           />
         )}
         <TrackingActionList
           onOrder={() => router.push(("/orders/" + shipment.id) as never)}
           onPayment={() => router.push("/bills" as never)}
-          onSupport={() => router.push({pathname:"/support",params:{delivery:shipment.reference}})}
+          onSupport={() =>
+            router.push({
+              pathname: "/support",
+              params: { delivery: shipment.reference },
+            })
+          }
           onPickup={
             shipment.status === "pending" && !shipment.id.startsWith("booking-")
               ? () => router.push(("/pickups/" + shipment.id) as never)

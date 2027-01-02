@@ -1,3 +1,5 @@
+import { intercityJourney } from "@/src/domain/tracking/intercity-journey";
+import { trackingRouteOverview } from "@/src/domain/navigation/tracking-route";
 import { DeliveryProgress, DeliverySummary } from "./delivery-progress";
 import { DeliveryCancellation } from "./delivery-cancellation";
 import { deliveryMilestone } from "@/src/domain/tracking/delivery-stages";
@@ -73,8 +75,12 @@ export function LocalWaitingMap({
     refetchInterval: 10000,
   });
   const id = state.shipment?.id ?? shipmentId;
-  const pickup = resumed ? resumed.pickup : draft.pickup;
-  const destination = resumed ? resumed.destination : draft.destination;
+  const intercity = resumed?.service === "intercity" ? resumed : undefined;
+  const overview = intercity && trackingRouteOverview(intercity);
+  const pickup = overview?.pickup ?? (resumed ? resumed.pickup : draft.pickup);
+  const destination =
+    overview?.destination ??
+    (resumed ? resumed.destination : draft.destination);
   const offline =
     dashboard.isStale ||
     dashboard.status === "error" ||
@@ -97,13 +103,14 @@ export function LocalWaitingMap({
     );
     return () => clearTimeout(timer);
   }, [stage?.expiresAt, stage?.searching]);
+  const journey = intercity && intercityJourney(intercity, stage?.phase);
   const expired = stage?.phase === "timed_out";
   const { snap, setSnap, panHandlers, sheetStyle, mapInset } =
     useLocalRouteSheet(
       false,
       () => {},
       "compact",
-      (expired ? 410 : 346) + insets.bottom,
+      (expired ? 410 : intercity ? 398 : 346) + insets.bottom,
     );
   const hidden = snap === "hidden",
     full = snap === "full";
@@ -112,8 +119,9 @@ export function LocalWaitingMap({
     eta && !/^(to be confirmed|pending|unknown)$/i.test(eta)
       ? "ETA " + eta
       : undefined;
-  const detail =
-    stage && (stage.searching || expired)
+  const detail = journey
+    ? journey.detail
+    : stage && (stage.searching || expired)
       ? searchDetail(stage.phase)
       : stage?.phase === "assigned"
         ? (arrival ?? "Your courier will collect the parcel.")
@@ -139,6 +147,7 @@ export function LocalWaitingMap({
       !id.startsWith("booking-"),
   );
   const title =
+    journey?.title ??
     stage?.label ??
     (fallback === "Awaiting review" ? "Delivery requested" : fallback);
   const details = state.shipment?.deliveryDetails;
@@ -151,9 +160,11 @@ export function LocalWaitingMap({
       : request?.schedule === "later_today"
         ? "Later today"
         : undefined;
-  const progress = state.shipment
-    ? deliveryMilestone(state.shipment.status, stage?.phase)
-    : null;
+  const progress = journey
+    ? journey.index
+    : state.shipment
+      ? deliveryMilestone(state.shipment.status, stage?.phase)
+      : null;
   useFocusEffect(
     useCallback(() => {
       const subscription = BackHandler.addEventListener(
@@ -172,13 +183,19 @@ export function LocalWaitingMap({
       <View style={{ flex: 1, marginTop: insets.top }}>
         <CustomerMap
           fill
-          deliveryService="local"
+          deliveryService={intercity ? "intercity" : "local"}
           mode="route-preview"
           searching={
             focused &&
             !offline &&
             !live.point &&
-            showPickupScan(state.shipment, stage?.searching, Boolean(schedule))
+            (intercity
+              ? !!stage?.searching && !overview?.approximate
+              : showPickupScan(
+                  state.shipment,
+                  stage?.searching,
+                  Boolean(schedule),
+                ))
           }
           operatorPosition={live.point}
           pickup={pickup}
@@ -189,6 +206,15 @@ export function LocalWaitingMap({
       <View style={{ position: "absolute", top: insets.top + 10, left: 16 }}>
         <IconButton label="Back to home" icon="arrow-left" onPress={onHome} />
       </View>
+      {intercity && !hidden && !full && (
+        <View style={{ position: "absolute", top: insets.top + 10, left: 70 }}>
+          <IconButton
+            label="Refresh tracking"
+            icon="refresh"
+            onPress={refresh}
+          />
+        </View>
+      )}
       {hidden && (
         <View
           style={{
@@ -250,6 +276,39 @@ export function LocalWaitingMap({
             paddingBottom: full ? 20 : 8,
           }}
         >
+          {intercity && (
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 8,
+              }}
+            >
+              <Text
+                accessibilityRole="header"
+                style={{
+                  color: colors.foreground,
+                  fontFamily: sectionHeadingFont,
+                  fontSize: 20,
+                  flexShrink: 1,
+                }}
+              >
+                City-to-City
+              </Text>
+              <Text
+                selectable
+                style={{
+                  fontFamily: "Poppins_600SemiBold",
+                  color: colors.muted,
+                  fontSize: 12,
+                  flexShrink: 1,
+                }}
+              >
+                {intercity.reference}
+              </Text>
+            </View>
+          )}
           {stage?.searching && stage.expiresAt ? (
             <SearchStatus
               title={title}
@@ -266,7 +325,7 @@ export function LocalWaitingMap({
                   accessibilityLiveRegion="polite"
                   style={{
                     fontFamily: sectionHeadingFont,
-                    fontSize: 21,
+                    fontSize: intercity ? 18 : 21,
                     color: colors.foreground,
                   }}
                 >
@@ -281,18 +340,21 @@ export function LocalWaitingMap({
                 >
                   {offline
                     ? "Updates unavailable. Showing the last known status."
-                    : terminal
-                      ? "Open your booking for details."
-                      : detail
-                        ? detail
-                        : schedule &&
-                            (!state.shipment ||
-                              state.shipment.status === "pending" ||
-                              state.shipment.status === "pickup_scheduled")
-                          ? "Pickup: " + schedule
-                          : id.startsWith("booking-")
-                            ? "Tracking starts when dispatch begins."
-                            : (arrival ?? "This screen updates automatically.")}
+                    : journey
+                      ? journey.detail
+                      : terminal
+                        ? "Open your booking for details."
+                        : detail
+                          ? detail
+                          : schedule &&
+                              (!state.shipment ||
+                                state.shipment.status === "pending" ||
+                                state.shipment.status === "pickup_scheduled")
+                            ? "Pickup: " + schedule
+                            : id.startsWith("booking-")
+                              ? "Tracking starts when dispatch begins."
+                              : (arrival ??
+                                "This screen updates automatically.")}
                 </Text>
               </View>
               {offline ? (
@@ -311,7 +373,39 @@ export function LocalWaitingMap({
               )}
             </View>
           )}
-          {progress !== null && <DeliveryProgress index={progress} />}
+          {progress !== null && (
+            <DeliveryProgress index={progress} intercity={!!intercity} />
+          )}
+          {intercity && !full && overview?.approximate && (
+            <Text style={{ fontSize: 12, color: colors.muted }}>
+              Approximate route
+            </Text>
+          )}
+          {intercity && full && (
+            <View style={{ gap: 6 }}>
+              {arrival && !terminal && (
+                <Text
+                  style={{
+                    color: colors.foreground,
+                    fontFamily: "Poppins_600SemiBold",
+                  }}
+                >
+                  {arrival}
+                </Text>
+              )}
+              {overview?.approximate && (
+                <Text style={{ color: colors.muted }}>
+                  Map pins show approximate areas.
+                </Text>
+              )}
+              {intercity.updatedAt &&
+                Number.isFinite(Date.parse(intercity.updatedAt)) && (
+                  <Text style={{ color: colors.muted, fontSize: 12 }}>
+                    Last update {new Date(intercity.updatedAt).toLocaleString()}
+                  </Text>
+                )}
+            </View>
+          )}
           {full && details && <DeliverySummary details={details} />}
           <View
             style={{
@@ -383,7 +477,13 @@ export function LocalWaitingMap({
                         color: colors.muted,
                       }}
                     >
-                      {i ? "Recipient" : "Sender"}
+                      {intercity
+                        ? i
+                          ? "Destination"
+                          : "Pickup"
+                        : i
+                          ? "Recipient"
+                          : "Sender"}
                     </Text>
                   )}
                   <Text
@@ -427,7 +527,12 @@ export function LocalWaitingMap({
                   disabled={dashboard.isFetching}
                 />
               </View>
-              <PickupAfterTimeout shipmentId={id} reference={state.shipment?.code} />
+              {!intercity && (
+                <PickupAfterTimeout
+                  shipmentId={id}
+                  reference={state.shipment?.code}
+                />
+              )}
             </View>
           )}
           {full && live.control}
@@ -444,28 +549,30 @@ export function LocalWaitingMap({
             alignItems: "center",
           }}
         >
-          <DeliveryCancellation
-            key={customer?.id + "-" + shipmentId}
-            shipment={state.shipment}
-            option={
-              full && !busy
-                ? cancellationOption(
-                    state.shipment,
-                    id.startsWith("booking-")
-                      ? state.isStale || state.status !== "success"
-                      : offline,
-                    progress,
-                  )
-                : null
-            }
-            onDone={onHome}
-            checkOrder={async () => {
-              const result = await state.refetch({ cancelRefetch: false });
-              return result.isSuccess ? (result.data ?? null) : null;
-            }}
-            onRefresh={refresh}
-          />
-          {!full && !expired && (
+          {!intercity && (
+            <DeliveryCancellation
+              key={customer?.id + "-" + shipmentId}
+              shipment={state.shipment}
+              option={
+                full && !busy
+                  ? cancellationOption(
+                      state.shipment,
+                      id.startsWith("booking-")
+                        ? state.isStale || state.status !== "success"
+                        : offline,
+                      progress,
+                    )
+                  : null
+              }
+              onDone={onHome}
+              checkOrder={async () => {
+                const result = await state.refetch({ cancelRefetch: false });
+                return result.isSuccess ? (result.data ?? null) : null;
+              }}
+              onRefresh={refresh}
+            />
+          )}
+          {!full && (!expired || !!intercity) && (
             <View style={{ flex: 1 }}>
               <SecondaryButton
                 label={live.control ? "Live tracking" : "Details"}
@@ -478,9 +585,17 @@ export function LocalWaitingMap({
             <PrimaryButton
               disabled={busy}
               label={
-                id.startsWith("booking-") ? "Open booking" : "Open shipment"
+                intercity && full
+                  ? "Back to map"
+                  : intercity
+                    ? terminal
+                      ? "Shipment details"
+                      : "Order details"
+                    : id.startsWith("booking-")
+                      ? "Open booking"
+                      : "Open shipment"
               }
-              onPress={onOpen}
+              onPress={intercity && full ? () => setSnap("compact") : onOpen}
             />
           </View>
         </View>
@@ -566,7 +681,13 @@ function SearchStatus({
   );
 }
 
-function PickupAfterTimeout({ shipmentId, reference }: { shipmentId: string;reference?:string }) {
+function PickupAfterTimeout({
+  shipmentId,
+  reference,
+}: {
+  shipmentId: string;
+  reference?: string;
+}) {
   const colors = useNwcColors();
   const { pickups, status, errorMessage } = usePickupManagement();
   const canSchedule =
@@ -587,7 +708,10 @@ function PickupAfterTimeout({ shipmentId, reference }: { shipmentId: string;refe
               pathname: "/pickups/[shipmentId]",
               params: { shipmentId },
             })
-          : router.push({pathname:"/support",params:{delivery:reference ?? shipmentId}})
+          : router.push({
+              pathname: "/support",
+              params: { delivery: reference ?? shipmentId },
+            })
       }
     >
       <Text

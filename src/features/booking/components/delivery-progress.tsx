@@ -15,9 +15,11 @@ const steps = [
 export function DeliveryProgress({
   index,
   cancelled = false,
+  intercity = false,
 }: {
   index: number;
   cancelled?: boolean;
+  intercity?: boolean;
 }) {
   const colors = useNwcColors();
   return (
@@ -31,7 +33,7 @@ export function DeliveryProgress({
       style={{
         flexDirection: "row",
         alignSelf: "center",
-        width: "90%",
+        width: intercity ? "100%" : "90%",
         maxWidth: 320,
         paddingVertical: 3,
       }}
@@ -80,7 +82,13 @@ export function DeliveryProgress({
               }}
             >
               <AppIcon
-                name={i < index ? "check" : name}
+                name={
+                  i < index
+                    ? "check"
+                    : intercity && i === 1
+                      ? "account-outline"
+                      : name
+                }
                 size={19}
                 color={
                   cancelled
@@ -94,6 +102,19 @@ export function DeliveryProgress({
               />
             </View>
           </View>
+          {intercity && (
+            <Text
+              style={{
+                fontSize: 10,
+                textAlign: "center",
+                fontFamily:
+                  i === index ? "Poppins_700Bold" : "Poppins_500Medium",
+                color: i === index ? colors.foreground : colors.muted,
+              }}
+            >
+              {["Order", "Assigned", "Pickup", "Transit", "Delivered"][i]}
+            </Text>
+          )}
         </View>
       ))}
     </View>

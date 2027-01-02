@@ -142,7 +142,7 @@ const createThemedStyles_styles = (nwcColors: NwcPalette) =>
     },
     content: { padding: 20, gap: 20 },
     service: {
-      fontFamily: "Poppins_600SemiBold",
+      fontFamily: "Poppins_800ExtraBold",
       fontSize: 20,
       lineHeight: 28,
       color: nwcColors.foreground,
